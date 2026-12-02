@@ -1044,7 +1044,7 @@ Mvalue* Mdofunction(Mvalue* _doTokenValue){Mallocationowner owner=getOwner(__LIN
  * @param _resultTokenValue the result clause
  * @return Mvalue* the result of executing a for with loop
  */
-Mvalue* Mforwithfunction(Mvalue* _initializationTokenValue,Mvalue* _conditionTokenValue,Mvalue* _incrementTokenValue,Mvalue* _bodyTokenValue,Mvalue* _resultTokenValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mforwith(Mvalue* _initializationTokenValue,Mvalue* _conditionTokenValue,Mvalue* _incrementTokenValue,Mvalue* _bodyTokenValue,Mvalue* _resultTokenValue){Mallocationowner owner=getOwner(__LINE__);
 	bool report=(amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL));
 	Mvalue* _result=NULL;
 	if( (NULL==_initializationTokenValue||_initializationTokenValue->type==VT_TOKEN)&&
@@ -1198,7 +1198,7 @@ Mvalue* Mforwithfunction(Mvalue* _initializationTokenValue,Mvalue* _conditionTok
  * @param _forTokenlistValue 
  * @return Mvalue* 
  */
-Mvalue* Mforfunction(Mvalue* _forTokenlistValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfor(Mvalue* _forTokenlistValue){Mallocationowner owner=getOwner(__LINE__);
 	bool report=(amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL));
 	Mvalue* _result=NULL;
 	if(_forTokenlistValue!=NULL&&_forTokenlistValue->type==VT_LIST&&_forTokenlistValue->value._list!=NULL){
@@ -16824,9 +16824,10 @@ bool shellInitialized(char const * const settingCharacters,char const * const lo
 			output("While function created!\n");
 			// replacing: if(!completedTokenTokenFunction(_Menvironment,owner,WHILEFUNCTION_NAME),WHILEFUNCTION_NAME,Mwhilefunction))return false;
 			
-			if(!/*completedTokenListFunction*/registerFunction(_Menvironment,owner,FORFUNCTION_NAME,Mforfunction,2,(char*[]){"for condition","for body"},(Mvalue*[]){getValueOneOfType(VT_INTEGER),NULL}))return false; // MDH@23DEC2020: just like while no initial evaluation before executing
-			output("For function created!\n");
-			if(!/*completedTokenTokenTokenTokenTokenFunction*/registerFunction(_Menvironment,owner,FORWITHFUNCTION_NAME,Mforwithfunction,5,(char*[]){"initialization","condition","increment","body","result"},(Mvalue*[]){NULL,NULL,NULL,NULL,NULL}))return false;
+			if(!/*completedTokenListFunction*/registerFunction(_Menvironment,owner,FORFUNCTION_NAME,Mfor,1,(char*[]){"token list"},(Mvalue*[]){getValueOneOfType(VT_INTEGER),NULL}))return false; // MDH@23DEC2020: just like while no initial evaluation before executing
+			output("%s function created!\n",FORFUNCTION_NAME);
+			if(!/*completedTokenTokenTokenTokenTokenFunction*/registerFunction(_Menvironment,owner,FORWITHFUNCTION_NAME,Mforwith,5,(char*[]){"initialization","condition","increment","body","result"},(Mvalue*[]){NULL,NULL,NULL,NULL,NULL}))return false;
+			output("%s function created!\n",FORWITHFUNCTION_NAME);
 
 			// MDH@05AUG2019: the do function has a single token to process
 			if(!/*completedTokenListFunction*/registerFunction(_Menvironment,owner,DOWITHFUNCTION_NAME,Mdofunction,2,(char*[]){"local variable map","do body"},(Mvalue*[]){_getMapValue(VT_UNDEFINED,false,NULL),NULL}))return false;
