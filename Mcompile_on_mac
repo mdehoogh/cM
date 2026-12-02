@@ -47,13 +47,18 @@ fi
 
 # MDH@12SEP2026: let's use preference library if available
 if [[ ! -f lib/libtommath.a ]]; then
-    if [[ -f libtommath.a.arm64 && ! -f lib/libtommath.a ]]; then
-        echo "Copying libtommath.a.arm64 to the lib sudirectory."
-        cp libtommath.a.arm64 lib/libtommath.a
+    if [[ -f libtommath-1.3.0.a ]]; then
+        echo "Copying libtommath-1.3.0.a to the lib subdirectory."
+        cp libtommath-1.3.0.a lib/libtommath.a
     else
-        if [[ -f libtommath.a && ! -f lib/libtommath.a ]]; then
-          echo "Moving libtommath.a to the lib subdirectory."
-          mv libtommath.a lib/
+        if [[ -f libtommath.a.arm64 && ! -f lib/libtommath.a ]]; then
+            echo "Copying libtommath.a.arm64 to the lib sudirectory."
+            cp libtommath.a.arm64 lib/libtommath.a
+        else
+            if [[ -f libtommath.a && ! -f lib/libtommath.a ]]; then
+                echo "Moving libtommath.a to the lib subdirectory."
+                mv libtommath.a lib/
+            fi
         fi
     fi
     if [[ ! -f lib/libtommath.a ]]; then
