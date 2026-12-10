@@ -1,10 +1,11 @@
 /**
  * MDH@16APR2020: for storing character arrays that are dynamically allocated
- * 
+ *
  */
 #include <string.h>
 
-#include "Malloc.h"
+// MDH@10DEC2026: temporarily switching to using Mallocai.h/c
+#include "Mallocai.h"
 
 typedef struct {
 // #ifndef __PRODUCTION__

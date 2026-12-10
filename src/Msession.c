@@ -24,13 +24,13 @@ extern char* M_MESSAGE_PREFIX;
 static struct termios orig_termios;
 
 /**
- * @brief the global raw mode indicator 
- * 
+ * @brief the global raw mode indicator
+ *
  */
 static int16_t rawmode=-1;
 /**
  * @brief disables raw mode
- * 
+ *
  */
 void disableRawmode(){
 	if(rawmode<0)return;
@@ -42,8 +42,8 @@ void disableRawmode(){
 // MDH@23OCT2021: moved over from M.c as we need it in endOfInput() below
 /**
  * @brief returns a new M string wrapped current timestamp text in format \p format
- * 
- * @param format 
+ *
+ * @param format
  * @return Mstring* a new M string wrapped current timestamp text in format \p format
  */
 Mstring* _getTimestamp(char const * const format){Mallocationowner owner=getOwner(__LINE__);
@@ -61,17 +61,17 @@ Mstring* _getTimestamp(char const * const format){Mallocationowner owner=getOwne
 }
 /**
  * @brief the global (timestamped) output filename
- * 
+ *
  */
 Mstring* _timestampedOutputFilename=NULL;Mallocationowner owner_timestampedOutputFilename={MI_SESSION,__LINE__,1};
 /**
  * @brief the global output filename prefix length
- * 
+ *
  */
 size_t outputFilenamePrefixLength;
 /**
  * @brief the global output filename suffix length
- * 
+ *
  */
 size_t outputFilenameSuffixLength;
 /**
@@ -104,11 +104,11 @@ void endOfUserInput(){Mallocationowner owner=getOwner(__LINE__);
 /**
  * @brief enables raw mode, if not already enabled
  * @details sets raw mode indicator to \p timeout
- * 
- * @param timeout 
+ *
+ * @param timeout
  */
 void enableRawmode(uint8_t timeout){
-	if(rawmode==timeout)return;
+	//////if(rawmode==timeout)return;
 	// output("Enabling character input mode with timeout %u.\n",timeout); // DEBUG
 	if(rawmode<0){
 		tcgetattr(STDIN_FILENO,&orig_termios);
@@ -137,7 +137,7 @@ void enableRawmode(uint8_t timeout){
 // currently inputCharRead() blocks until a character can be read (and put in _c)
 /**
  * @brief reads a single user input character (in raw mode)
- * 
+ *
  * @param _c the character read
  * @return true on success
  * @return false on failure
@@ -146,11 +146,13 @@ bool inputCharRead(char* _c){
 	enableRawmode(0);
 	return(read(STDIN_FILENO,_c,1)==1);
 }
+
+extern volatile sig_atomic_t continue_inputting;
 // MDH@12JUL2020: even if updateFunction is NULL we switch to using a 1/10s timeout, only when updateFunction is not NULL do we execute the update function!!!!
 //				this is so that we can use NULL to read characters received as part of an escape sequence!!
 /**
  * @brief read a single input character non blocking calling update function \p updateFunction when done
- * 
+ *
  * @param _c the chararacter read
  * @param updateFunction the update function called
  * @return true on success
@@ -163,6 +165,7 @@ bool inputCharReadNonBlocking(char* _c,UpdateFunction updateFunction){
 	// as long as read timesout execute the updateFunction()
 	ssize_t result=0;
 	while(1){
+		if(!continue_inputting)break;
 		// DEBUG: outputChar(result>0?'A':'B');
 		result=read(STDIN_FILENO,_c,1);
 		if(result!=0){
@@ -187,105 +190,105 @@ int getch(){
 // interfacing with the console
 /**
  * @brief moves the cursor one line up
- * 
+ *
  */
 void oneLineUp(){outputControlText("1A");} // ascertain that the previous line is visible
 /**
  * @brief moves the cursor one line down
- * 
+ *
  */
 void oneLineDown(){outputControlText("1B");} // one line down
 /**
  * @brief moves the cursor to the start of the line
- * 
+ *
  */
 void toStartOfLine(){outputChar('\r');} // replacing: '\r');}
 /**
  * @brief clears the entire current cursor line
- * 
+ *
  */
 void clearLine(){
 	toStartOfLine();outputControlText("K");
 } // MDH@30OCT2019: adjusted to always to the start of the line before clearing it, this is to ascertain that any called does not need toStartOfLine() per se
 /**
  * @brief moves the cursor \p pos positions to the left
- * 
- * @param pos 
+ *
+ * @param pos
  */
 void moveCursorLeft(uint16_t pos){
 	if(pos)output(ES"%huD",pos);
 } // TODO can't use outputControlText here!!!
 /**
  * @brief moves the cursor \p pos positions to the right
- * 
- * @param pos 
+ *
+ * @param pos
  */
 void moveCursorRight(uint16_t pos){
 	if(pos)output(ES"%huC",pos);
 } // TODO can't use outputControlText here!!!
 /**
  * @brief clears the screen from the current cursor position
- * 
+ *
  */
 void clearScreenFromCursor(){
 	outputControlText("J");
 }
 /**
  * @brief clears the entire screen (starting at the cursor position)
- * 
+ *
  */
 void clearDisplay(){
 	clearScreenFromCursor();// replacing: outputControlText("2J");
 }
 /**
  * @brief beeps
- * 
+ *
  */
 void beep(){outputChar('\a');} // replacing \a
 /**
  * @brief removes the character behind the cursor
- * 
+ *
  */
 void removeLastCharacter(){outputChar('\b');}
 /**
  * @brief hides the cursor
- * 
+ *
  */
 void hidecursor(){outputControlText("?25l");}
 /**
  * @brief shows the cursor
- * 
+ *
  */
 void showcursor(){outputControlText("?25h");}
 /**
  * @brief outputs a single empty line
- * 
+ *
  */
 void emptyline(){outputControlText("2K\r");}
 /**
  * @brief performs a 'backspace' by moving the cursor left one position and clearing the screen from the cursor
- * 
+ *
  */
 void backspace(){outputControlText("D"); /* go left one character */ outputControlText("K"); /* clear the rest of the line */}
 /**
  * @brief outputs text color text \p colorText
- * 
- * @param colortext 
+ *
+ * @param colortext
  */
 void setColor(char const * const colortext){
 	output(ES"38;5;%sm",colortext);
 }
 /**
  * @brief outputs background color text \p colortext
- * 
- * @param colortext 
+ *
+ * @param colortext
  */
 void setBackColor(char const * const colortext){
 	output(ES"48;5;%sm",colortext);
 }
 /**
  * @brief resets the output foreground and background colors
- * 
+ *
  */
 void resetOutputColor(){
 	setColor(getInfoColor());
@@ -295,7 +298,7 @@ void resetOutputColor(){
 // MDH@27FEB2020: delegating to outputInfo after resetting the output color
 /**
  * @brief outputs text \p s and a newline character
- * 
+ *
  * @param s the text to output
  */
 void outputLine(char* s){
@@ -326,18 +329,18 @@ void initDisplay(){
 }
 /**
  * @brief the global current window available character lines
- * 
+ *
  */
 static int windowRows=0;
 /**
  * @brief the global available character positions per line of the current window
- * 
+ *
  */
 static int windowCols=0;
 // MDH@15MAR2020: could be useful (for automatic wrapping) to know the window size
 /**
  * @brief updates the global number of window lines and window line character positions
- * 
+ *
  * @return true on success
  * @return false on failure
  */
@@ -350,25 +353,25 @@ bool windowSizeDetermined() {
 }
 /**
  * @brief returns the number of available window text lines
- * 
+ *
  * @return int the number of available window text lines
  */
 int getNumberOfWindowTextLines(){return windowRows;}
 /**
  * @brief returns the number of available character positions per text line
- * 
- * @return int 
+ *
+ * @return int
  */
 int getNumberOfWindowTextColumns(){return windowCols;}
 /**
  * @brief updates and returns the number of available character positions per text line
- * 
- * @return int 
+ *
+ * @return int
  */
 int getCurrentNumberOfWindowTextColumns(){windowSizeDetermined();return windowCols;}
 /**
  * @brief initializes a M interpreter session
- * 
+ *
  * @param outputfilenamePrefix the prefix of the M output file
  * @param outputfilenameSuffix the suffix of the M output file
  * @return true on success
@@ -392,10 +395,10 @@ bool sessionInitialized(char *outputfilenamePrefix,char *outputfilenameSuffix){M
 // MDH@17OCT2019: instead of setting the back color we can return the text to be used in out to set the back color
 // set the backcolor
 /**
- * @brief returns the (wrapped) background color text associated with the integer wrapped in \p _value 
- * 
- * @param _value 
- * @return Mvalue* the (wrapped) background color text associated with the integer wrapped in \p _value 
+ * @brief returns the (wrapped) background color text associated with the integer wrapped in \p _value
+ *
+ * @param _value
+ * @return Mvalue* the (wrapped) background color text associated with the integer wrapped in \p _value
  */
 Mvalue* Mbc(Mvalue* _value){
 	long long ll=(_value!=NULL?getValueInteger(_value):-1); // all negative colors default to the back color
@@ -417,8 +420,8 @@ Mvalue* Mbc(Mvalue* _value){
  // set text color
 /**
  * @brief returns the (wrapped) output text color text associated with the integer wrapped in \p _value
- * 
- * @param _value 
+ *
+ * @param _value
  * @return Mvalue* the (wrapped) output text color text associated with the integer wrapped in \p _value
  */
 Mvalue* Mtc(Mvalue* _value){

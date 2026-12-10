@@ -33,7 +33,7 @@ typedef uint32_t allocationindex_t;
 
 /**
  * @brief the structure holding the allocation index, owner and allocation type that is prefixed to every dynamically allocated memory by Malloc, Mcalloc and Mrealloc
- * 
+ *
  */
 typedef struct Malloc{
 	allocationindex_t allocationIndex; // MDH@19MAY2020: assuming 32 bits will suffice
@@ -43,13 +43,13 @@ typedef struct Malloc{
 }Malloc;
 size_t getAllocationRecordSize(){return sizeof(Malloc);}
 /**
- * @brief temporary type definition of a allocation type and owner 
- * 
+ * @brief temporary type definition of a allocation type and owner
+ *
  */
 typedef Malloc *Mallocationtypeowner; // a bit weird though to have to do it this way!!!!
 /**
  * @brief allocations stores all dynamically allocated pointers, allowing checking for memory leaks
- * 
+ *
  */
 struct{
 	size_t nulled; // MDH@17JAN2023: keep track of the number of NULLed pointers as well as the amount removed so far (that end up at the end of l allocated pointers)
@@ -61,22 +61,22 @@ struct{
 
 /**
  * @brief the total number of child nodes
- * 
+ *
  */
 #define ALLOCATION_NODES_SIZE 256
 /**
  * @brief the maximum child node index
- * 
+ *
  */
 #define MAX_ALLOCATION_NODE_INDEX 255
 /**
  * @brief the number of bits needed to store an allocation node index
- * 
+ *
  */
 #define ALLOCATION_NODE_INDEX_BITS 8
 /**
  * @brief defines the tree nodes containing pointers to at least 256 sub nodes
- * 
+ *
  */
 typedef struct allocationnodes_t{
 	struct allocationnodes_t* nodes[ALLOCATION_NODES_SIZE]; // the 64 pointers to the next allocations_t (unless this is the last allocation_t structure)
@@ -91,41 +91,41 @@ typedef struct allocationnodes_t{
 }allocationnodes_t;
 /**
  * @brief defines the final node containing the Malloc* pointers associated with the allocation index
- * 
+ *
  */
 typedef struct allocationpointers_t{
 	Malloc* pointers[ALLOCATION_NODES_SIZE];
-	unsigned NULLs:ALLOCATION_NODE_INDEX_BITS; // the number of NULL (and therefore available) elements 
+	unsigned NULLs:ALLOCATION_NODE_INDEX_BITS; // the number of NULL (and therefore available) elements
 	unsigned notFulls:ALLOCATION_NODE_INDEX_BITS; // unused but always zero to indicate that there are no not fulls!!!
 	unsigned firstnullpointerindex:ALLOCATION_NODE_INDEX_BITS;
 	//unsigned notEmpty:1;
 }allocationpointers_t;
 /**
  * @brief the root node of the allocations history
- * 
+ *
  */
 allocationnodes_t* _allocationnodesRoot=NULL; // the global variable storing the allocations
 /**
  * @brief the total number of managed allocations set
- * 
+ *
  */
 unsigned long long allocationsSet=0;
 /**
  * @brief the total number of managed allocations freed
- * 
+ *
  */
 unsigned long long allocationsFreed=0;
 /**
  * @brief all 32 bits not set means that we haven't been able to store the allocation pointer at some valid index
  * @details if we didn't manage to find a place to store the Malloc pointer at we return UNAVAILABLE_ALLOCATION_INDEX
  *          this means that the first managed allocation (to receive 0 as allocationIndex) can never be freed, so should be part of initializating M
- * 
+ *
  */
 static const allocationindex_t UNAVAILABLE_ALLOCATION_INDEX=0; // replacing: {.index=0};
 
 /**
  * @brief keep a cyclic buffer of freed allocation indices (see freeAllocationIndex()) that can be reused
- * 
+ *
  */
 static struct{
 	allocationindex_t freedindices[256]; // 0 through 255
@@ -134,13 +134,13 @@ static struct{
 	unsigned long long consumed;
 	uint8_t head,tail; // head is where we add, tail is where we consume
 	unsigned notEmpty:1;
-	
+
 }allocationindexcache={};
 /**
- * @brief tries to store the freed allocation index \p allocationIndex in allocationindexcache 
+ * @brief tries to store the freed allocation index \p allocationIndex in allocationindexcache
  * @details allocationindexcache.freedindices is used as a cyclic buffer with allocation indices added at the head and removed from the tail (for reuse)
  *          when allocationindexcache.head equals allocationindexcache.tail and allocation.notEmpty equals 1 the cyclic buffer is full!!!
- * @param allocationIndex 
+ * @param allocationIndex
  */
 static bool cacheAllocationIndex(allocationindex_t allocationIndex){
 	assert(allocationIndex!=UNAVAILABLE_ALLOCATION_INDEX);
@@ -156,7 +156,7 @@ static bool cacheAllocationIndex(allocationindex_t allocationIndex){
 }
 /**
  * @brief returns the first queued allocation index from the buffer of freed allocation indexes on success, or UNAVAILABLE_ALLOCATION_INDEX on failure
- * 
+ *
  * @return allocationindex_t the first queued allocation index removed from the cyclic buffer stored in allocationindexcache.freedindices if any, or UNAVAILABLE_ALLOCATION_INDEX on failure
  */
 static allocationindex_t getCachedAllocationIndex(){
@@ -174,7 +174,7 @@ static allocationindex_t getCachedAllocationIndex(){
 
 /**
  * @brief initializes _allocations
- * 
+ *
  */
 static void allocationsInitialized(){
 	if(NULL==_allocationnodesRoot){
@@ -186,14 +186,35 @@ static void allocationsInitialized(){
 /**
  * @brief updates the first non null node index assuming the current one is full
  * @details guarantees to find the next non NULL node that is not full or the first NULL node
- * @param allocationnodes 
+ * @param allocationnodes
  */
 static bool updateCurrentNodeIndex(allocationnodes_t* const allocationnodes){
-	assert(allocationnodes!=NULL&&!allocationnodes->currentNodeIndexIsValid);	
+	assert(allocationnodes!=NULL&&!allocationnodes->currentNodeIndexIsValid);
 	bool result=true;
 	// NOTE if both nonFulls and NULLs is 0, we won't be able to find a valid
 	allocationnodes_t* nextallocationnodes;
 	// it's preferable to use a non-full non-NULL entry if there is one
+
+	// MDH@10DEC2026: BUG FIX THANKS TO GOOGLE AI
+	if (allocationnodes->notFulls) {
+		uint8_t startIdx = allocationnodes->currentNodeIndex;
+		bool found = false;
+		do {
+			nextallocationnodes = allocationnodes->nodes[--allocationnodes->currentNodeIndex];
+			if (nextallocationnodes != NULL && (nextallocationnodes->notFulls || nextallocationnodes->NULLs)) {
+				found = true;
+				break;
+			}
+		} while (allocationnodes->currentNodeIndex != startIdx);
+		if (found) {
+			allocationnodes->currentNodeIndexIsValid = 1;
+			return result;
+    }
+    // Invariant was broken (notFulls > 0, but no non-full child exists): repair and fall through to NULL allocation!
+    allocationnodes->notFulls = 0;
+	}
+	if(!allocationnodes->currentNodeIndexIsValid){
+	/* replacing
 	if(allocationnodes->notFulls){ // this will never be the case on initialization!!!
 		//D output("NEW NOT FULL ALLOCATION INDEX AFTER %d",allocationnodes->currentNodeIndex); // DEBUGGING
 		// let's go back because the not fulls are more likely to be behind the current node index!!!
@@ -208,6 +229,7 @@ static bool updateCurrentNodeIndex(allocationnodes_t* const allocationnodes){
 		// we've updated ->currentNodeIndex to point to a non full node
 		allocationnodes->currentNodeIndexIsValid=1; // since it doesn't point to a full nodes block
 	}else{
+	*/
 		// QUESTION if the currently selected one is now NULL, this means it became empty, and was freed
 		//          we could either re-use it or find another NULL entry, point is it might be the only NULL one
 		//         in which case re-using is the only option
@@ -243,7 +265,7 @@ static bool updateCurrentNodeIndex(allocationnodes_t* const allocationnodes){
 }
 /**
  * @brief updates \p indices to contain the constituent integer parts of \p allocationIndex
- * 
+ *
  * @param allocationIndex the unique integer id of an allocation
  * @param indices contains the constituent integer parts of \p allocationIndex on return
  */
@@ -288,7 +310,7 @@ static uint8_t setAllocationIndex(Malloc* const _alloc){
 	/////if(!_allocationnodesRoot->NULLs&&!_allocationnodesRoot->notFulls)return 3; // TODO is it convenient to check here?????
 	///outputChar('D');
 	allocationnodes_t *levelallocationnodes,*nextlevelallocationnodes;
-	allocationnodes_t *allocationnodes[ALLOCATION_INDEX_BYTES]={_allocationnodesRoot}; // pointer to the first allocation node	
+	allocationnodes_t *allocationnodes[ALLOCATION_INDEX_BYTES]={_allocationnodesRoot}; // pointer to the first allocation node
 	allocationpointers_t* allocationpointers;
 	int level,levelIndex;
 	// initialize newAllocationIndex to the cached allocation index
@@ -375,7 +397,7 @@ static uint8_t setAllocationIndex(Malloc* const _alloc){
 			newAllocationIndex+=levelIndex;
 			// replacing: newAllocationIndex.indices[level]=levelIndex;
 			allocationnodes[++level]=nextlevelallocationnodes;
-			
+
 			///output("NULLs at level %d:%d",level,nextlevelallocationnodes->NULLs);
 		}
 		///output("\nNew allocation offset: %d.\n",newAllocationIndex);
@@ -442,7 +464,7 @@ static uint8_t setAllocationIndex(Malloc* const _alloc){
 			if(levelallocationnodes->notFulls||levelallocationnodes->NULLs)break;
 			/*
 			// TODO I think we should update first
-			// if field usable is not 0 yet, or there are NULLs 
+			// if field usable is not 0 yet, or there are NULLs
 			if(levelallocationnodes->notFulls){
 				// TODO problem any non-NULL node pointer could be full as well!!!
 				do{
@@ -536,14 +558,14 @@ static uint8_t replaceAllocationAtIndex(Malloc const * const _alloc,allocationin
 
 /**
  * @brief the (module local) names of the modules in the same order as the abbreviations stored in MODULES
- * 
+ *
  */
 static char const * const MODULE_NAMES[]={"Moutput","Mmessage","Malloc","Mchars","Mstring","Mjson","Msettings","Mtoken","Mmemory","Mexecution","Mbiginteger","Mrational","Mdecimal","Mvalue",
 	"Msystem","Mtime","Miterator","Marray","Mlist","Moperations","Mmatrix","Mlocale","Mfunctions","Menvironment","Mshell","Mcolors","Msession","M"};
 /**
  * @brief returns the name of module with id \p module
- * 
- * @param module 
+ *
+ * @param module
  * @return char* the name of module with id \p module
  */
 char const * const getModuleName(uint16_t module){
@@ -552,8 +574,8 @@ char const * const getModuleName(uint16_t module){
 
 /**
  * @brief unregisters local allocation \p alloc
- * 
- * @param alloc 
+ *
+ * @param alloc
  * @return true on success
  * @return false on failure
  */
@@ -563,7 +585,7 @@ static long long unregisterLocalAllocation(Malloc* const alloc){
 	if(alloc!=NULL){ // defined
 		if(alloc->owner.global==0){ // and considered local
 			//D if(alloc->allocationType==-115)q2output("Unregistering local allocation: *** %c %p.\n",(alloc->owner.disowned?'-':'+'),alloc);
-			//D 
+			//D
 			if(alloc->local==0)
 				q2outputMessage(M_ERROR_PREFIX,"Local allocation pointer to unregister of type %d with id %llu not registered as local!",alloc->allocationType,alloc->allocationIndex);
 			//D else output("Unregistering local allocation pointer of type %d with id %llu from %zu allocations.\n",alloc->allocationType,alloc->allocationIndex,allocations.ownercount); // DEBUGGING
@@ -605,8 +627,8 @@ static long long unregisterLocalAllocation(Malloc* const alloc){
 }
 /**
  * @brief removes the unique integer allocation id stored in field allocationIndex in the allocation record pointed to by \p _alloc
- * 
- * @param _alloc 
+ *
+ * @param _alloc
  * @return uint8_t 0 on success, 1 when \p _alloc equals NULL, 2 when the allocation index storage was not initialized, 3 when the allocation index equals UNAIVALABLE_ALLOCATION_INDEX
  */
 static uint8_t freeAllocationIndex(Malloc* const _alloc){
@@ -706,7 +728,7 @@ static uint8_t freeAllocationIndex(Malloc* const _alloc){
 			if(allocationIndex+1==allocations.ownercount){
 				while(--allocationIndex>=0&&NULL==allocations._owners[allocationIndex])
 					;
-				allocations.ownercount=allocationIndex+1;	
+				allocations.ownercount=allocationIndex+1;
 			}
 		}else{
 			_alloc->owner.id=-_alloc->owner.id; // reverse the id so we won't try to look for it again
@@ -756,8 +778,8 @@ static uint8_t freeAllocationIndex(Malloc* const _alloc){
 }
 /**
  * @brief returns the Malloc pointer stored at \p allocationIndex in the allocation history
- * 
- * @param allocationIndex 
+ *
+ * @param allocationIndex
  * @return Malloc* the Malloc pointer stored at \p allocationIndex in the allocation history
  ///
 static Malloc* getAllocationAtIndex(allocationindex_t allocationIndex){
@@ -785,7 +807,7 @@ static Malloc* getAllocationAtIndex(allocationindex_t allocationIndex){
 
 /**
  * @brief returns the number of allocations still active
- * 
+ *
  * @return unsigned long long the number of allocations still active
  */
 unsigned long long getAllocationsRemembered(){
@@ -793,7 +815,7 @@ unsigned long long getAllocationsRemembered(){
 }
 /**
  * @brief returns the number of freed allocations
- * 
+ *
  * @return unsigned long long the number of freed allocations
  */
 unsigned long long getAllocationsFreed(){
@@ -802,7 +824,7 @@ unsigned long long getAllocationsFreed(){
 
 /**
  * @brief returns dynamic memory allocation statistics through its parameters
- * 
+ *
  * @param occupationcounts the histogram of the number of entries occupied in the blocks holding all allocated pointers on return
  * @param valuetypecounts the number of allocated managed memory blocks per value type on return
  * @param valuetypesizes the histograms of the sizes of the managed dynamic memory blocks per value type on return
@@ -1009,25 +1031,25 @@ static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_ALLOC
 static char const * const DISOWNED_FLAG_TEXTS[]={"","-"};
 /**
  * @brief the (module local) text representation of the global flag in the owner structure
- * 
+ *
  */
 static char const * const GLOBAL_FLAG_TEXTS[]={"f","m"};
 /**
  * @brief the (module local) text representation of the free flag in the owner structure
- * 
+ *
  */
 static char const * const FREED_FLAG_TEXTS[]={"","X"};
 
 /**
  * @brief the (module local) hour-minute-second format string
- * 
+ *
  */
 static char const * const HMS_FORMAT_STRING="%H:%M:%S";
 
 /* MDH@20NOV2024: static output functions replaced by calls to q2outputMessage()
 ///**
  //* @brief vprints the additional arguments in \p ... using format string \p fmt (module local)
- //* 
+ //*
  //* @param fmt the format string
  //* @param ... the values to vprint
  ///
@@ -1040,7 +1062,7 @@ static void tell(char const * fmt,...){
 /* replacing:
 ///**
  //* @brief vprints the additional arguments in \p ... using format string \p fmt when both flags M_MODULE_DEBUGGING and MM_ALLOC are set (module local)
- //* 
+ //*
  //* @param fmt the format string
  //* @param ... the values to vprint
  ///
@@ -1051,7 +1073,7 @@ static void info(char const * fmt,...){
 /* MDH@20NOV2024: static output functions replaced by calls to q2outputMessage()
 ///**
  //* @brief vprints the additional arguments in \p ... using format string \p fmt prefixed by M_WARNING_PREFIX
- //* 
+ //*
  //* @param fmt the format string
  //* @param ... the values to vprint
  ///
@@ -1060,14 +1082,14 @@ static void warning(char const * fmt,...){
 }
 ///**
  //* @brief vprints the additional arguments in \p ... using format string \p fmt prefixed by M_ERROR_PREFIX
- //* 
+ //*
  //* @param fmt the format string
  //* @param ... the values to vprint
  ///
 static void error(char const * fmt,...){printf("%s",M_ERROR_PREFIX);va_list args;va_start(args,fmt);vprintf(fmt,args);va_end(args);printf("%c",'\n');}
 ///**
  //* @brief vprints the additional arguments in \p ... using format string \p fmt prefixed by M_BUG_PREFIX
- //* 
+ //*
  //* @param fmt the format string
  //* @param ... the values to vprint
  ///
@@ -1075,8 +1097,8 @@ static void bug(char const * fmt,...){printf("%s",M_BUG_PREFIX);va_list args;va_
 */
 
 /**
- * @brief prints \p count elements of \p size bytes in \p _c 
- * 
+ * @brief prints \p count elements of \p size bytes in \p _c
+ *
  * @param _c the elements to print
  * @param count the number of elements to print
  * @param size the number of bytes per element
@@ -1094,12 +1116,12 @@ static void dump(char* _c,size_t count,size_t size){
 // MDH@15NOV2019: want to keep track of the number of allocations for each type (with character id)
 /**
  * @brief stores all registered allocation types (in order of appearance) (module local)
- * 
+ *
  */
 static Mallocationtype* _allocationTypes=NULL; // the unique allocation type characters
 /**
  * @brief stores the number of registered allocation types
- * 
+ *
  */
 static unsigned long long numberOfAllocationTypes=0; // keep track of the number of allocation types
 // MDH@14APR2020 now being stored as part of the allocationtypes: size_t* _allocationcounts=NULL; // the size of the type is stored every odd size_t
@@ -1107,32 +1129,32 @@ static unsigned long long numberOfAllocationTypes=0; // keep track of the number
 // MDH@07MAY2020: keep track of all allocation marks
 /**
  * @brief index of the first active allocation mark
- * 
+ *
  */
 static unsigned long long firstActiveAllocationMark=0;
 /**
  * @brief index of the last active allocation mark
- * 
+ *
  */
 static unsigned long long lastActiveAllocationMark=0; // MDH@11MAY2020: as marks get deleted (from the back the firstAllocationMark changes)
 /**
  * @brief number of allocation marks
- * 
+ *
  */
 static unsigned long long numberOfAllocationMarks=0; // we need at least one mark (TODO this could change if we decide to not do this in the production version)
 /**
  * @brief the number of types we have marks of
- * 
+ *
  */
 static unsigned long long numberOfAllocationMarkTypes=0; // keep track of the number of types we have marks of
 /**
  * @brief array that stores all allocation marks
- * 
+ *
  */
 static Mallocationmark* _allocationMarks=NULL;
 /**
  * @brief array of characters storing all allocation type mark ids
- * 
+ *
  */
 static char* *_allocationMarkTimestamps=NULL; // the pointer to the list of allocation type mark ids
 
@@ -1140,7 +1162,7 @@ static char* *_allocationMarkTimestamps=NULL; // the pointer to the list of allo
 // every time a new allocation type is created we need to expand the allocation marks
 /**
  * @brief computes and returns the number of characters in the decimal text representation of the non-negative integer \p units
- * 
+ *
  * @param units the non-negative integer to determine the number of characters in its decimal text representation
  * @return uint8_t the number of characters needed to store the decimal text representation of the non-negative integer \p units
  */
@@ -1151,7 +1173,7 @@ static uint8_t getTextRepresentationLength(unsigned long long units){
 static size_t allocationMarksSize=0,oldAllocationMarksSize=0;
 /**
  * @brief updates the allocation type marks (module local)
- * 
+ *
  * @return true indicates success
  * @return false indicates failure
  */
@@ -1204,7 +1226,7 @@ static bool updateAllocationTypeMarks(){
 
 /**
  * @brief returns the index of allocation type \p allocationType
- * 
+ *
  * @param allocationType the allocation type
  * @return long long the index of allocation type \p allocationType
  */
@@ -1218,12 +1240,12 @@ static long long getAllocationTypeIndex(signed char allocationType){
 }
 /**
  * @brief returns the number of registered allocation types
- * 
+ *
  * @return long long the number of registered allocation types
  */
 long long getNumberOfAllocationTypes(){return (_allocationTypes/* MDH@14APR2020: &&_allocationcounts*/?numberOfAllocationTypes:0);}
 
-// MDH@21APR2020: getNewAllocationTypeIndex() changed to also check whether the provided allocationType already exists 
+// MDH@21APR2020: getNewAllocationTypeIndex() changed to also check whether the provided allocationType already exists
 /**
  * @brief returns the current index of allocation type \p allocationType and registers \p count items of size \p size
  * @param allocationType the allocation type
@@ -1256,7 +1278,7 @@ static long long getNewAllocationTypeIndex(signed char allocationType,size_t siz
 							_allocationTypes[newAllocationTypeIndex].occupied=0;
 							_allocationTypes[newAllocationTypeIndex].freed=0;
 							*/
-							OUTPUT_INFO("New allocation type '%c' registered!",allocationType);	   
+							OUTPUT_INFO("New allocation type '%c' registered!",allocationType);
 							if(!fixedsize){
 								// output("Size of allocation type #%lld ('%c'): %zd.\n",newAllocationTypeIndex,allocationType,_allocationTypes[newAllocationTypeIndex]/*.allocationsizeunion*/.size);
 								_allocationTypes[newAllocationTypeIndex]/*.allocationsizeunion*/._allocationsizes=_allocationTypeSizeHistogram;
@@ -1292,8 +1314,8 @@ static long long getNewAllocationTypeIndex(signed char allocationType,size_t siz
 
 /**
  * @brief registers the local allocation \p alloc
- * 
- * @param alloc 
+ *
+ * @param alloc
  * @return true on success
  * @return false on failure
  */
@@ -1392,9 +1414,9 @@ static long long addAllocation(Mallocationtypeowner allocationowner/*,signed cha
 
 /**
  * @brief increments the occupied field of the current allocation mark of allocation type \p allocationTypeIndex by \p increment
- * 
- * @param allocationTypeIndex 
- * @param increment 
+ *
+ * @param allocationTypeIndex
+ * @param increment
  */
 static void incrementAllocationTypeOccupied(long long allocationTypeIndex,unsigned long long increment){
 	if(allocationTypeIndex<0)return; // should never happen though TODO make a bug
@@ -1408,9 +1430,9 @@ static void incrementAllocationTypeOccupied(long long allocationTypeIndex,unsign
 }
 /**
  * @brief increments the freed field of the current allocation mark of allocation type \p allocationTypeIndex by \p increment
- * 
- * @param allocationTypeIndex 
- * @param increment 
+ *
+ * @param allocationTypeIndex
+ * @param increment
  */
 static void incrementAllocationTypeFreed(long long allocationTypeIndex,unsigned long long increment){
 	if(allocationTypeIndex<0)return; // should never happen though TODO make a bug
@@ -1497,7 +1519,7 @@ if(type!=0&&size>0&&count>0){
 	return allocationIndex;
 }
 
-// MDH@03MAY2020: now a fixed-size (always new) allocation 
+// MDH@03MAY2020: now a fixed-size (always new) allocation
 // MDH@26MAY2020: now also accepts variable-size allocations (when type is negative), wait a minute I think registerAllocation is still to be called for fixed size allocations (with type>0), and registerReallocation() for variable-sized (re)allocations
 //				wait a minute, registerReallocation does NOT require an owner (so should only be called from Mrealloc whereas registerAllocation() should be used for fixed AND variable-sized allocations!!)
 /**
@@ -1584,7 +1606,7 @@ static long long registerAllocation(Mallocationtypeowner allocationtypeowner/*,u
 
 /**
  * @brief unregisters \p count elements of the allocation type with index \p allocationTypeIndex
- * 
+ *
  * @param allocationTypeIndex the index of the allocation type
  * @param count the number of allocation type data records
  * @param fixedsize true if the size of the allocation type is fixed, false otherwise
@@ -1624,8 +1646,8 @@ static bool unregisterAllocation(long long allocationTypeIndex,long long count,b
 			}
 			// MDH@04MAY2020: increment freed with size times the fixed size of this allocation type
 			// MDH@06MAY2020 BUG FIX: do NOT use allocationType here as that would be a copy not the original!!!!!
-			if(result)incrementAllocationTypeFreed(allocationTypeIndex,_allocationTypes[allocationTypeIndex].size*count); 
-			// replacing: _allocationTypes[allocationTypeIndex].freed+=_allocationTypes[allocationTypeIndex]/*.allocationsizeunion*/.size*size; 
+			if(result)incrementAllocationTypeFreed(allocationTypeIndex,_allocationTypes[allocationTypeIndex].size*count);
+			// replacing: _allocationTypes[allocationTypeIndex].freed+=_allocationTypes[allocationTypeIndex]/*.allocationsizeunion*/.size*size;
 		}
 	}
 	return result;
@@ -1643,7 +1665,7 @@ long long* _getAllocationCounts(){
 // MDH@21APR2020: general function to store allocation info with the dynamically allocated memory
 /**
  * @brief registers the allocation \p ptr of \p count elements of size \p size of type \p type by owner \p owner
- * 
+ *
  * @param ptr pointer to the allocated dynamic memory block
  * @param type the allocation type
  * @param owner the owner of the allocation
@@ -1683,10 +1705,10 @@ static bool attachAllocationInfo(void* ptr,signed char type,Mallocationowner own
 
 /**
  * @brief returns the number of bytes occupied by the allocation type with index \p allocationTypeIndex of allocation mark \p allocationMarkIndex (module local)
- * 
- * @param allocationTypeIndex 
- * @param allocationMarkIndex 
- * @return long long 
+ *
+ * @param allocationTypeIndex
+ * @param allocationMarkIndex
+ * @return long long
  */
 static long long getAllocationTypeSize(unsigned long long allocationTypeIndex,unsigned long long allocationMarkIndex){
 	// output("Allocated by type '%c': %lld - %lld.\n",allocationType.type,allocationType.occupied,allocationType.freed);
@@ -1700,7 +1722,7 @@ static long long getAllocationTypeSize(unsigned long long allocationTypeIndex,un
 
 /**
  * @brief outputs all allocation type marks
- * 
+ *
  * @param linePrefix the text to use for indentation
  */
 void outputAllocationTypeMarks(char* linePrefix){
@@ -1780,14 +1802,14 @@ void outputAllocationTypeMarks(char* linePrefix){
 // MDH@31JAN2025: not using _owners anymore!!!
 /**
  * @brief deletes all nulled allocations, shifting all non-null allocations to become contiguous again
- * 
+ *
  * @param verbose when true, outputs diagnostic messages
  * @return size_t the number of nulled allocations
  */
 size_t nulledAllocationsRemoved(bool verbose,bool veryverborse){
 	return 0;
 }
-/* 
+/*
 size_t nulledAllocationsRemoved(bool verbose,bool veryverbose){
 	// MDH@17JAN2023: every now and then we should shrink the allocations
 	size_t nr_allocations=allocations.l;
@@ -1813,7 +1835,7 @@ size_t nulledAllocationsRemoved(bool verbose,bool veryverbose){
 			////////printf("\t\tFirst non null allocation index: %ld.\n",firstNonNullIndex);
 			// ASSERT at least one non null pointer encountered
 			removed=(firstNonNullIndex-firstNullIndex); // update removed to match the distance we're moving the non null block
-			
+
 			// MDH@19JAN2023: we can speed up the following by using memcpy() instead
 			// 1. find the first null allocation after firstNonNullIndex (or until we bump into the end of allocations)
 			nextNullIndex=firstNonNullIndex;
@@ -1849,7 +1871,7 @@ size_t nulledAllocationsRemoved(bool verbose,bool veryverbose){
 			///	firstNullIndex++;
 			///}while(++firstNonNullIndex<allocations.l&&owners[firstNonNullIndex]!=NULL);
 			///*
-			
+
 			//// MDH@18JAN2023: since firstNullIndex points to the first not-written position this is where we should put the next non null!!!!
 			///// ASSERT firstNonNullIndex has hit the first null pointer after the block of non null pointers we just moved!!!!
 			///firstNullIndex=firstNonNullIndex-removed; // since we've moved removed items in total, firstNullIndex is the first position behind the current first null position!!
@@ -1876,7 +1898,7 @@ size_t nulledAllocationsRemoved(bool verbose,bool veryverbose){
 
 /**
  * @brief returns the number of allocations
- * 
+ *
  * @return size_t the number of allocations
  */
 size_t getNumberOfAllocations(){
@@ -1884,7 +1906,7 @@ size_t getNumberOfAllocations(){
 }
 /**
  * @brief outputs the number of allocations
- * 
+ *
  */
 void reportNumberOfAllocations(char const * const prefix){
 	printf("(%s) Number of allocations: %zu.\n",prefix,allocations.l);
@@ -1892,7 +1914,7 @@ void reportNumberOfAllocations(char const * const prefix){
 
 /**
  * @brief reports the allocations by type
- * 
+ *
  * @param title the title text
  * @param prefix the indentation text
  */
@@ -1933,7 +1955,7 @@ void reportAllocations(char* title,char* prefix){
 
 /**
  * @brief returns a (dynamically allocated) copy pointer of all allocation types
- * 
+ *
  * @return Mallocationtype* a pointer to a copy of _allocationTypes
  */
 Mallocationtype* _getAllocationTypes(){
@@ -1941,12 +1963,12 @@ Mallocationtype* _getAllocationTypes(){
 	return(allocationTypesSize>0?memcpy(unmanaged_malloc(allocationTypesSize),_allocationTypes,allocationTypesSize):NULL);
 }
 
-// MDH@19NOV2019: 
+// MDH@19NOV2019:
 /**
  * @brief resets allocation management, to be called once
- * 
- * @return true 
- * @return false 
+ *
+ * @return true
+ * @return false
  */
 bool resetAllocationManagement(){
 	/////OUTPUT_INFO("Resetting allocation type counts.\n");
@@ -1967,7 +1989,7 @@ static size_t oldNumberOfAllocationTypeMarks=0;
 // MDH@11MAY2020: either we can use a reusable allocation mark or append one
 /**
  * @brief starts a new allocation period
- * 
+ *
  * @return true on success
  * @return false on failure
  */
@@ -2035,9 +2057,9 @@ bool allocationMarkAdded(){
 		firstActiveAllocationMark=0;
 		lastActiveAllocationMark=0;
 		numberOfAllocationMarkTypes=numberOfAllocationTypes;
-		OUTPUT_INFO("\t%s","Allocation marks registration initialized...");	
+		OUTPUT_INFO("\t%s","Allocation marks registration initialized...");
 	}
- 
+
 	// output("Last active allocation mark after: %llu.\n",lastActiveAllocationMark); // DEBUG
 	time_t now=time(NULL);
 	struct tm * nowlocal=localtime(&now);
@@ -2061,10 +2083,10 @@ bool allocationMarkAdded(){
 
 /**
  * @brief returns the number of occupied allocations of type \p allocationType since allocation \p history
- * 
+ *
  * @param allocationType the allocation type
  * @param history the number of allocation marks to skip
- * @return long long 
+ * @return long long
  */
 long long getAllocationTypeOccupied(signed char allocationType,unsigned long long history){
 	long long allocationTypeAllocated=-2; // if there's some error
@@ -2081,10 +2103,10 @@ long long getAllocationTypeOccupied(signed char allocationType,unsigned long lon
 }
 /**
  * @brief returns the number of freed allocations of type \p allocationType since allocation \p history
- * 
+ *
  * @param allocationType the allocation type
  * @param history the number of allocation marks to skip
- * @return long long 
+ * @return long long
  */
 long long getAllocationTypeFreed(signed char allocationType, unsigned long long history){
 	long long allocationTypeFreed=-2; // if there's some error
@@ -2104,7 +2126,7 @@ long long getAllocationTypeFreed(signed char allocationType, unsigned long long 
 // MDH@11MAY2020 some new functions
 /**
  * @brief returns true after dropping the oldest allocation period from the cyclic allocation period buffer
- * 
+ *
  * @return true on success
  * @return false on failure
  */
@@ -2117,7 +2139,7 @@ bool oldestAllocationMarkDropped(){
 }
 unsigned long long getNumberOfAllocationMarks(){return numberOfAllocationMarks;}
 
-/* MDH@11MAY2020: replaced by other functions 
+/* MDH@11MAY2020: replaced by other functions
 // MDH@21APR2020 the mark changed to \0 but we might consider using another character to indicate such a mark
 long long allocationmark(){return addAllocation('\0');} // MDH@09APR2020: I think calling addallocation() suffices here, instead of addallocationtype
 
@@ -2182,7 +2204,7 @@ static void* Mvalloc(size_t size,unsigned char allocationType,Mallocationowner o
 //				so we have to ascertain that in the non-production version every structure that we allocate this way starts with
 /**
  * @brief allocates \p count elements of size \p size of type \p type to owner \p owner using malloc()
- * 
+ *
  * @param size the size of each element to allocate
  * @param count the number of elements to allocate
  * @param type the type of the allocation
@@ -2213,7 +2235,7 @@ void* Mmalloc(size_t size,long long count,signed char type,Mallocationowner owne
 
 /**
  * @brief allocates \p count elements of size \p size of type \p type to owner \p owner using calloc()
- * 
+ *
  * @param size the size of each element to allocate
  * @param count the number of elements to allocate
  * @param type the type of the allocation
@@ -2243,7 +2265,7 @@ void* Mcalloc(size_t size,long long count,signed char type,Mallocationowner owne
 
 /**
  * @brief determines whether allocation element pointed to by \p ptr is currently owned
- * 
+ *
  * @param ptr pointer to the allocated element
  * @return true when currently owned
  * @return false when not currently owned
@@ -2255,11 +2277,11 @@ bool Misowned(void* ptr){
 }
 /**
  * @brief returns true if ptr is owned by owner, false otherwise
- * 
- * @param ptr 
+ *
+ * @param ptr
  * @param owner
- * @return true 
- * @return false 
+ * @return true
+ * @return false
  */
 bool Misownedby(void* ptr,Mallocationowner owner){
 	if(NULL==ptr)return false;
@@ -2268,7 +2290,7 @@ bool Misownedby(void* ptr,Mallocationowner owner){
 }
 /**
  * @brief determines whether allocation element pointed to by \p ptr is currently disowned
- * 
+ *
  * @param ptr pointer to the allocated element
  * @return true when currently disowned
  * @return false when not currently disowned
@@ -2279,7 +2301,7 @@ bool Misdisowned(void* ptr){
 	return(!_alloc->owner.freed&&_alloc->owner.disowned);
 }
 
-// MDH@18MAY2020: passing along ownership is done through macros DISOWNED and OWNED 
+// MDH@18MAY2020: passing along ownership is done through macros DISOWNED and OWNED
 //				unfortunately we need to know the size so we can find the allocation id
 // MDH@02JUN2020: yes, we do need to register current ownership 'globally' i.e. not just in the memory 'record' itself because we do not know where the pointer is
 #ifndef __PRODUCTION__
@@ -2361,7 +2383,7 @@ void* Mowned(void* ptr/*,size_t size*/,Mallocationowner owner){
 			// MDH@23MAR2025: if ownership changes from local to global or from global to local we need to deregister or register in allocations._owners respectively
 			if(_alloc->owner.global){ // currently global
 				if(owner.global==0){ // global to local
-					//D 
+					//D
 					q2output("Global to local transition from owner %s:%i with id %lli to owner %s:%i!\n",MODULE_NAMES[_alloc->owner.module],_alloc->owner.id,_alloc->allocationIndex,MODULE_NAMES[owner.module],owner.id);
 					if(registerLocalAllocation(_alloc)<0)
 						q2outputError("Failed to register a local allocation on transitioning from global to local.");
@@ -2460,12 +2482,12 @@ void* Msubowned(void* ptr,uint8_t level){
 // MDH@25MAY2020 careful here Msubowner result is supposed to be a local variable (on the program stack) so it will be disposed off 'automagically'
 /**
  * @brief returns an allocation record of owner \p owner with increment level \p level
- * 
+ *
  * @param owner the original owner
  * @param level the level increment
- * @return Mallocationowner 
+ * @return Mallocationowner
  */
- 
+
 Mallocationowner Msubowner(Mallocationowner owner,uint8_t level){
 	/* current fields:
 	   uint16_t module:8; // the owner id (typically a function or a module itself)
@@ -2473,7 +2495,7 @@ Mallocationowner Msubowner(Mallocationowner owner,uint8_t level){
     uint8_t global:1; // MDH@04JUN2020: can now be negative (to indicate module global owners that are allowed to persist)
 		uint8_t level:4; // the subpointer level (by putting this first we can quickly create a dummy allocation owner at some nonzero level so the pointer won't be freed when we do not want to)
     uint8_t disowned:1; // whether or not it's a disowned allocation (so it can get a new owner)
-    uint8_t freed:1; // MDH@07JUN2020: flag set by Mfree 
+    uint8_t freed:1; // MDH@07JUN2020: flag set by Mfree
   */
 	// MDH@21JUL BUG FIX: I should not have forgotten owner.local!!!!
 	Mallocationowner subowner={};
@@ -2624,7 +2646,7 @@ void Mfree(void const * const ptr,long long count,signed char allocationType,boo
 				///allocations._owners[_alloc->allocationIndex].type=' '; // MDH@13APR2020: can't use ' ' as that's used for a command
 				///allocations._owners[_alloc->allocationIndex].owner.id=0; // MDH@18MAY2020
 				///allocations._owners[_alloc->allocationIndex].owner.module=0; // MDH@03JUN2020: TODO we might not want to do this
-				
+
 		}
 		*/
 	}else{
@@ -2647,7 +2669,7 @@ void Mfree(void const * const ptr,long long count,signed char allocationType,boo
 #ifndef __PRODUCTION__
 	// MDH@07JUN2020: if we get here we know free was sucessful and we should definitely mark the thing as freed
 	// we may safely assume that _alloc was freed but its good that to set the freed flag so we know that the pointer was freed actually but still know the type
-	// technically it might also be a good idea to have an additional flag that we can use to 
+	// technically it might also be a good idea to have an additional flag that we can use to
 	if(allocationIndex>=0){
 		/* MDH@31JAN2025 replacing: _owners not used anymore like this!!!
 		// MDH@14JAN2023: can't do the following anymore since _alloc is already freed, technically we could set the freed flag though!!!!
@@ -2736,17 +2758,17 @@ void* Mrealloc(void* ptr,long long from_count,long long to_count,size_t size,sig
 			newptr=realloc(_alloc,occupied+sizeof(Malloc));
 			OUTPUT_INFO("Number of dynamically reallocated bytes: %zd.\n",occupied+sizeof(Malloc));
 			OUTPUT_INFO("Variable-size allocation of type '%c'(=%i) resized from %zd to %zd!\n",allocationType,allocationType,freed,occupied);
-			// newptr is allowed to be NULL if occupied equals 
+			// newptr is allowed to be NULL if occupied equals
 			if(newptr!=NULL){ // success (newptr will be NULL when occupied==0, but that also indicates success)
 				// MDH@18JAN2023: we have to rethink the following: registerReallocation() isn't crucial to the operation so if it fails we can still continue
 				//				it's essential to replace the registered allocation pointer (which should equal ptr with newptr)
 				Malloc* newalloc=(Malloc*)newptr;
 				// MDH@31JAN2025 REMOVING TODO should we find a way to replace the allocation history pointer??????
-				//                 because by commenting this out the pointers will be different after a realloc!!!! 
+				//                 because by commenting this out the pointers will be different after a realloc!!!!
 				replaceAllocationAtIndex(_alloc,allocationIndex,newalloc);
 				// replacing: allocations._owners[allocationIndex]=newptr;
 				// MDH@22JUL2025: BUG FIX ADDITION we must also change the registration if this is a local pointer
-				//D 
+				//D
 				if(newalloc->local){ // MDH@31JUL2025: BUG FIX OOPS _alloc might have changed!!! replacing: _alloc->local){
 					ssize_t ownerIndex=allocations.ownercount;
 					while(--ownerIndex>=0&&allocations._owners[ownerIndex]!=_alloc)
@@ -2862,9 +2884,9 @@ void* Mrealloc(void* ptr,long long from_count,long long to_count,size_t size,sig
 		}else
 			free(ptr);
 		OUTPUT_INFO("Variable-size allocation of type '%c' resized from %zd to %zd!\n",allocationType,freed,occupied);
-		// newptr is allowed to be NULL if occupied equals 
+		// newptr is allowed to be NULL if occupied equals
 		if(newptr){ // success (newptr will be NULL when occupied==0, but that also indicates success)
-			
+
 #ifndef __PRODUCTION__
 			if(freed>0){
 				unregisterAllocation(getAllocationTypeIndex(allocationType),from_count,false); // MDH@28APR2020
@@ -2905,15 +2927,15 @@ void* Mrealloc(void* ptr,long long from_count,long long to_count,size_t size,sig
 // MDH@07MAY2020: passing in the number of allocation marks requested (<0=one, 0=all, otherwise the number given, returning what is actually returned)
 /**
  * @brief return the sizes of all \p *_numberOfAllocationTypes requested allocation types in \p types for all requested number of allocation marks \p *_numberOfAllocationMarks
- * 
+ *
  * @param types the requested types
  * @param _numberOfAllocationTypes the number of requested types
  * @param _numberOfAllocationMarks the number of requested allocation marks
- * @return long long* 
+ * @return long long*
  */
 long long * _getAllocationTypeSizes(char const * const types,unsigned long long *_numberOfAllocationTypes,long long *_numberOfAllocationMarks){
 	// *_numberOfAllocationMarks is the requested number of allocation marks, the total number of returned allocation types is returned in *_numberOfAllocationTypes
-	
+
 	if(!_numberOfAllocationTypes||!_numberOfAllocationMarks)return NULL;
 	if(!_allocationMarks||numberOfAllocationMarks==0)return NULL; // no marked allocations
 
@@ -2922,10 +2944,10 @@ long long * _getAllocationTypeSizes(char const * const types,unsigned long long 
 	// compute the number of allocation marks to return (add 1 because we always return the total count)
 	unsigned long long numberOfAllocationMarksToReturn=(_numberOfAllocationMarks<0?1:(*_numberOfAllocationMarks>0?*_numberOfAllocationMarks:numberOfAllocationMarks));
 	if(numberOfAllocationMarksToReturn>numberOfAllocationMarks)numberOfAllocationMarksToReturn=numberOfAllocationMarks; // can't return more than we have
-	
+
 	// store the total number of allocation type records we return
 	*_numberOfAllocationTypes=(numberOfAllocationMarksToReturn+1)*numberOfAllocationTypesToReturn; // per type we will be returning an additional long long in which the type character is stored
-	
+
 	// allocate exactly what we need (calloc will ascertain to initialize to zero all overall sizes in the first 'record')
 	long long * _allocationTypeSizes=calloc(*_numberOfAllocationTypes,sizeof(unsigned long long));
 	if(_allocationTypeSizes){
@@ -2968,12 +2990,12 @@ long long * _getAllocationTypeSizes(char const * const types,unsigned long long 
 // you HAVE to call this method to be able to register allocations
 /**
  * @brief initializes the allocation recording
- * 
+ *
  * @return true on success
  * @return false on failure
  */
 bool allocationRecordingInitialized(){Mallocationowner owner=getOwner(__LINE__);
-	
+
 	bool result=false;
 
 	/* MDH@18JUN2020: we cannot (currently) clear the allocation history because then pointers to the history allocation record index will become invalid, and the pointers wouldn't know about it
@@ -2985,7 +3007,7 @@ bool allocationRecordingInitialized(){Mallocationowner owner=getOwner(__LINE__);
 	}
 	if(allocations.l>0){output("\t%lld registered allocations released...\n",allocations.l);allocations.l=0;}
 	*/
-   
+
 	if(_allocationMarks!=NULL){
 		if(numberOfAllocationMarks*numberOfAllocationMarkTypes>0)
 			output("\tReleasing %llu allocation marks of %llu registered allocation types...\n",numberOfAllocationMarks,numberOfAllocationMarkTypes);
@@ -3025,7 +3047,7 @@ bool allocationRecordingInitialized(){Mallocationowner owner=getOwner(__LINE__);
 		}
 		numberOfAllocationTypes=1;
 		_allocationTypes[0].type='*';
-		output("\tMemory allocation type management initialized...\n");	
+		output("\tMemory allocation type management initialized...\n");
 	}
 
 		// MDH@14APR2020: if(numberofallocationtypes>0)_allocationcounts=calloc(5,sizeof(size_t)); // start out with two size_t items one to store the count and one to store the size!!
@@ -3057,7 +3079,7 @@ bool allocationRecordingInitialized(){Mallocationowner owner=getOwner(__LINE__);
 		output("\t%s%sFailed to initialize the memory allocation mark management.\n",M_ERROR_PREFIX,M_MESSAGE_PREFIX);
 		return false;
 	}
-	
+
 	numberOfAllocationMarks=1;
 	firstActiveAllocationMark=0;
 	lastActiveAllocationMark=0;
@@ -3082,7 +3104,7 @@ static bool isTheSameOwner(Mallocationowner owner1,Mallocationowner owner2){
 }
 /**
  * @brief outputs a summary of the local allocations
- * 
+ *
  */
 void outputLocalAllocations(){
 	// let's collect the local allocations
@@ -3110,7 +3132,7 @@ void outputLocalAllocations(){
 			memset(localAllocationTypeCounts,0,sizeof(size_t)*256); // zero local allocation type counts
 			localAllocationTypeCounts[128+registeredLocalAllocation->allocationType]=1;
 			if(registeredLocalAllocation->allocationType==-115)
-				q2output("\tText: '%s'.\n",((char*)registeredLocalAllocation)+sizeof(Malloc));	
+				q2output("\tText: '%s'.\n",((char*)registeredLocalAllocation)+sizeof(Malloc));
 			Mallocationowner registeredAllocationOwner=registeredLocalAllocation->owner;
 			q2output("Local allocation type counts owned by %s:%d: ",getModuleName(registeredAllocationOwner.module),
 				registeredAllocationOwner.id);
@@ -3123,7 +3145,7 @@ void outputLocalAllocations(){
 					registeredLocalAllocation->local=0; // just to mark it for now as being processed
 					localOwnerCount++;
 					if(registeredLocalAllocation->allocationType==-115)
-						q2output("\tText: '%s'.\n",((char*)registeredLocalAllocation)+sizeof(Malloc));	
+						q2output("\tText: '%s'.\n",((char*)registeredLocalAllocation)+sizeof(Malloc));
 					localAllocationTypeCounts[128+registeredLocalAllocation->allocationType]++;
 					if(registeredLocalAllocation->owner.global)globalOwnerCount++;
 				}

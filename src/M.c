@@ -1,6 +1,6 @@
 // MDH@13APR2022: for use with CMake defining the major and minor version (and patch)
 #include "MConfig.h"
- 
+
 // remove the line below when not in debug mode
 /////#define __DEBUG__
 #include <stdint.h>
@@ -68,12 +68,12 @@ char const * const M_VERSION="v" M_VERSION_MAJOR "." M_VERSION_MINOR "." M_VERSI
 char const * const M_BUILD=M_VERSION_BUILD;
 char const * const M_DATE=M_VERSION_DATE;
 char const * const M_TIMESTAMP=M_BUILD_TIMESTAMP;
-/* replacing: 
+/* replacing:
 char const * const M_VERSION="0.1.5"; // MDH@05DEC2020: this is were Mexpression is renamed to Mtoken
 char const * const M_BUILD="10";char const * const M_DATE="20 October 2021"; // using getSubcommandValue() on the first do and for function arguments which should evaluate to a map containing the local variables to use in the remaining arguments
 */
 //char const * const M_BUILD="9";char const * const M_DATE="25 February 2021"; // using getSubcommandValue() on the first do and for function arguments which should evaluate to a map containing the local variables to use in the remaining arguments
-//char const * const M_BUILD="8";char const * const M_DATE="24 February 2021"; // 
+//char const * const M_BUILD="8";char const * const M_DATE="24 February 2021"; //
 //char const * const M_BUILD="7";char const * const M_DATE="28 December 2020"; // updating while(), for(), introducing with(), end(), fixing setValue (Menvironment module)
 //char const * const M_BUILD="6";char const * const M_DATE="23 December 2020"; // updating while(), for(), introducing with(), end(), fixing setValue (Menvironment module)
 //char const * const M_BUILD="5";char const * const M_DATE="15 December 2020"; // adding a VT_DATE for handling dates (see Mdate.c/h)
@@ -153,12 +153,12 @@ char const * const M_BUILD="10";char const * const M_DATE="20 October 2021"; // 
 //char const * const M_BUILD="14";char const * const M_DATE="6 November 2019, 16:00";
 //char const * const M_BUILD="15";char const * const M_DATE="9 November 2019, 22:00";
 //char const * const M_BUILD="16";char const * const M_DATE="11 November 2019, 14:00";
-//char const * const M_BUILD="17";char const * const M_DATE="14 November 2019, 21:00"; // adding the M variable and M() and variables() function 
+//char const * const M_BUILD="17";char const * const M_DATE="14 November 2019, 21:00"; // adding the M variable and M() and variables() function
 //char const * const M_BUILD="18";char const * const M_DATE="15 November 2019, 14:00"; // keeping track of the amount of memory used by the 'managed' (M) types
 
 /**
  * @brief the text to use for inserting the previous command result
- * 
+ *
  */
 static char const * const GET_CALL_CHARACTERS="get()";
 
@@ -167,8 +167,8 @@ static char const * const GET_CALL_CHARACTERS="get()";
 // the list of token type ids in the corresponding order!!!
 /**
  * @brief returns the foreground color string of token type \p tokenType
- * 
- * @param tokenType 
+ *
+ * @param tokenType
  * @return const char* the foreground color string of token type \p tokenType
  */
 static const char* getTokenColor(enum TOKENTYPE_ENUM tokenType){
@@ -191,8 +191,8 @@ static const char* getTokenColor(enum TOKENTYPE_ENUM tokenType){
 }
 /**
  * @brief outputs the background and foreground color associated with token type \p tokenTye
- * 
- * @param tokenType 
+ *
+ * @param tokenType
  */
 static void outputTokenTypeColor(TokenType tokenType){
 	setBackColor(getBackgroundColor());
@@ -200,13 +200,13 @@ static void outputTokenTypeColor(TokenType tokenType){
 }
 /**
  * @brief outputs the background and foreground colors of token \p _token
- * 
- * @param _token 
+ *
+ * @param _token
  */
 static void outputTokenColor(Mtoken* _token){
 	if(NULL!=_token)outputTokenTypeColor(_token->type);
 	///////printf("[%d]",_userInputCommand->_lastToken->type);
-	// ah, the token colors will be a problem with the new type definitions, I suppose we need to distinguish between the operator and non-operator tokens	
+	// ah, the token colors will be a problem with the new type definitions, I suppose we need to distinguish between the operator and non-operator tokens
 }
 /*
 // I guess we could allow the user to specify another eps value through the QEPS command line argument!!!
@@ -267,7 +267,7 @@ void writeTimestamp(FILE* _file){if(NULL==_file)return;Mallocationowner owner=ge
 
 /**
  * @brief the file to contain debuf information
- * 
+ *
  */
 FILE* debugfile=NULL;
 #include <stdarg.h>
@@ -276,9 +276,9 @@ FILE* debugfile=NULL;
 #endif
 /**
  * @brief outputs all arguments using format string \p fmt to the debug file
- * 
- * @param fmt 
- * @param ... 
+ *
+ * @param fmt
+ * @param ...
  */
 void debugWrite(const char* fmt,...){
 	if(NULL==debugfile){
@@ -288,7 +288,7 @@ void debugWrite(const char* fmt,...){
 	if(debugfile!=NULL){
 		va_list args;
 		va_start(args,fmt);
-		writeTimestamp(debugfile);		
+		writeTimestamp(debugfile);
 		vfprintf(debugfile,fmt,args);
 		fputc('\n',debugfile);
 		fflush(debugfile);
@@ -311,7 +311,7 @@ bool initVariable(Menvironment* _Menvironment,char* name,double d){
 // there will be a root (M) environment
 /**
  * @brief the (root) M environment (as returned by the call to shellInitialized)
- * 
+ *
  */
 Menvironment* _Menvironment=NULL; // this is the root (M) environment that we will be executing in
 ///// NOT HERE see Mexecution.c!!!! Menvironment* _executionEnvironment=NULL; // the current execution environment (in which functions are called!!!)
@@ -337,10 +337,10 @@ char* _getFormattedText(uint8_t maxlength,char* fmt,...){
 /* source: https://stackoverflow.com/questions/16839658/printf-width-specifier-to-maintain-precision-of-floating-point-value
 #ifdef DBL_DECIMAL_DIG
   #define OP_DBL_Digs (LDBL_DECIMAL_DIG)
-#else  
+#else
   #ifdef DECIMAL_DIG
 	#define OP_DBL_Digs (LDECIMAL_DIG)
-  #else  
+  #else
 	#define OP_DBL_Digs (LDBL_DIG + 3)
   #endif
 #endif
@@ -348,8 +348,8 @@ char* _getFormattedText(uint8_t maxlength,char* fmt,...){
 
 /**
  * @brief returns a new M string containing the text representaion of M function map \p _functionMap
- * 
- * @param _functionmap 
+ *
+ * @param _functionmap
  * @return Mstring* a new M string containing the text representaion of M function map \p _functionMap
  */
 Mstring* _getFunctionMapText(Mfunctionmap* _functionmap){Mallocationowner owner=getOwner(__LINE__);
@@ -401,7 +401,7 @@ Mstring* _getFunctionMapText(Mfunctionmap* _functionmap){Mallocationowner owner=
 }
 /**
  * @brief outputs the function map of the current execution M environment
- * 
+ *
  */
 void outputFunctions(){Mallocationowner owner=getOwner(__LINE__);
 	Mstring* _functionsText=owned_string(_getFunctionMapText(getExecutionEnvironment()->_functionMap),owner);
@@ -411,7 +411,7 @@ void outputFunctions(){Mallocationowner owner=getOwner(__LINE__);
 }/* VALIDATED */
 /**
  * @brief outputs the variables of the current execution M environment
- * 
+ *
  */
 void outputVariables(){Mallocationowner owner=getOwner(__LINE__);
 	// much easier now that we get the text of any Mvalue (like the variable map of an environment!)
@@ -423,17 +423,17 @@ void outputVariables(){Mallocationowner owner=getOwner(__LINE__);
 }/* VALIDATED */
 /**
  * @brief the enum of possible input modes: command, control or shell
- * 
+ *
  */
 enum INPUTMODE_ENUM {IM_COMMAND,IM_CONTROL,IM_SHELL}; // the possible input modes: command, control, and shell
 /**
  * @brief the actual (current) input mode
- * 
+ *
  */
 enum INPUTMODE_ENUM inputMode=IM_COMMAND; // whether or not in command mode
 /**
  * @brief the prompt info for each possible input mode
- * 
+ *
  */
 char* promptinfo[]={
 	"Command mode: clear the command with Ctrl-C.",
@@ -455,14 +455,14 @@ void restoreCursor(){printf("\0338");}
 
 /**
  * @brief outputs the display (settings) flags
- * 
+ *
  */
 void displayFlags(){
 	output("Edit flags: %c%c%c%c%c - Display flags: %c%c.\n",amAssisting()?'A':'a',amVerboseDebugging()?'D':'d',amMatchingparentheses()?'M':'m',amVerbose()?'V':'v',amAcceptinghistorycommand()?'U':'u',amWrapping()?'W':'w',48+getColorscheme());
 }
 /**
  * @brief outputs all setting flag characters
- * 
+ *
  */
 void outputFlags(){
 	output("%c%c%c%c%c%c%c",amAssisting()?'A':'a',(48+getColorscheme()),amVerboseDebugging()?'D':'d',amMatchingparentheses()?'M':'m',amVerbose()?'V':'v',amWrapping()?'W':'w',amAcceptinghistorycommand()?'U':'u');
@@ -471,12 +471,12 @@ void outputFlags(){
 // the user input (either the shell command or the M user input command)
 /**
  * @brief the current shell command (in command mode)
- * 
+ *
  */
 Mstring* _shellCommand=NULL;Mallocationowner owner_shellCommand=(Mallocationowner){MI_MAIN,__LINE__,1};
 /**
  * @brief the current user input command (in command mode)
- * 
+ *
  */
 Mcommand* _userInputCommand=NULL;Mallocationowner owner_userInputCommand=(Mallocationowner){MI_MAIN,__LINE__,1}; // the current input command
 
@@ -500,7 +500,7 @@ size_t getUserInputLength(){
 // MDH@30OCT2019: for each user input line, keep track of the total number of characters written by the user
 /**
  * @brief the record with information on a single user inout line (in command mode)
- * 
+ *
  */
 typedef struct Muserinputline{
 	size_t offset,index; // the number of characters on previous lines and the line index
@@ -508,20 +508,20 @@ typedef struct Muserinputline{
 }Muserinputline;
 /**
  * @brief the current user input line pointer
- * 
+ *
  */
 static Muserinputline* _userinputline=NULL;static Mallocationowner owner_userinputline=(Mallocationowner){MI_MAIN,__LINE__,1};
 /**
  * @brief returns the number of lines showing the user input command
- * 
+ *
  * @return size_t the number of lines showing the user input command
  */
 static size_t getNumberOfCommandLines(){return(_userinputline!=NULL?_userinputline->index:0)+1;}
 // MDH@24SEP2020: unless we're at the end of a command getUserInputLength() would be the current offset BUT if a command is being output completely that would be an invalid assumption therefore we now pass in the offset to use
 /**
  * @brief returns a new user input line starting at offset \p offset in the current user input command
- * 
- * @param offset 
+ *
+ * @param offset
  * @return Muserinputline* a new user input line starting at offset \p offset in the current user input command
  */
 static Muserinputline* __userinputline(size_t offset){Mallocationowner owner=getOwner(__LINE__);
@@ -538,7 +538,7 @@ static Muserinputline* __userinputline(size_t offset){Mallocationowner owner=get
 // call free_userinputline() when starting a new user input command
 /**
  * @brief frees the current (last) user input line
- * 
+ *
  * @return size_t the number of user input lines
  */
 static size_t free_userinputline(){
@@ -555,7 +555,7 @@ static size_t free_userinputline(){
 // MDH@24SEP2020: if a user input line is removed, we return the difference between the removed line offset and the new line offset, which essentially is the number of command characters on the new command line
 /**
  * @brief removes the current user input line
- * 
+ *
  * @return size_t the length of the current user input line
  */
 static size_t removeUserinputline(){
@@ -569,7 +569,7 @@ static size_t removeUserinputline(){
 // MDH@30OCT2019 END
 /**
  * @brief moves the user input cursor to the info input line (the line in front of the command prompt)
- * 
+ *
  * @return size_t the number of lines moved up
  */
 size_t toInfoInputLine(){
@@ -580,24 +580,24 @@ size_t toInfoInputLine(){
 // output functions that require access to the current token
 /**
  * @brief outputs the user input last command token colors
- * 
+ *
  */
 void outputUserInputCommandTokenColor(){
 	if(_userInputCommand!=NULL&&_userInputCommand->_lastToken!=NULL)outputTokenColor(_userInputCommand->_lastToken); // return to the current token color
 }
 /**
  * @brief the prompt length
- * 
+ *
  */
 uint8_t promptLength=0;
 /**
  * @brief the number of characters on the current user input command line
- * 
+ *
  */
 size_t numberOfLineCommandCharacters=0; // the number of command characters on the current command line
 /**
  * @brief returns the cursor to the current user command line input position
- * 
+ *
  * @return size_t the number of user input command line characters
  */
 size_t returnToUserInputCommandCursorPosition(){
@@ -613,7 +613,7 @@ size_t returnToUserInputCommandCursorPosition(){
 // MDH@15OCT2020: changed to also be able to move up (which we need after showing the suggested text)
 /**
  * @brief returns the cursor to the position of user input after moving to the user input info line moving up \p lines
- * 
+ *
  * @param lines the number of lines to move down again
  * @return size_t the number of user input command line characters
  */
@@ -624,8 +624,8 @@ size_t toUserInputCursorPosition(long lines){
 // MDH@28FEB2020: define inputInfo/inputError as static because Mshell.c also has functions with this name (as defaults to inputInfo/inputError)
 /**
  * @brief writes \p ... using format \p fmt in the default input color on the user input info line
- * 
- * @param fmt 
+ *
+ * @param fmt
  * @param ... the arguments to write
  */
 static void inputInfo(const char* const fmt,...){
@@ -642,9 +642,9 @@ static void inputInfo(const char* const fmt,...){
 }
 /**
  * @brief writes \p ... using format \p fmt in the error color on the user input info line
- * 
- * @param fmt 
- * @param ... 
+ *
+ * @param fmt
+ * @param ...
  */
 static void inputError(const char* const fmt,...){
 	if(fmt!=NULL&&strlen(fmt)>0){ // we have a format
@@ -661,12 +661,12 @@ static void inputError(const char* const fmt,...){
 // it's possible that manual feed forward text is empty so it will block the identifier continuation text when that is the case!!
 /**
  * @brief the global manual feed forward M string
- * 
+ *
  */
 Mstring* _manualFeedforwardText=NULL;Mallocationowner owner_manualFeedforwardText=(Mallocationowner){MI_MAIN,__LINE__,1};
 /**
  * @brief deletes the manual feed forward text
- * 
+ *
  */
 void deleteManualFeedforwardText(){
 	// ASSERT _manualFeedforwardText not NULL
@@ -674,14 +674,14 @@ void deleteManualFeedforwardText(){
 }
 /**
  * @brief the number of identifier continuation feed forward characters
- * 
+ *
  */
 size_t numberOfIdentifierContinuationManualFeedforwardCharacters=0; // MDH@06OCT2019: determine the number of manual feed forward characterr matching the identifier continuation
 // the following two functions are called only once!!!
 /**
  * @brief prepends character \p c to the manual feedforward text
- * 
- * @param c 
+ *
+ * @param c
  * @return true on success
  * @return false on failure
  */
@@ -693,8 +693,8 @@ bool manualFeedforwardCharacterPrepended(char c){
 }
 /**
  * @brief prepends C string \p characters to the manual feed forward text
- * 
- * @param characters 
+ *
+ * @param characters
  * @return true on success
  * @return false on failure
  */
@@ -706,7 +706,7 @@ bool prependedToManualFeedforwardText(char const * const characters){
 }
 /**
  * @brief removes and returns the first manual feed forward text character
- * 
+ *
  * @return char the first manual feed forward text character
  */
 char getFirstManualFeedforwardCharacterRemoved(){
@@ -729,8 +729,8 @@ char getFirstManualFeedforwardCharacterRemoved(){
 //                so adding TT_PROPERTY
 /**
  * @brief returns true if \p lastCommandToken is an identier token, false otherwise
- * 
- * @param lastCommandToken 
+ *
+ * @param lastCommandToken
  * @return true if \p lastCommandToken is an identifier token
  * @return false if \p lastCommandToken is not an identifier token
  */
@@ -738,24 +738,24 @@ bool inIdentifierToken(Mtoken* lastCommandToken){
 	return(lastCommandToken!=NULL?lastCommandToken->type==TT_VARIABLE||lastCommandToken->type==TT_PROPERTY||lastCommandToken->type==TT_FUNCTION||lastCommandToken->type==TT_NEW_VARIABLE||lastCommandToken->type==TT_REFERENCE:false);
 }
 
-/* MDH@28OCT2019 replacing: 
+/* MDH@28OCT2019 replacing:
 Mtoken* _userInputCommand->_lastToken=NULL; // the last token in the command input by the user
 */
 
 /**
  * @brief whether or not the identifier has changed
- * 
+ *
  */
 bool userInputCommandIdentifierContinuationNeedsUpdating=false; // whether or not the identifier has changed
 /**
  * @brief the identifier continuation C string characters
- * 
+ *
  */
 char* _identifierContinuationCharacters=NULL; // the single text that we can continue the current identifier token with
 /**
  * @brief returns the first identifier continuation character
- * 
- * @return char 
+ *
+ * @return char
  */
 char getFirstIdentifierContinuationCharacter(){
 	//D inputInfo("%s","Determining the first identifier continuation character!");
@@ -764,8 +764,8 @@ char getFirstIdentifierContinuationCharacter(){
 
 /**
  * @brief removes the first identifier continuation character
- * 
- * @return char 
+ *
+ * @return char
  */
 char firstIdentifierContinuationCharacterRemoved(){
 	char identifierContinuationCharacterToRemove=(_identifierContinuationCharacters!=NULL?_identifierContinuationCharacters[0]:'\0');
@@ -795,13 +795,13 @@ bool deleteFirstIdentifierContinuationCharacter(){
 
 /**
  * @brief the set of characters expected next in continuing the current identifier token
- * 
+ *
  */
 char* _identifierContinuationOptionalCharacters=NULL; // the set of characters expected next of existing identifiers
 // MDH@26SEP2019: we create a separate method that will determine the last token identifier continuation text and continuation characters
 /**
  * @brief deletes the identifier continuation C string
- * 
+ *
  */
 void deleteIdentifierContinuation(){
 	if(_identifierContinuationOptionalCharacters!=NULL){free(_identifierContinuationOptionalCharacters);_identifierContinuationOptionalCharacters=NULL;}
@@ -809,12 +809,12 @@ void deleteIdentifierContinuation(){
 }
 // user input command specific
 
-// MDH@20SEP2019: we used to keep track of the behind cursor text, in a single Mstring instance, but because we also want to be able to add variable completion we keep a sequence of char* 
+// MDH@20SEP2019: we used to keep track of the behind cursor text, in a single Mstring instance, but because we also want to be able to add variable completion we keep a sequence of char*
 //				each feed forward char* is associated with a single token, and if that token is removed so should the associated feed forward
 // call deleteTokenautocompletiontexts whenever the behind cursor text changes
 /**
  * @brief storing the auto completion text associated with a given token
- * 
+ *
  */
 typedef struct Mtokenautocompletiontext{
 	Mtoken* token;
@@ -827,14 +827,14 @@ typedef struct Mtokenautocompletiontext{
 //				right arrow reads the first feed forward character, gets it accepted and then moves the feed forward character to the consumed feed forward texts
 /**
  * @brief the pointers to the first and last consumed token auto completion text
- * 
+ *
  */
 Mtokenautocompletiontext *_firstTokenautocompletiontext=NULL,*_lastConsumedAutoCompletiontext=NULL;Mallocationowner tokenautocompletiontextowner=(Mallocationowner){MI_MAIN,__LINE__,1};
 // MDH@26SEP2019: it's prudent to store the identifier continuation text separated from the rest of the (autogenerated) feed forward text
 /**
  * @brief returns the auto completion M string text separating the successive token auto completion C strings with character \p sep
- * 
- * @param sep 
+ *
+ * @param sep
  * @return Mstring* the auto completion M string text separating the successive token auto completion C strings with character \p sep
  */
 Mstring* _getAutoCompletionText(char sep){Mallocationowner owner=getOwner(__LINE__);
@@ -874,20 +874,20 @@ Mstring* _getAutoCompletionText(char sep){Mallocationowner owner=getOwner(__LINE
 }
 /**
  * @brief the number of characters written behind the prompt
- * 
+ *
  */
 size_t numberOfBehindPromptCharactersWritten=0; // MDH@25SEP2019: the total number of text characters written behind the prompt
 
 // the globally constructed behind cursor text (without separator!!!)
 /**
  * @brief the M string holding the auto completion text
- * 
+ *
  */
 Mstring* _autoCompletionText=NULL; // MDH@27FEB2019: we keep track of the auto completion text
 Mallocationowner owner_autoCompletionText=(Mallocationowner){MI_MAIN,__LINE__,1};
 /**
  * @brief invalidates the auto completion text
- * 
+ *
  */
 void invalidateAutoCompletionText(){
 	if(_autoCompletionText!=NULL){
@@ -901,7 +901,7 @@ void invalidateAutoCompletionText(){
 }
 /**
  * @brief updates the auto completion text from its constituent feed forward parts
- * 
+ *
  */
 void updateAutoCompletionText(){
 	invalidateAutoCompletionText();
@@ -928,7 +928,7 @@ void updateAutoCompletionText(){
 	}
 }
 
-// MDH@04DEC2023: 
+// MDH@04DEC2023:
 /* see _finisherStack MDH@04DEC2023: we're going to collect the enders in a single Mstring
 Mstring* _enders=NULL;
 Mallocationowner owner_enders=(Mallocationowner){MI_MAIN,__LINE__,1};
@@ -936,7 +936,7 @@ Mallocationowner owner_enders=(Mallocationowner){MI_MAIN,__LINE__,1};
 /**
 static char getTokenTypeFeedforwardCloser(TokenType tokenType){
 	switch(tokenType){
-		case TT_DQSTRING:return '"'; 
+		case TT_DQSTRING:return '"';
 		// MDH@20DEC2022: take out the function and function call token feed forward out here, which is now being taken care of in determining the immediate feed forward text!!!
 		case TT_FUNCTION_CALL:return ')';
 		case TT_LIST:return ']';
@@ -953,7 +953,7 @@ static char getTokenTypeFeedforwardCharacter(TokenType tokenType){
 	// some token types have an associated feed forward character!!!
 	switch(tokenType){
 		case TT_BINARY_aErU:return '=';
-		case TT_DQSTRING:return '"'; 
+		case TT_DQSTRING:return '"';
 		// MDH@20DEC2022: take out the function and function call token feed forward out here, which is now being taken care of in determining the immediate feed forward text!!!
 		case TT_FUNCTION:return '(';
 		case TT_FUNCTION_CALL:return ')';
@@ -987,7 +987,7 @@ static void updateTheFirstCommandClosingCharacter(){
 //				because of this only the matching parentheses feed forward characters remain so TODO simplify this
 /**
  * @brief returns the C string with the auto completion text associated with the last user input command token
- * 
+ *
  * @return char* the C string with the auto completion text associated with the last user input command token
  */
 static char* _getLastTokenAutoCompletionText(){// Mallocationowner owner=getOwner(__LINE__);
@@ -1052,12 +1052,12 @@ void free_tokenautocompletiontext(Mtokenautocompletiontext* _autocompletiontext/
 // MDH@04OCT2019: if we remember the immediate feed forward token we can determine whether or not we need to remove the associated feed forward text
 /**
  * @brief the immediate feed forward token
- * 
+ *
  */
 Mtoken* immediateFeedforwardToken=NULL;
 /**
  * @brief deletes the token auto completion texts
- * 
+ *
  */
 void deleteTokenautocompletiontexts(){
 	invalidateAutoCompletionText();
@@ -1076,7 +1076,7 @@ void deleteTokenautocompletionCharacters(size_t numberOfTokenAutoCompletionChara
 // every time feed forward text is to be added, it is prepended to the list of feed forward texts setting the token pointer to _userInputCommand->_lastToken
 /**
  * @brief returns the auto completion text associated with token \p token (if any)
- * @param token 
+ * @param token
  * @return Mtokenautocompletiontext* the auto completion text associated with token \p token
  */
 Mtokenautocompletiontext* getTokenAutoCompletionText(Mtoken* token){
@@ -1093,8 +1093,8 @@ Mtokenautocompletiontext* getTokenAutoCompletionText(Mtoken* token){
 // MDH@25MAY2020: _text changed to _chars (assumed to be a const character array owned somewhere else that we completely leave alone, that's what we can do with completely constant pointers)
 /**
  * @brief set the current user input command last token auto completion text to C string \p _chars
- * 
- * @param _chars 
+ *
+ * @param _chars
  * @return char* \p _chars
  */
 char* setLastTokenAutoCompletionText(char const * const _chars){Mallocationowner owner=getOwner(__LINE__);
@@ -1146,8 +1146,8 @@ char* setLastTokenAutoCompletionText(char const * const _chars){Mallocationowner
 //				NOTE invalidateAutoCompletionTextOfToken delegates to invalidateAutoCompletionTextOfToken
 /**
  * @brief deletes the auto completion text associated with token \p token
- * 
- * @param token 
+ *
+ * @param token
  * @return true on success
  * @return false on failure
  */
@@ -1161,7 +1161,7 @@ bool deleteTokenAutoCompletionText(Mtoken* token){
 	if(tokenautocompletiontext!=NULL){ // found
 		if(prevtokenautocompletiontext!=NULL)
 			prevtokenautocompletiontext->_next=tokenautocompletiontext->_next;
-		else 
+		else
 			_firstTokenautocompletiontext=tokenautocompletiontext->_next;
 		invalidateAutoCompletionText(); // the feed forward text changed so needs to be reconstructed whenever it is to be shown
 		tokenautocompletiontext->_next=NULL;
@@ -1262,7 +1262,7 @@ bool deleteFirstAutoCompletionCharacter(char firstAutoCompletionCharacter,bool c
 // MDH@02NOV2021: apparently NOT replacing firstAutoCompletionCharacterRemoved()!!!!
 /**
  * @brief returns the first auto completion character removed
- * 
+ *
  * @return char the auto completion text associated with token \p token
  */
 char firstAutoCompletionCharacterRemoved(){
@@ -1290,7 +1290,7 @@ char firstAutoCompletionCharacterRemoved(){
 					// link the predecessor to the successor
 					if(prevtokenautocompletiontext!=NULL)
 						prevtokenautocompletiontext->_next=nexttokenautocompletiontext;
-					else 
+					else
 						_firstTokenautocompletiontext=nexttokenautocompletiontext;
 				}
 			}else
@@ -1298,7 +1298,7 @@ char firstAutoCompletionCharacterRemoved(){
 		}else
 			inputError("No auto completion text!");
 	}else
-		inputError("No auto completion text found!");	
+		inputError("No auto completion text found!");
 	return autocompletionCharacterRemoved;
 }
 /*
@@ -1340,7 +1340,7 @@ Mtokenautocompletiontext*  getAutoCompletionTextOfCharacterPrepended(char c,bool
 						autocompletiontext->_next=_firstTokenautocompletiontext;
 						_firstTokenautocompletiontext=autocompletiontext;
 					}
-					result=autocompletiontext; // remember the 
+					result=autocompletiontext; // remember the
 					invalidateAutoCompletionText();
 				}
 				// if failed, ascertain to free what is not bound in the feedforward text list
@@ -1363,12 +1363,12 @@ Mstring* _finisherStack=NULL;Mallocationowner owner_finisherStack=(Mallocationow
 // MDH@04OCT2019: deciding to keep the immediate feed forward text separate from the other feed forward texts, that way it is easier to merge the identifier continuation and feed forward texts
 /**
  * @brief the M string containing the immediate feed forward text
- * 
+ *
  */
 Mstring* _immediateFeedforwardText=NULL;Mallocationowner owner_immediateFeedforwardText=(Mallocationowner){MI_MAIN,__LINE__,1};
 /**
  * @brief deletes the immediate feed forward text M string
- * 
+ *
  */
 void deleteImmediateFeedforwardText(){
 	FREE_STRING(_immediateFeedforwardText,owner_immediateFeedforwardText);
@@ -1380,7 +1380,7 @@ void deleteImmediateFeedforwardText(){
 //					 not need to be new at all and could confuse the user
 /**
  * @brief returns the user input command immediate feed forward character
- * 
+ *
  * @return char the user input command immediate feed forward character
  */
 char getUserInputCommandImmediateFeedforwardCharacter(){
@@ -1395,7 +1395,7 @@ char getUserInputCommandImmediateFeedforwardCharacter(){
 		default:{
 			/* MDH@16JUL2024: comma's are easy to insert, and get in the way of closing a function call prematurely
 			// MDH@20DEC2022: can we deal with adding the end function call argument character? either , or ) here??????
-			if(token->expr!=NULL&&token->expr->type==TT_FUNCTION_CALL&&token->type!=TT_END_OF_FUNCTION_CALL&&token->expr->argument<=-4){ 
+			if(token->expr!=NULL&&token->expr->type==TT_FUNCTION_CALL&&token->type!=TT_END_OF_FUNCTION_CALL&&token->expr->argument<=-4){
 				// we need to know more, if all the arguments are given we need to predict ), otherwise a , unless the current argument is not yet valid
 				//if(!isTokenUnfinished(token)){ // the token may be considered finished
 				// MDH@12JUL2023: I think we should not return ')' in any case because ')' is probably already appended
@@ -1414,9 +1414,9 @@ char getUserInputCommandImmediateFeedforwardCharacter(){
 // the point being that if the argument is now valid we can always start the next argument
 /**
  * @brief updates the user input command immediate feed forward text
- * 
- * @return true 
- * @return false 
+ *
+ * @return true
+ * @return false
  */
 bool updateUserInputCommandImmediateFeedforwardText(){
 	if(NULL==_immediateFeedforwardText)return false; // should have one
@@ -1447,7 +1447,7 @@ bool updateUserInputCommandImmediateFeedforwardText(){
 Mtoken* setLastUserInputCommandToken(Mtoken* lastUserInputCommandToken){
 	if(!_userInputCommand){inputError("%sNo user input command.",M_BUG_PREFIX);return NULL;}
 	_userInputCommand->_lastToken=lastUserInputCommandToken;
-	// MDH@30OCT2019: userInputCommandIdentifierContinuationNeedsUpdating=inIdentifierToken(lastUserInputCommandToken); // MDH@02OCT2019: as we're setting the type of the token AFTER creating it, we wait until after doing so to update identifierContinuationIsDirty!!	
+	// MDH@30OCT2019: userInputCommandIdentifierContinuationNeedsUpdating=inIdentifierToken(lastUserInputCommandToken); // MDH@02OCT2019: as we're setting the type of the token AFTER creating it, we wait until after doing so to update identifierContinuationIsDirty!!
 	return _userInputCommand->_lastToken;
 }
 */
@@ -1471,18 +1471,18 @@ void invalidateAutoCompletionTextOfToken(Mtoken* token,bool deleteIdentifierCont
 */
 /**
  * @brief the suggested text (consisting of all feed forward texts)
- * 
+ *
  */
 Mstring* _suggestedText=NULL;Mallocationowner owner_suggestedText=(Mallocationowner){MI_MAIN,__LINE__,1}; // MDH@04SEP2019: where we'll be storing the entire feed forward text (i.e. identifier continuation, immediate feed forward and auto completion text)
 
 // keeping track of the command count, the cursor position and the prompt length (so we can write information messages on the line above where the prompt is)
-/** 
+/**
  * @brief all commands entered so far
 */
 long long commandCount=0; // the total number of command input
 /**
  * @brief the current user input command index
- * 
+ *
  */
 long long commandIndex=0; // the index of the current command from the end of the command list (stored in commands)
 
@@ -1491,7 +1491,7 @@ long long commandIndex=0; // the index of the current command from the end of th
 
 /**
  * @brief returns the total number of suggested characters
- * 
+ *
  * @return size_t the total number of suggested characters
  */
 size_t getTotalNumberOfSuggestedCharacters(){
@@ -1505,8 +1505,8 @@ size_t getTotalNumberOfSuggestedCharacters(){
 
 /**
  * @brief returns the number of suggested text characters in the suggested text source with index \p suggestedTextSourceIndex
- * 
- * @return * long long 
+ *
+ * @return * long long
  */
 long long getNumberOfSuggestedCharacters(size_t suggestedTextSourceIndex){
 	switch(suggestedTextSourceIndex){
@@ -1520,7 +1520,7 @@ long long getNumberOfSuggestedCharacters(size_t suggestedTextSourceIndex){
 }
 /**
  * @brief returns the number of characters in the current user input command and the number of suggested characters
- * 
+ *
  * @return size_t the number of characters in the current user input command and the suggested text
  */
 size_t getCommandLength(){return getUserInputLength()+getTotalNumberOfSuggestedCharacters();} // TODO not correct this way!!!!
@@ -1528,7 +1528,7 @@ size_t getCommandLength(){return getUserInputLength()+getTotalNumberOfSuggestedC
 // request body of function moved over to Mshell.h/c
 /**
  * @brief outputs the current timestamp
- * 
+ *
  */
 void outputTimestamp(){Mallocationowner owner=getOwner(__LINE__);
 	Mstring* _promptTimestamp=owned_string(_getTimestamp(NULL),owner); // should return a disowned timestamp, so we do not need to obtain ownership that we need to detach on calling free_string
@@ -1539,12 +1539,12 @@ void outputTimestamp(){Mallocationowner owner=getOwner(__LINE__);
 
 /**
  * @brief the subcommand block level
- * 
+ *
  */
 size_t incompleteCommandDepth=0;
 /**
  * @brief increments the command count as being shown in the prompt
- * 
+ *
  */
 void incrementPromptCommandCount(){
 	// if inside a function declaration no need to increment anything
@@ -1560,10 +1560,10 @@ void incrementPromptCommandCount(){
 Mstring* prompt=NULL;Mallocationowner owner_prompt=(Mallocationowner){MI_MAIN,__LINE__,1}; // the gobal variable to store the prompt in!!
 /**
  * @brief returns the new prompt command index
- * 
- * @param environmentName 
- * @param defaultPromptCommandCount 
- * @return size_t 
+ *
+ * @param environmentName
+ * @param defaultPromptCommandCount
+ * @return size_t
  */
 size_t getNewPromptCommandIndex(char const * const environmentName,size_t defaultPromptCommandCount){Mallocationowner owner=getOwner(__LINE__);
 	// when inside a block of commands show the block name
@@ -1575,7 +1575,7 @@ size_t getNewPromptCommandIndex(char const * const environmentName,size_t defaul
 
 /**
  * @brief shows the prompt and sets the global prompt length \p promptLength accordingly
- * 
+ *
  */
 void showPrompt(){Mallocationowner owner=getOwner(__LINE__);
 	assert(prompt);
@@ -1656,7 +1656,7 @@ void showPrompt(){Mallocationowner owner=getOwner(__LINE__);
 					*/
 				}
 				// MDH@11AUG2024: register the current prompt as the current message id
-				promptLength=output("%s",setMessageId(string(prompt))); 
+				promptLength=output("%s",setMessageId(string(prompt)));
 				/* replacing (so we won't need str anymore)
 				// when inside a block of commands show the block name
 				if(incompleteCommandDepth>0){
@@ -1704,7 +1704,7 @@ void showPrompt(){Mallocationowner owner=getOwner(__LINE__);
 // MDH@24SEP2020: bool notsuggested replaced by offset which is either the number of characters in the command so far (and therefore positive), or indicates that we're not currently writing active command text (e.g. suggested text)
 /**
  * @brief shows the prompt continuation
- * 
+ *
  * @param offset the number of user input command characters on previous input lines
  * @param newline whether or not this is a new user input line
  * @return unsigned long long the number of prompt continuation characters written
@@ -1734,18 +1734,18 @@ unsigned long long showContinuedPrompt(int64_t offset,bool newline){
 	/// can't call this here!!!! outputTokenColor(_userInputCommand->_lastToken);
 }
 
-// MDH@24JUN2020: if we know how many characters that can fit on a single user input line we will be able to 
+// MDH@24JUN2020: if we know how many characters that can fit on a single user input line we will be able to
 //				determine exactly where the soft-breaks will be
 // MDH@26JUN2020: this is a bit hazardous when getCurrentNumberOfWindowTextColumns() returns a value that is below promptLength which is not to be allowed!!!
 /**
  * @brief the number of characters available on each input line
- * 
+ *
  */
 int numberOfLineCharacters=0;
 // call initializeNumberOfLineCharacters every time the prompt is shown
 /**
  * @brief initializes the total number of line characters
- * 
+ *
  */
 void initializeNumberOfLineCharacters(){
 	int minimumNumberOfLineCharacters=MIN(20,promptLength+10); // what we need at least
@@ -1756,7 +1756,7 @@ void initializeNumberOfLineCharacters(){
 		if(numberOfLineCharacters<minimumNumberOfLineCharacters){
 			oneLineDown();toStartOfLine();
 			if(numberOfLineCharacters<=0)q2outputWarning("Failed to obtain the number of columns of the input window");
-			while(1){	
+			while(1){
 				numberOfLineCharacters=0;
 				output("How many characters would fit on a single user input line? (minimally %i)? ",minimumNumberOfLineCharacters);
 				char c;
@@ -1786,7 +1786,7 @@ void initializeNumberOfLineCharacters(){
 // MDH@06MAY2020
 /**
  * @brief outputs the total memory usage
- * 
+ *
  */
 void outputTotalMemoryUsage(){//Mallocationowner owner=getOwner(__LINE__);
 	//D q2output("Output total memory usage!\n");
@@ -1813,13 +1813,13 @@ void outputTotalMemoryUsage(){//Mallocationowner owner=getOwner(__LINE__);
 //				it's easiest to ask for all and only show the changes
 /**
  * @brief outputs the incremental memory usage
- * 
- * @param incrementalNumberOfAllocationMarks 
+ *
+ * @param incrementalNumberOfAllocationMarks
  * @return long long the number of allocation marks
  */
 long long outputIncrementalMemoryUsage(long long incrementalNumberOfAllocationMarks){Mallocationowner owner=getOwner(__LINE__);
 	unsigned long long numberOfAllocationTypeSizes=0; // i.e. only interested in the overall types
-	long long numberOfAllocationMarks=incrementalNumberOfAllocationMarks+1; // request at least one more allocation mark than increments we need 
+	long long numberOfAllocationMarks=incrementalNumberOfAllocationMarks+1; // request at least one more allocation mark than increments we need
 	// MDH@22MAY2020 TODO unfortunately _getAllationTypeSizes is NOT under allocation managed control
 	long long * _allocationTypeSizes=_getAllocationTypeSizes("",&numberOfAllocationTypeSizes,&numberOfAllocationMarks);
 	if(amVerboseDebugging())
@@ -1848,7 +1848,7 @@ long long outputIncrementalMemoryUsage(long long incrementalNumberOfAllocationMa
 				;
 				if(allocationMark>0){
 					allocationSize=_allocationTypeSizes[allocationTypeSizeIndex];
-					output("%c\t%llu\t%lld",allocationType,allocationTypeSize,(allocationTypeSize>0?(allocationSize/allocationTypeSize):allocationSize)); // showing the current allocation type size 
+					output("%c\t%llu\t%lld",allocationType,allocationTypeSize,(allocationTypeSize>0?(allocationSize/allocationTypeSize):allocationSize)); // showing the current allocation type size
 					allocationSize=_allocationTypeSizes[allocationTypeSizeIndex+numberOfAllocationMarks-1];
 					output("\t= %lld",(allocationTypeSize>0?(allocationSize/allocationTypeSize):allocationSize)); // what it was originally
 					// let's show the increments starting at the oldest (later) mark
@@ -1888,7 +1888,7 @@ long long outputIncrementalMemoryUsage(long long incrementalNumberOfAllocationMa
 // MDH@30OCT2019 END
 /**
  * @brief prompts for user input on the start of a new command
- * 
+ *
  */
 void promptForUserInput(){
 	free_userinputline();
@@ -1920,16 +1920,16 @@ void promptForUserInput(){
  */
 /**
  * @brief outputs \p text using format \p fmt in the default output color
- * 
- * @param fmt 
- * @param text 
+ *
+ * @param fmt
+ * @param text
  */
 void outputText(char* fmt,char* text){resetOutputColor();output(fmt,text);}
 
 // MDH@23SEP2020: if characters are output from a certain start position we can return an Mcursormovement indicating the final position and the number of characters written
 /**
  * @brief for storing information on a cursor movement
- * 
+ *
  */
 typedef struct{
 	uint16_t position;
@@ -1943,14 +1943,14 @@ typedef struct{
 //				for the position and 48 bits for the maximum number of characters to write
 // MDH@23SEP2020: uses and updates cursormovement
 // MDH@24SEP2020: bool notsuggested replaced by int64_t offset (pass -1 for offset if not in the command)
-//				but be careful here because 
+//				but be careful here because
 // MDH@13OCT2020: I thought I already handled the explicit newline characters but don't see that here
 /**
  * @brief outputs the command line text \p text in foreground color \p textcolor
  * @details wraps the text so it will be completely visible
  * @param text the command line text to output
  * @param _cursormovement is updated with the movement done by the cursor as a result of writing \p text
- * @param textcolor 
+ * @param textcolor
  * @param commandCharactersWrittenSoFar the number of command characters written so far
  */
 static void outputCommandLineText(char* text,Mcursormovement* _cursormovement,char* textcolor,int64_t commandCharactersWrittenSoFar){
@@ -1961,7 +1961,7 @@ static void outputCommandLineText(char* text,Mcursormovement* _cursormovement,ch
 		setColor(textcolor);
 		uint16_t maximumNumberOfLineCommandCharacters=(numberOfLineCharacters>0?numberOfLineCharacters-promptLength:0); // MDH@23SEP2020: I suppose we have one character more (if we allow a character on the last position of the line)
 		// MDH@13OCT2020: a ha it is possible that all the given characters fit on the current line but contain newline characters
-		// which would not be recognized if we do it this way!!!!!! which means we're forced to output the text one 
+		// which would not be recognized if we do it this way!!!!!! which means we're forced to output the text one
 		// character at a time anyway
 		/*
 		if(maximumNumberOfLineCommandCharacters>0&&_cursormovement->position+numberOfCharactersToOutput>maximumNumberOfLineCommandCharacters){
@@ -1975,7 +1975,7 @@ static void outputCommandLineText(char* text,Mcursormovement* _cursormovement,ch
 					if(prompted)_cursormovement->lines++; // MDH@15OCT2020 replacing:	_cursormovement->skipped+=prompted;
 					leftOnLine=maximumNumberOfLineCommandCharacters; // NOTE: so leftOnLine is the total number of command characters that we can fit after the prompt
 				}
-				
+
 				// MDH@16OCT2020: we're not supposed to explicitly display newline characters although we do count them??????? yes because they are in the tokens!!!
 				//				TODO this might definitely give problems at some point
 				size_t written=((*textCharacter)!=127&&(*textCharacter)>=32?outputChar(*textCharacter):0); // MDH@19OCT2020: not 'writing' any ASCII character that is not 'visible'
@@ -2006,15 +2006,15 @@ static void outputCommandLineText(char* text,Mcursormovement* _cursormovement,ch
 }
 
 // Token is now defined in Mexpression.h which is included by Mexecution.h so struct Token is indirectly supplied by Mexpression.h!!!
-// MDH@24JUN2020: need to reconsider how to output the token given that a single token can occupy multiple 
+// MDH@24JUN2020: need to reconsider how to output the token given that a single token can occupy multiple
 //				output lines based on its position and length (and numberOfLineCharacters and promptLength)
 // MDH@24SEP2020: every function that outputs text on the command line should receive a Mcursormovement reference to be passed along to outputCommandLineText...
 //				NOTE let's allow passing in NULL for _cursormovement which is valid when the result of outputToken is not used (as is often the case)
 // MDH@15OCT2020: because output
 /**
  * @brief outputs token \p _token returning the resulting cursor movement in \p _cursormovement
- * 
- * @param _token 
+ *
+ * @param _token
  * @param _cursormovement the resulting cursor movement
  */
 static void outputToken(Mtoken const * const _token,Mcursormovement* _cursormovement){Mallocationowner owner=getOwner(__LINE__);
@@ -2045,12 +2045,12 @@ static void outputToken(Mtoken const * const _token,Mcursormovement* _cursormove
 		// MDH@07JUL2020: delegating writing the significant token characters to outputCommandLineText()
 		// MDH@22SEP2020: outputCommandLineText() now also returning the number of characters written (and the position in the first 16 bits)
 		// MDH@24SEP2020 with _cursormovement being the added parameter we do not need this anymore (passing &cursormovement to outputCommandLineText): Mcursormovement cursormovement={_token->position};
-		
+
 		// MDH@16OCT2020: most likely _token->offset will equal _cursormovement->written but this is not obligatory
 		size_t charactersWrittenSoFar=_cursormovement->written;
 
 		outputCommandLineText(tokenText,_cursormovement,getTokenColor(_token->type),_token->offset);
-		
+
 		int64_t commandCharactersWrittenSoFar=_token->offset+(_cursormovement->written-charactersWrittenSoFar); // MDH@16OCT2020: this did the trick in determining what to pass to the next outputCommandLineText() below!!!
 		// MDH@24SEP2020 NOTE: _cursormovement->written now contains the number of token characters written
 		/* replacing:
@@ -2106,7 +2106,7 @@ static void outputToken(Mtoken const * const _token,Mcursormovement* _cursormove
 				// MDH@24SEP2020: passing on _cursormovement, so no need for a separate position local anymore...: position=cursormovement.position;
 
 				// MDH@04JUL2020: the token may end with the explicit newline character!
-				if(!whitespaceEndsWithNewlineCharacter)break; // if not ending with a new line characters 
+				if(!whitespaceEndsWithNewlineCharacter)break; // if not ending with a new line characters
 				startOfWhitespace=endOfWhitespace; // ready for the next time
 				tokenText[startOfWhitespace]=firstWhitespaceCharacter; // put the first whitespace character back
 				if(showContinuedPrompt(commandCharactersWrittenSoFar,true))_cursormovement->lines++; // MDH@15OCT2020 replacing: _cursormovement->skipped+=showContinuedPrompt(commandCharactersWrittenSoFar,true); // MDH@24SEP2020: the number of prompt characters written now appended to the skipped field of _cursormovement
@@ -2125,8 +2125,8 @@ static void outputToken(Mtoken const * const _token,Mcursormovement* _cursormove
 // MDH@26JUN2020: TODO has to be reviewed!!!
 /**
  * @brief reoutputs token \p _token
- * 
- * @param _token 
+ *
+ * @param _token
  */
 static void reoutputToken(Mtoken const * const _token){
 	// DEBUG outputChar('X');
@@ -2147,15 +2147,15 @@ static void reoutputToken(Mtoken const * const _token){
 }
 /**
  * @brief clears the user input info line
- * 
+ *
  */
 void clearInfo(){
 	toUserInputCursorPosition(toInfoInputLine());
 } // MDH@30OCT2019: toInfoInputLine() automatically clears the info input line!!!
 /**
  * @brief outputs command \p command on the user input info line
- * 
- * @param command 
+ *
+ * @param command
  */
 void inputInfoCommand(Mcommand* command){
 	size_t linesMovedUp=toInfoInputLine();
@@ -2165,9 +2165,9 @@ void inputInfoCommand(Mcommand* command){
 }
 /**
  * @brief outputs the status on the input character entered \p inputChar of type \p inputCharType
- * 
- * @param inputChar 
- * @param inputCharType 
+ *
+ * @param inputChar
+ * @param inputCharType
  */
 void outputStatus(char inputChar,char inputCharType){Mallocationowner owner=getOwner(__LINE__);
 	////////printf("[%u,%u]",getUserInputLength(),getCommandLength());
@@ -2179,7 +2179,7 @@ void outputStatus(char inputChar,char inputCharType){Mallocationowner owner=getO
 }
 /**
  * @brief outputs debug info on the current user input command and feed forward text
- * 
+ *
  */
 void outputDebugInfo(){Mallocationowner owner=getOwner(__LINE__);
 	////////printf("[%u,%u]",getUserInputLength(),getCommandLength());
@@ -2198,7 +2198,7 @@ void outputDebugInfo(){Mallocationowner owner=getOwner(__LINE__);
 }
 
 /*
-// MDH@23SEP2019: prudent to replace all calls to _getToken that simply append a new token to the command, by a method that will always call setLastTokenType() 
+// MDH@23SEP2019: prudent to replace all calls to _getToken that simply append a new token to the command, by a method that will always call setLastTokenType()
 // command generic (i.e. it does not need to be the user input command, it could be some command that is being parsed)
 Mtoken* _getNewCommandToken(Mtoken* lastCommandToken,TokenType tokenType){
 	// MDH@01OCT2019: because the current token is NOT removed from the command, we should NOT delete its associated feed forward text
@@ -2207,7 +2207,7 @@ Mtoken* _getNewCommandToken(Mtoken* lastCommandToken,TokenType tokenType){
 	Mtoken* _newCommandToken=_getToken(lastCommandToken,tokenType);
 	if(_newCommandToken)
 		setTokenType(_newCommandToken,tokenType);
-	else 
+	else
 		inputError("Failed to create a command token");
 	return _newCommandToken;
 }
@@ -2218,7 +2218,7 @@ Mallocationowner owner_currentFunctionBodyInput=(Mallocationowner){MI_MAIN,__LIN
 // keep track of all commands so far
 /**
  * @brief the number of commands in one command block
- * 
+ *
  */
 #define COMMAND_BLOCKSIZE 8
  // array for storing the pointers to the first token of all commands entered
@@ -2226,7 +2226,7 @@ Mallocationowner owner_currentFunctionBodyInput=(Mallocationowner){MI_MAIN,__LIN
 // MDH@18JUN2020: a registered command might be a command that is a duplicate of a previous command
 /**
  * @brief a record to store a registered command
- * 
+ *
  */
 typedef struct{
 	Mcommand* _command;
@@ -2235,20 +2235,20 @@ typedef struct{
 
 /**
  * @brief stores the registered commands
- * 
+ *
  */
 // MDH@17APR2024 reinstated global registration of commands /* MDH@09APR2024: a list of registered commands is now kept by the current environment (much more convenient!!!)
 Mregisteredcommand* _registeredcommands=NULL;
 Mallocationowner owner_registeredcommands=(Mallocationowner){MI_MAIN,__LINE__,1};
 size_t commandBlocks=0;
 
-// MDH@24MAY2020 NOTE: registerCommand is ONLY called once with _userInputCommand as argument but 
-// MDH@12JUN2020 TODO TODO TODO how to deal with the command being registered and whether or not the tokens are to be disowned when put in the value 
+// MDH@24MAY2020 NOTE: registerCommand is ONLY called once with _userInputCommand as argument but
+// MDH@12JUN2020 TODO TODO TODO how to deal with the command being registered and whether or not the tokens are to be disowned when put in the value
 /**
  * @brief registers command \p command with owner \p owner_command
- * 
- * @param command 
- * @param owner_command 
+ *
+ * @param command
+ * @param owner_command
  * @return true on success
  * @return false on failure
  */
@@ -2283,7 +2283,7 @@ bool registerCommand(Mcommand* command,Mallocationowner owner_command){if(NULL==
 	// NOTE we can create the value and when it is not appended to the list it will not be bound, and be released by the 'garbage collector'
 	// MDH@25MAY2020 TODO should we pass {1} to _getValueOfToken()?????????
 	// MDH@08JUN2020 TODO still have to check the following... what would be the owner of the first command token??????? I suppose it will be subowned by the user input command
-	// MDH@17JUN2020 if we store the first command token in a value it needs to be disowned so it can be owned by the value 
+	// MDH@17JUN2020 if we store the first command token in a value it needs to be disowned so it can be owned by the value
 	//			   NOTE that _getValueOfToken will free the token (and all connected tokens) when failing to create the value
 	//			   we need to determine what to do with the command itself
 	Mvalue* _commandToEvaluateTokenValue=_getValueOfToken(disowned_token(command->_firstToken,owner_command)); // MDH@12JUN2020: TODO as we do NOT want to loose _firstToken we do NOT disown it before asking for the value of the token
@@ -2329,7 +2329,7 @@ bool pushInitialization(char* variableName){
 		_initialization->_variableName=_strdup(variableName);
 		if(_initialization->_variableName){
 			_initialization->_prev=_lastInitialization;
-			// typically we copy the argument count over from the previous initialization but if this initialization is an end of a function call, we have to copy the argument 
+			// typically we copy the argument count over from the previous initialization but if this initialization is an end of a function call, we have to copy the argument
 			Minitialization* _argumentCountInitialization=_lastInitialization;
 			if(*variableName==')'){ // this 'initialization' ends the current function call
 				bool startOfFunctionCallInitialization;
@@ -2425,10 +2425,10 @@ bool continuesOperator(Mtoken* _userInputCommand->_lastToken,char inputChar){
 */
 /**
  * @brief returns whether or not token type \p tokenType is a binary operator token type
- * 
- * @param tokenType 
+ *
+ * @param tokenType
  * @return true
- * @return false 
+ * @return false
  */
 bool isBinaryOperatorTokenType(uint8_t tokenType){
 	return(TOKENTYPE_IDS[tokenType]>>4)==0b0110;
@@ -2437,7 +2437,7 @@ bool isBinaryOperatorTokenType(uint8_t tokenType){
 // removeLastToken() removes the last user input command token, delegating the actual removal to removeLastCommandToken now defined in Mshell.h/c
 /**
  * @brief removes the last user input command token
- * 
+ *
  * @return true on success
  * @return false on failure
  */
@@ -2459,7 +2459,7 @@ bool removeLastUserInputCommandToken(){
 // MDH@04NOV2019: moved from line 1800 or so over here as it calls removeLastUserInputCommandToken() and we do not like to have to use prototypes TODO remove all prototype() definitions
 /**
  * @brief updates the user input command identifier continuation
- * 
+ *
  */
 void updateUserInputCommandIdentifierContinuation(){Mallocationowner owner=getOwner(__LINE__);
 	// MDH@30OCT2019: simplified updating the identifier continuation a bit so wee do not need to be afraid that it won't work AND we no longer need the userInputCommandIdentifierContinuationNeedsUpdating flag!!!!
@@ -2485,7 +2485,7 @@ void updateUserInputCommandIdentifierContinuation(){Mallocationowner owner=getOw
 				}while(token->type==TT_PROPERTY);
 			}
 			//////inputInfo("Looking for the completion of '%s'.",string(_identifier));
-			// MDH@15SEP2023 TODO when should we look for functions as well, NOT when this is a reference or a property CHECK THIS!!!! 
+			// MDH@15SEP2023 TODO when should we look for functions as well, NOT when this is a reference or a property CHECK THIS!!!!
 			Mallocationowner ownerc=getOwner(__LINE__);
 			Mstring* _completionText=owned_string(_getCompletion(string(_identifier),_userInputCommand->_lastToken->type!=TT_REFERENCE&&_userInputCommand->_lastToken->type!=TT_PROPERTY),ownerc);
 			FREE_STRING(_identifier,owner);
@@ -2498,14 +2498,14 @@ void updateUserInputCommandIdentifierContinuation(){Mallocationowner owner=getOw
 							_identifierContinuationCharacters=strdup(string(_completionText)+1);
 							if(NULL==_identifierContinuationCharacters)
 								inputError("Failed to create the identifier continuation");
-							else 
+							else
 								if(amVerbose())inputInfo("Identifier continuation: '%s'.",_identifierContinuationCharacters);
 							break;
 						case 2:
 							_identifierContinuationOptionalCharacters=strdup(string(_completionText)+1);
 							if(_identifierContinuationOptionalCharacters!=NULL)
 								inputInfo("Identifier continuation characters: %s.",_identifierContinuationOptionalCharacters);
-							else 
+							else
 								inputError("No identifier continuation characters!");
 							break;
 					}
@@ -2557,7 +2557,7 @@ void updateUserInputCommandIdentifierContinuation(){Mallocationowner owner=getOw
 					}
 				}
 				FREE_STRING(_completionText,ownerc);
-			}else 
+			}else
 			if(amVerboseDebugging())
 				inputInfo("No identifier continuation.");
 		}
@@ -2565,7 +2565,7 @@ void updateUserInputCommandIdentifierContinuation(){Mallocationowner owner=getOw
 	// by forcing the flag to be true AFTER each update, we ascertain that you can only block it once, AND there's no need actually to set it on every new token!!!!
 	/**
 	 * @brief a flag that keeps track of whether or not we are in an identifier token
-	 * 
+	 *
 	 */
 	userInputCommandIdentifierContinuationNeedsUpdating=true; // as long as we're in an identifier token, keep the 'dirty' flag true
 	/* replacing:
@@ -2594,7 +2594,7 @@ void updateUserInputCommandIdentifierContinuation(){Mallocationowner owner=getOw
 					break;
 			}
 			FREE_STRING(_completionText);
-		}else 
+		}else
 		if(amVerbose())inputInfo("No identifier continuation.");
 	}
 	*/
@@ -2602,7 +2602,7 @@ void updateUserInputCommandIdentifierContinuation(){Mallocationowner owner=getOw
 }/* VALIDATED */
 /**
  * @brief returns the text represention of the current user input command
- * 
+ *
  * @param color whether or not to show the command in color
  * @return Mstring* a new M string holding the current user input command text
  */
@@ -2646,7 +2646,7 @@ Mstring* _getCommandText(bool color){Mallocationowner owner=getOwner(__LINE__);
 }
 /**
  * @brief clear the current user input command
- * 
+ *
  */
 void clearCommand(){
 	///////output("Clearing the command!\n");
@@ -2659,13 +2659,14 @@ void clearCommand(){
 	if(_userInputCommand->_firstToken){freeToken(_userInputCommand->_firstToken);_userInputCommand->_firstToken=NULL;}
 	*/
 }
+
 // TODO find a way to not have to replicate as we do now what getValueText() is also doing (but without coloring of course)
 // MDH@13MAR2020: result type changed to size_t because now returning the number of characters written
 // MDH@07DEC2020: all numbers are displayed taking the current locale into account (what _getValueText() itself never does!!!)
 extern char** Mtimezonenames;
 /**
  * @brief outputs \p _value color coded
- * 
+ *
  * @param _value the value to output
  * @return size_t the number of characters written
  */
@@ -2769,7 +2770,7 @@ size_t outputValueColored(Mvalue* _value){Mallocationowner owner=getOwner(__LINE
 									written+=outputChar(','); // something will follow
 								}
 								// write the last element
-								written+=outputValueColored(values[arraylength]);	
+								written+=outputValueColored(values[arraylength]);
 							}else{
 								// show the first M_ARRAY_ELEMENTS_AT_START elements
 								while(arrayindex<M_ARRAY_ELEMENTS_AT_START){
@@ -2843,7 +2844,7 @@ size_t outputValueColored(Mvalue* _value){Mallocationowner owner=getOwner(__LINE
 							// show all further elements
 							while(_listelement!=NULL){
 								if(_listelement==_list->_last||listitemindex!=_listelement->index)
-									written+=output("%llu:",_listelement->index);								
+									written+=output("%llu:",_listelement->index);
 								// replacing: if(_listelement->index)while(listitemindex<_listelement->index){listitemindex++;written+=outputChar(',');} // missing elements
 								written+=outputValueColored(_listelement->_value);
 								listitemindex=_listelement->index+1;
@@ -2878,7 +2879,7 @@ size_t outputValueColored(Mvalue* _value){Mallocationowner owner=getOwner(__LINE
 				break;
 				/* MDH@11MAR2020: better to use _getValueText() for all cases where we're NOT color coding as _getValueText() is kept up to date in the first place
 			case VT_REFERENCE:
-				outputChar(M_DEREFERENCE_CHARACTER); // same as the reference character 
+				outputChar(M_DEREFERENCE_CHARACTER); // same as the reference character
 				if(_value->value._reference&&_value._reference->variable){ // MDH@11MAR2020 now corrected to account for NULL variable field
 					output("%s",_value->value._reference->variable->_name);
 					outputChar(':');
@@ -2903,13 +2904,13 @@ size_t outputValueColored(Mvalue* _value){Mallocationowner owner=getOwner(__LINE
 }
 /**
  * @brief unfinishes command token \p commandToken
- * 
- * @param commandToken 
+ *
+ * @param commandToken
  */
 void unfinishCommandToken(Mtoken* commandToken){
 	// MDH@03SEP2019: adjusted so that not only the unary operators are left finished but all one character token types (which are the only tokens that are immediately finished once a single character is entered!!)
 	//				NOTE unfinishing of the current token is done so that the token can be continued, so technically we should unfinish all tokens that can be continued after a character is removed from them
-	// for all non-unary token that we are in now that is finished, unfinish 
+	// for all non-unary token that we are in now that is finished, unfinish
 	// TODO there are other one-character tokens
 	// TODO is the test string_length(commandToken->text)==getTokenSignificantCharacterCount(commandToken) always correct?
 	//	  NOTE I think it is because if that is the case there is no whitespace at the end of the token and we
@@ -2950,13 +2951,13 @@ void prepareForEvaluatingCommand(){
 
 /**
  * @brief the number of allocation marks addrd
- * 
+ *
  */
 long long allocationMarksAdded=0;
 
 /**
  * @brief removes all comment tokens
- * 
+ *
  */
 void sanitizeCommand(){
 	Mtoken *nextToken,*token=(_userInputCommand!=NULL?_userInputCommand->_firstToken:NULL);
@@ -3026,10 +3027,10 @@ void recommentCommand(Mtoken* endCommentToken){
 		if(nextToken->type!=TT_COMMENT){
 			// if the predecessor of nextToken is not equal to token, we've skipped one or more comments
 			prevToken=nextToken->prev;
-			// MDH@30MAR2024: you know prevToken must be a 'removed' comment token, however 
-			//                it's probably best to test this explicitly 
+			// MDH@30MAR2024: you know prevToken must be a 'removed' comment token, however
+			//                it's probably best to test this explicitly
 			if(prevToken!=token){
-				// find the first token going back in the 'removed' comment token chain until we bump into token!! 
+				// find the first token going back in the 'removed' comment token chain until we bump into token!!
 				while(prevToken!=NULL&&prevToken->prev!=token)
 					prevToken=prevToken->prev;
 				// NOTE prevToken represents the last prevToken that points backwards to token (as it should)
@@ -3064,13 +3065,13 @@ void recommentCommand(Mtoken* endCommentToken){
 //				instead of returning a bool we could return the command text (or NULL if failing to do so????)
 /**
  * @brief evaluates the current user input command
- * 
+ *
  * @param resultValue stores the result value
  * @return true on success
  * @return false on failure
  */
 bool evaluateCommand(Mvalue* *resultValue){Mallocationowner owner=getOwner(__LINE__);
-	
+
 	/// NOT HERE!! outputChar('\n'); // indicating that the command is being evaluated!!!
 	int8_t aValidCommandIndicator=isAValidCommandIndicator(_userInputCommand/*,owner_userInputCommand*/,true);
 	if(aValidCommandIndicator<=0){
@@ -3101,29 +3102,29 @@ bool evaluateCommand(Mvalue* *resultValue){Mallocationowner owner=getOwner(__LIN
 
 	// MDH@12JUL2023: let's sanitize the command by removing all comments
 	// MDH@17JUL2023: 'removing' the comments temporarily allows us to uncomment the command after evaluation!!
-	Mtoken* endCommentToken=uncommentCommand(); 
+	Mtoken* endCommentToken=uncommentCommand();
 	// replacing: sanitizeCommand();
 
 	//////////output("Command text '%s'.\n",string(_commandText));
 	// plug the token following the dummy starting token of the command into the current execution environment (typically _Menvironment I suppose)
 	clock_t before_evaluating=clock();
-	
+
 	// MDH@17JUL2023: check if there are any command tokens at all
 	Mtoken* firstCommandToken=_userInputCommand->_firstToken->next;
 	if(firstCommandToken==NULL)output("No command tokens!");
-	
+
 	getExecutionEnvironment()->expressionToken=firstCommandToken;
 
 	 // initialize the (current) expression token
 	*resultValue=getValueOfExpression("command",'e',(TokenType[]){},0);
-	
+
 	//outputValue("Result value: '",*resultValue,"'.\n"); // DEBUG
 
 	long long elapsed_evaluating=(clock()-before_evaluating)/M_CLOCKS_PER_MS;
 
 	recommentCommand(endCommentToken);
 
-	resetOutputColor(); // MDH@02OCT2019: given that the out() might've been used to write stuff to the console in weird colorings TODO doesn't seem to help	
+	resetOutputColor(); // MDH@02OCT2019: given that the out() might've been used to write stuff to the console in weird colorings TODO doesn't seem to help
 	if(elapsed_evaluating>0)
 		output("The evaluation took %lld ms.\n",elapsed_evaluating); // MDH@13MAR2020: because the output text can take long to show
 	/*
@@ -3148,7 +3149,7 @@ bool evaluateCommand(Mvalue* *resultValue){Mallocationowner owner=getOwner(__LIN
 	clock_t before_writing=clock();
 	size_t written=outputValueColored(isValueNull(*resultValue)?NULL_value:*resultValue);
 	long long elapsed_writing=(clock()-before_writing)/M_CLOCKS_PER_MS;
-	
+
 	newline(); // outputValueColored() doesn't do that!!
 
 	// MDH@19AUG2024: let's now collect the same thing but without color!
@@ -3207,11 +3208,11 @@ bool evaluateCommand(Mvalue* *resultValue){Mallocationowner owner=getOwner(__LIN
 
 // MDH@24APR2019: outputCommand() writes the command to evaluate, and sets _userInputCommand->_lastToken in the process
 // MDH@31OCT2019: there's a complication when the last character in the token is the newline character
-// MDH@24SEP2020: now returning the position on the last command line 
+// MDH@24SEP2020: now returning the position on the last command line
 /**
  * @brief outputs command \p command
- * 
- * @param command 
+ *
+ * @param command
  * @return size_t the position of the cursor movement (on the current line)
  */
 size_t outputCommand(Mcommand * const command){
@@ -3226,7 +3227,7 @@ size_t outputCommand(Mcommand * const command){
 		// MDH@24SEP2020: passing the cursor movement in to outputToken in order to keep track of where to place the continued prompts
 		outputToken(command->_lastToken=token,&cursormovement);
 		// replacing: numberOfBehindPromptCharactersWritten+=outputToken(command->_lastToken=token);
-		/* MDH@07JUL2020 CORRECTION outputToken() also takes care of showing continued prompts: 
+		/* MDH@07JUL2020 CORRECTION outputToken() also takes care of showing continued prompts:
 		// are we supposed to generate a newline?
 		// NOTE we're assuming there that a string can never end with this character which is also the text escape character (which requires another character following it)
 		if(string_last_char(command->_lastToken->text)==M_NEWLINE_CHARACTER)showContinuedPrompt(true);
@@ -3251,18 +3252,18 @@ size_t outputTokenText(Mtoken const * const _token){
 }
 /**
  * @brief the command page to show
- * 
+ *
  */
 uint32_t commandPage=0; // the command page to show (when 0 not paging through the commands)
 /**
  * @brief the total number of command pages
- * 
+ *
  */
 uint32_t commandPages=0; // the total number of command pages
 /**
  * @brief sets the current command page to \p createUserInputCommandPage and shows the commands on that page
- * 
- * @param createUserInputCommandPage 
+ *
+ * @param createUserInputCommandPage
  */
 void setCommandPage(uint32_t createUserInputCommandPage){
 	commandPage=createUserInputCommandPage;
@@ -3289,9 +3290,9 @@ void setCommandPage(uint32_t createUserInputCommandPage){
 	while(!inputCharRead(&c));
 	outputChar(c);newline();
 	switch(c){
-		case '\n': 
+		case '\n':
 			output("No command selected!");break;
-		case '\e': 
+		case '\e':
 			output("Escape character received!");
 			if(inputCharRead(&c)){
 			if(c==91){
@@ -3303,7 +3304,7 @@ void setCommandPage(uint32_t createUserInputCommandPage){
 							}
 						}
 					}else
-					if(c==65){ // up arrow 
+					if(c==65){ // up arrow
 						showNextCommandPage();
 					}else
 					if(c==66){ // down arrow
@@ -3332,7 +3333,7 @@ void setCommandPage(uint32_t createUserInputCommandPage){
 }
 /**
  * @brief shows the next command page
- * 
+ *
  */
 void showNextCommandPage(){
 	if(commandPage<commandPages)
@@ -3342,7 +3343,7 @@ void showNextCommandPage(){
 }
 /**
  * @brief shows the previous command page
- * 
+ *
  */
 void showPreviousCommandPage(){
 	if(commandPage>1)
@@ -3354,7 +3355,7 @@ void showPreviousCommandPage(){
 //				as values() command would affect what is returned (given that it's a command)
 /**
  * @brief outputs the current values in a table
- * 
+ *
  */
 void outputValues(){Mallocationowner owner=getOwner(__LINE__);
 	Mlist* _valuesTable=owned_list(_getValuesTable(NULL),owner);
@@ -3385,7 +3386,7 @@ char* removedRestOfCommand(){
 		}
 	}
 	return NULL;
-} 
+}
 */
 /*
 void writeRestOfCommand(){ // writes rest of command assuming _userInputCommand->_lastToken is not NULL and we are to return to the current cursor position adterwards!!
@@ -3412,8 +3413,8 @@ void setInputMode(enum INPUTMODE_ENUM newInputMode){
 }
 /**
  * @brief switches to control mode showing \p message
- * 
- * @param message 
+ *
+ * @param message
  * @return char the character that makes the user input loop end
  */
 char switchToControlMode(char* message){
@@ -3442,13 +3443,13 @@ char switchToControlMode(char* message){
 }
 /**
  * @brief returns the number of characters in the auto completion text M string
- * 
+ *
  * @return size_t the number of characters in the auto completion text M string
  */
 size_t getNumberOfAutoCompletionCharacters(){return string_length(_autoCompletionText);} // TODO assuming _autoCompletionText has actually been constructed!!!!
 /**
  * @brief returns the number of token auto completion texts
- * 
+ *
  * @return size_t the number of token auto completion texts
  */
 size_t getNumberOfTokenAutoCompletionTexts(){
@@ -3467,7 +3468,7 @@ size_t unsuggestedFinishers=0;
 // MDH@23SEP2020: perhaps more convenient to keep track of any cursor displacement
 /**
  * @brief outputs the manual feed forward characters
- * 
+ *
  * @param _cursormovement the updated cursor movement
  */
 void outputManualFeedforwardCharacters(Mcursormovement* _cursormovement){
@@ -3504,7 +3505,7 @@ void outputManualFeedforwardCharacters(Mcursormovement* _cursormovement){
 }
 /**
  * @brief outputs the identifier continuation text characters
- * 
+ *
  * @param _cursormovement the updated cursor movement
  */
 void outputIdentifierContinuationTextCharacters(Mcursormovement* _cursormovement){
@@ -3539,7 +3540,7 @@ void outputIdentifierContinuationTextCharacters(Mcursormovement* _cursormovement
 }
 /**
  * @brief outputs the immediate feed forward characters
- * 
+ *
  * @param _cursormovement the updated cursor movement
  */
 void outputImmediateFeedforwardCharacters(Mcursormovement* _cursormovement){
@@ -3597,7 +3598,7 @@ void outputFinishers(Mcursormovement* _cursormovement){Mallocationowner owner=ge
 
 /**
  * @brief outputs the auto completion characters
- * 
+ *
  * @param _cursormovement the updated cursor movement
  */
 void outputAutoCompletionCharacters(Mcursormovement* _cursormovement){
@@ -3726,8 +3727,8 @@ char getFirstSuggestedCharacter(){
 /**
  * @brief 'removes' the identifier continuation text
  * @details only places the null character at the first position of _identifierContinuationCharacters
- * @return true 
- * @return false 
+ * @return true
+ * @return false
  */
 bool removeIdentifierContinuationCharacters(){
 	if(_identifierContinuationCharacters!=NULL){
@@ -3741,7 +3742,7 @@ bool removeIdentifierContinuationCharacters(){
 
 /**
  * @brief removes the first (consumed) suggested character
- * 
+ *
  * @param inputChar the consumed character
  * @return true on success
  * @return false on failure
@@ -3804,7 +3805,7 @@ bool removeFirstSuggestedCharacter(char inputChar){
 			break;
 		case 4:
 			// finisherStack is a different ball park since it is kept updated based on the current input command
-			// and does not need to be adapted by explicitly removing the consumed 
+			// and does not need to be adapted by explicitly removing the consumed
 			break;
 		default:
 			result=false;
@@ -3899,7 +3900,7 @@ bool removeFirstSuggestedCharacter(char inputChar){
 }
 /*
 // MDH@02NOV2021: consuming a suggested character depends on the current input character and the suggested text
-//				if we fail to remove the matching 
+//				if we fail to remove the matching
 void consumeFirstSuggestedCharacter(char inputChar){
 	// should only fail when the first suggested character matches inputChar, and failing to remove that character
 	if(inputChar){
@@ -3916,13 +3917,13 @@ void consumeFirstSuggestedCharacter(char inputChar){
 //				this is also better because at that moment we know the user should be seeing it
 /**
  * @brief the number of suggested characters written
- * 
+ *
  */
 unsigned long long numberOfSuggestedCharactersWritten=0; // MDH@23SEP2020: basically storing both line position and number of characters written but corrected in showSuggestedText
 // MDH@30JUN2020: the suggested text can also soft-break onto next lines!!!!
 /**
  * @brief updates and shows the entire suggested text
- * 
+ *
  */
 void showSuggestedText(){
 	// MDH@16JAN2024: initialize suggestedTextSources[0] to 0 indicating there is NO suggested text
@@ -3941,9 +3942,9 @@ void showSuggestedText(){
 
 	// MDH@20JAN2024: if there's manual feed forward text it's best NOT to show any other feed forward
 	if(!string_length(_manualFeedforwardText)){ // user is not editing the command entered so far (manual feedforward text)
-		
+
 		outputIdentifierContinuationTextCharacters(&cursormovement);
-	
+
 		// MDH@17JUL2024: if there is no identifier continuation text we allow immediate feedforward characters
 		if(cursormovement.written==0)outputImmediateFeedforwardCharacters(&cursormovement);
 
@@ -3953,7 +3954,7 @@ void showSuggestedText(){
 
 	}else
 		outputManualFeedforwardCharacters(&cursormovement);
-	
+
 	outputFinishers(&cursormovement); // MDH@10DEC2024: now always showing the finishers
 
 	// MDH@21JAN2024: suggestedTextSources[0] should point to the first suggested text to use
@@ -3977,7 +3978,7 @@ void showSuggestedText(){
 		numberOfSuggestedCharactersWritten+=output("[%zd-%zd=%zd,%zd]",getUserInputLength(),numberOfLineCommandCharacters,(_userinputline?_userinputline->offset:0),(_userinputline?_userinputline->index:0));
 
 	moveCursorLeft(numberOfSuggestedCharactersWritten);
-	
+
 	// 3. finalize: remember the actual number of characters written (and therefore will not be blanks)
 	// update numberOfBehindPromptCharactersWritten (we do not need to remember blanks written!!!å)
 	outputUserInputCommandTokenColor(); // replacing: if(_userInputCommand->_lastToken)outputTokenColor(_userInputCommand->_lastToken); // return to the color of the current token
@@ -3986,7 +3987,7 @@ void showSuggestedText(){
 // MDH@23SEP2020 TODO: hiding the suggested text involves removing the prompt characters embedded in the suggested text outputted
 /**
  * @brief hides the suggested text by overwriting it with blanks
- * 
+ *
  */
 void hideSuggestedText(){
 	long long numberOfBlanksToWrite=numberOfSuggestedCharactersWritten;
@@ -3997,7 +3998,7 @@ void hideSuggestedText(){
 }
 /**
  * @brief outputs the shell command
- * 
+ *
  */
 void outputShellCommand(){
 	// we're supposed to wrap write the shell command
@@ -4016,7 +4017,7 @@ void outputShellCommand(){
 }
 /**
  * @brief returns to the prompt
- * 
+ *
  */
 void backToPrompt(){
 	// MDH@27SEP2019: assuming for now that whatever is written next will determine the number of characters written behind the prompt
@@ -4048,7 +4049,7 @@ void backToPrompt(){
 
 // MDH@22JUN2020: updateNumberOfLineCharacters() is to be called AFTER a character is input by the user and BEFORE that character is processed
 // MDH@29JUN2020: let's use two different strategies depending on whether or not we know the change to the number of lines the command now occupies
-//				1. clear the screen before we rewrite the entire command (if we do not know the number of lines the command now occupies),  
+//				1. clear the screen before we rewrite the entire command (if we do not know the number of lines the command now occupies),
 /**
  * @brief updates the number of characters available on a line
  * @details rewrites the current (shell) command when the number of line characters changed
@@ -4085,7 +4086,7 @@ bool updateNumberOfLineCharacters(){
 			//		// this token either fits on the current line or it does not but if newNumberOfLineCharacters equals zero it always does
 			//		if(maximumNumberOfLineCommandCharacters>0){ // a limited amount of characters fit on the current line, so there could be any number of soft-breaks
 			//			if(l>left){ // at least one soft-break
-			//				// decrease l by left and by the total number of characters that fit on a single line until 
+			//				// decrease l by left and by the total number of characters that fit on a single line until
 			//				do{
 			//					l-=left; // all (remaining) characters fit the rest of the line
 			//					newNumberOfCommandLines++;
@@ -4095,7 +4096,7 @@ bool updateNumberOfLineCharacters(){
 			//			// ASSERT l is smaller than or equal to left
 			//			left-=l;
 			//		}
-			//		// if the last token character (which always exists as l>0) equals M_NEWLINE_CHARACTER we have a hard-break 
+			//		// if the last token character (which always exists as l>0) equals M_NEWLINE_CHARACTER we have a hard-break
 			//		if(string_last_char(token->text)==M_NEWLINE_CHARACTER){left=maximumNumberOfLineCommandCharacters;newNumberOfCommandLines++;}
 			//	}
 			//	// determine the new line and position based on the last token
@@ -4126,7 +4127,7 @@ bool updateNumberOfLineCharacters(){
 	/* no need to clear the screen anymore if we manage to compute the actual number of command lines accurately
 	outputControlText("2J"); // clear screen
 	outputControlText("H"); // put cursor in top-left corner
-	
+
 	// much the same as what happens at the start of requesting a command loop
 	outputTotalMemoryUsage();
 	promptForUserInput();
@@ -4141,7 +4142,7 @@ bool updateNumberOfLineCharacters(){
 		// only when the new number of line characters is smaller should we redetermine how many lines back the prompt is
 		// if it is larger we assume that we the number of command lines did not change (visually)
 		if(newNumberOfLineCharacters<numberOfLineCharacters){
-			
+
 			size_t numberOfExtraCommandLines=0;
 			// MDH@03JUL2020: how about using the user input lines instead of iterating over all tokens instead????
 
@@ -4150,7 +4151,7 @@ bool updateNumberOfLineCharacters(){
 			size_t maximumNumberOfLineCommandCharacters=(numberOfLineCharacters>0?numberOfLineCharacters-promptLength-1:0); // this would be the maximum number of command characters that would be on a single line right now in case of a soft-break continued on the next line
 			size_t numberOfLineCommandCharactersThatWouldFit=(newNumberOfLineCharacters>0?newNumberOfLineCharacters-promptLength/*-1*/:0); // one more than what we would actually use...
 			// as soon as the number of characters on a line exceeds newMaximumOfLineCommandCharacters we know an extra line is inserted
-			
+
 			size_t l,numberOfLineCommandCharactersSoFar=0; // the number of command characters so far
 			// we should determine the number of command characters on each line
 			// if this number of characters exceeds the new number of line command characters we have to increment numberOfExtraCommandLines
@@ -4165,12 +4166,12 @@ bool updateNumberOfLineCharacters(){
 							// if command characters on this line were wrapped onto the next terminal line increment the number of extra command lines
 							if(maximumNumberOfLineCommandCharacters>numberOfLineCommandCharactersThatWouldFit)numberOfExtraCommandLines++;
 							// determine the number of characters left in the token
-							l-=(numberOfLineCommandCharactersThatWouldFit-numberOfLineCommandCharactersSoFar-1); // subtract the number of token characters that actually are present 
+							l-=(numberOfLineCommandCharactersThatWouldFit-numberOfLineCommandCharactersSoFar-1); // subtract the number of token characters that actually are present
 							numberOfLineCommandCharactersSoFar=0; // no characters on start of line
 						}
 						numberOfLineCommandCharactersSoFar+=l; // update the number of characters used on the line the token ends on
 					}
-					// if the last token character (which always exists as l>0) equals M_NEWLINE_CHARACTER we have a hard-break 
+					// if the last token character (which always exists as l>0) equals M_NEWLINE_CHARACTER we have a hard-break
 					if(string_last_char(token->text)==M_NEWLINE_CHARACTER){
 						// if this hard-break newline characters wrapped onto the next line we have an additional command line
 						if(l+numberOfLineCommandCharactersSoFar>numberOfLineCommandCharactersThatWouldFit)numberOfExtraCommandLines++;
@@ -4194,13 +4195,13 @@ bool updateNumberOfLineCharacters(){
 		// we need to free the user input lines first because we're supposed to be right behind the prompt!!
 		// taken care of by promptForUserInput(): free_userinputline();
 		numberOfLineCharacters=newNumberOfLineCharacters; // we need this before actually showing the tokens
-		
+
 		// MDH@24SEP2020: giving that the following is essentially a rewrite of the user input command again we can simply do that
 		numberOfLineCommandCharacters=outputCommand(_userInputCommand);
 		/* replacing:
 		Mtoken* token=_userInputCommand->_firstToken;
 		// MDH@07JUL2020: outputToken() now outputs the position on the current command line, which we can use to initialize token->position as used by outputToken()
-		// MDH@24SEP2020: position replaced by an Mcursormovement 
+		// MDH@24SEP2020: position replaced by an Mcursormovement
 		Mcursormovement cursormovement={}; // replacing: size_t position=0;
 		while(token){
 			token->position=cursormovement.position; // replacing: =position;
@@ -4209,7 +4210,7 @@ bool updateNumberOfLineCharacters(){
 		}
 		numberOfLineCommandCharacters=cursormovement.position; // also essential to end up with the right value for numberOfLineCommandCharacters!!!!!
 		*/
-		
+
 		// MDH@05DEC2022 now in showSuggestedText!!: clearScreenFromCursor(); // TODO can't harm but not certain about this
 		/* MDH@07JUL2020 because we now allow the cursor on the last line position we do not need the following anymore:
 		// the cursor could end up on the last available position on the command line (i.e. when the last command line is full) where it is never supposed to be at
@@ -4225,7 +4226,7 @@ bool updateNumberOfLineCharacters(){
 		// TODO output the shell command wrapped
 		outputShellCommand();
 	}
-	
+
 		// inputInfo("New number of line characters: %i.",numberOfLineCharacters);
 		// outputChar('X');
 	return true;
@@ -4252,7 +4253,7 @@ static bool isAnUnmatchedFinisher(char const ch){
 //                it is used to update the expended characters accordingly
 /**
  * @brief updates the finisher stack after appending \p inputChar successfully to the input command
- * 
+ *
  * @param inputChar the accepted input character
  * @param currentToken the current user input command token
  * @return int8_t positive on success, zero on input failure, negative on failing to update the finisher stack
@@ -4277,7 +4278,7 @@ int8_t finisherStackUpdatedOnAddition(char inputChar,Mtoken const * const curren
 			}
 		}
 	}else
-	if(inputChar=='"'||inputChar=='\''){ 
+	if(inputChar=='"'||inputChar=='\''){
 		// could start a string literal
 		if(string_length(currentToken->text)==1){ // actually started the string literal (is NOT escaped)
 			if(NULL==string_append_char(_finisherStack,inputChar)){
@@ -4336,8 +4337,8 @@ int8_t finisherStackUpdatedOnAddition(char inputChar,Mtoken const * const curren
 		//                BUT it is seriously interfering with updating the feed forward because
 		//                when a user does NOT enter these arguments but closes the function call with )
 		//                beforehand these finishers will still remain on the finisher stack
-		//                and we really do not want that, 
-		//                now instead of keeping the commas in, for now, we just do NOT add them 
+		//                and we really do not want that,
+		//                now instead of keeping the commas in, for now, we just do NOT add them
 		//                it's not that hard to enter a , so as feed forward not that immportant!!!!
 		///*
 		//Mtoken* prevToken=currentToken->prev;
@@ -4426,11 +4427,11 @@ int8_t finisherStackUpdatedOnAddition(char inputChar,Mtoken const * const curren
 	return 1;
 }
 
-// MDH@14DEC2023: 
+// MDH@14DEC2023:
 /**
  * @brief updates the finisher stack by removing the last added finisher if it equals removed finisher \p removedChar
  * @details returns -1 when the \p removedChar is not the expected finisher
- * @param removedChar 
+ * @param removedChar
  * @param token the current last token
  * @return int8_t 1 on success, 0 on input error (undefined), -1 when some error occurred (see @details)
  */
@@ -4531,8 +4532,8 @@ int8_t finisherStackUpdatedOnRemoval(char removedChar,Mtoken const * const token
 // MDH@21OCT2020: sometimes when the suggested text already contains the last token auto completion text we do not want to add it again
 /**
  * @brief updates the last token auto completion text
- * 
- * @param onlyWhenNotAlreadyEndingTheSuggestedText 
+ *
+ * @param onlyWhenNotAlreadyEndingTheSuggestedText
  */
 void updateLastTokenAutoCompletionText(bool onlyWhenNotAlreadyEndingTheSuggestedText){
 	char* _lastTokenAutoCompletionText=_getLastTokenAutoCompletionText();
@@ -4550,7 +4551,7 @@ void updateLastTokenAutoCompletionText(bool onlyWhenNotAlreadyEndingTheSuggested
 /**
  * @brief sets the current user input command to \p command and outputs it
  * @details update numberOfLineCommandCharacters to the result of calling outputCommand()
- * @param command 
+ * @param command
  */
 void setUserInputCommand(Mcommand* command){
 	// ASSERT assuming we are currently right behind the prompt!!!
@@ -4584,7 +4585,7 @@ void deleteUserInputCommand(){
  * @brief sets the current command index to \p createUserInputCommandIndex
  * @details accepts \p createUserInputCommandIndex between 0 and commandCount at most
  *          but 0 is now also accepted, returning to show _userInputCommand->_firstToken (if any)
- * @param createUserInputCommandIndex 
+ * @param createUserInputCommandIndex
  */
 void setCommandIndex(uint32_t createUserInputCommandIndex){Mallocationowner owner=getOwner(__LINE__);
 	// MDH@25MAY2020: we should 'delete' the user input command BEFORE updating commandIndex because the current command index determines whether we're dealing with a new command or an existing command
@@ -4594,20 +4595,20 @@ void setCommandIndex(uint32_t createUserInputCommandIndex){Mallocationowner owne
 	commandIndex=createUserInputCommandIndex;
 	////if(amVerbose())inputInfo("Command index %lld.",commandIndex);
 	// it's easier to go to the beginning of the line although we could be on the line below!!!!
-	// replacing: 
+	// replacing:
 	backToPrompt();
 	clearScreenFromCursor();
 	// MDH@29OCT2019: we have to do the following because otherwise inputInfo() will jump back to the end of the command instead of right behind the prompt!!!!
 	//				NOTE typically _userInputCommand will not be NULL when we're scrolling through the list of previous commands!!!!
 	// MDH@24APR2019 obsolete: getCommandLength()=getUserInputLength()=0; // do we need this????
 	// TODO do we need to do this: clear the behind cursor text (in any situation)
-	invalidateAutoCompletionText(); // MDH@20SEP2019 replacing: string_setlength(feedforwardText,0); 
+	invalidateAutoCompletionText(); // MDH@20SEP2019 replacing: string_setlength(feedforwardText,0);
 	if(commandIndex>0){
 		Menvironment* environment=getExecutionEnvironment();
 		if(NULL==environment){q2outputBug("Environment vanished setting the command index");return;}
-		// MDH@29OCT2019 should already have _userInputCommand equal to NULL: _userInputCommand->_lastToken=NULL; 
+		// MDH@29OCT2019 should already have _userInputCommand equal to NULL: _userInputCommand->_lastToken=NULL;
 		// replacing: _userInputCommand->_lastToken=NULL; // MDH@03SEP2019: I have to do this otherwise inputInfo() won't work the way we want it to
-		Mcommand* command=_registeredcommands[commandCount-commandIndex]._command; // MDH@18JUN2020: 
+		Mcommand* command=_registeredcommands[commandCount-commandIndex]._command; // MDH@18JUN2020:
 		// MDH@19APR2019: if not to accept the history command we use the previous command as behind cursor text
 		// TODO this construction (with a return in the middle is a bit unclear)
 		if(amAcceptinghistorycommand()){ // use the history command as autocompletion text instead of accepting it immediately as command!!!
@@ -4642,7 +4643,7 @@ void setCommandIndex(uint32_t createUserInputCommandIndex){Mallocationowner owne
 }
 /**
  * @brief selects (and shows) the next remembered command
- * 
+ *
  * @return true on success
  * @return false on failure
  */
@@ -4655,7 +4656,7 @@ bool commandDown(){
 }
 /**
  * @brief selects (and shows) the previous remembered command
- * 
+ *
  * @return true on success
  * @return false on failure
  */
@@ -4683,7 +4684,7 @@ void setTokenType(Mtoken* token,TokenType tokenType){
 }
 */
 /*
-// MDH@23SEP2019: prudent to replace all calls to _getToken that simply append a new token to the command, by a method that will always call setLastTokenType() 
+// MDH@23SEP2019: prudent to replace all calls to _getToken that simply append a new token to the command, by a method that will always call setLastTokenType()
 // command generic (i.e. it does not need to be the user input command, it could be some command that is being parsed)
 Mtoken* _getNewCommandToken(Mtoken* lastCommandToken,TokenType tokenType){
 	// MDH@01OCT2019: because the current token is NOT removed from the command, we should NOT delete its associated feed forward text
@@ -4710,13 +4711,13 @@ bool createUserInputCommand(){
 	Mblock* currentBlock=getCurrentBlock();
 	Mtoken* offsetToken=(currentBlock!=NULL?currentBlock->insertToken:NULL);
 	_userInputCommand=owned_command(_getNewCommand(true,offsetToken),owner_userInputCommand);
-	// MDH@29OCT2019: the following is absolutely silly although how about updating 
+	// MDH@29OCT2019: the following is absolutely silly although how about updating
 	if(_userInputCommand!=NULL){
 		// MDH@30OCT2019: userInputCommandIdentifierContinuationNeedsUpdating=false; // MDH@29OCT2019: instead of calling setLastUserInputCommandToken()
 		updateLastTokenAutoCompletionText(false); // TODO perhaps we do not need this after all here????? NOTE used to do that in setTokenType() when endInput was true but not doing that anymore
 		Mtoken* firstCommandToken=_userInputCommand->_firstToken;
 		// MDH@09APR2024: if the current environment has an insert token we have to copy most of the insert token fields
-		//                to the created first token in the new command, this is VERY essential because it there's an 
+		//                to the created first token in the new command, this is VERY essential because it there's an
 		//                insert token, the entered command has to know what it will be continuing otherwise the fields
 		//                of the command will not be initialized correctly
 		if(firstCommandToken!=NULL&&offsetToken!=NULL){
@@ -4730,7 +4731,7 @@ bool createUserInputCommand(){
 	}else
 		inputError("Failed to create a new user input command.");
 	return(_userInputCommand!=NULL);
-	/* replacing: 
+	/* replacing:
 	_userInputCommand->_firstToken=_getNewCommandToken(NULL,TT_EXPRESSION,true,true);
 	setLastUserInputCommandToken(_userInputCommand->_firstToken); // so updating identifierContinuationIsDirty is guaranteed!!!
 	if(!_userInputCommand->_firstToken)q2outputError("Failed to create a new command");else _userInputCommand->_firstToken->expr=NULL;
@@ -4750,7 +4751,7 @@ bool createUserInputCommand(){
 // MDH@24SEP2020: with _userInputCommand being a remembered command, any editing needs to occur on an exact copy which includes copying the tokens exactly
 /**
  * @brief copies the user input command
- * 
+ *
  * @return true on success
  * @return false on failure
  */
@@ -4762,7 +4763,7 @@ bool copyUserInputCommand(){Mallocationowner owner=getOwner(__LINE__);
 	Mcommand* _newUserInputCommand=owned_command(_getNewCommand(false,NULL),owner); // get a new command without tokens (should NEVER fail unless memory shortage)
 	if(NULL==_newUserInputCommand)
 	{q2outputError("Failed to duplicate the current user input command");return false;}
-	
+
 	// if fails to copy _userInputCommand->_firstToken _userInputCommand->_lastToken should end up as NULL
 	if(amVerboseDebugging())
 		inputInfo("Preparing the user input command for editing.");
@@ -4811,12 +4812,12 @@ bool copyUserInputCommand(){Mallocationowner owner=getOwner(__LINE__);
 			// ASSERT referencedToken now equals the token in the original command being referenced (which could be itself obviously), and newReferencedToken is a token in the new user input command that should be pointed to!!!
 			if(newReferencedToken!=NULL)
 				_newLastToken->expr=newReferencedToken;
-			else 
+			else
 				inputError("%s%sFailed to synchronize a token reference.",M_BUG_PREFIX,M_MESSAGE_PREFIX);
 		}else // nothing pointed to, so just in case
 			_newLastToken->expr=NULL;
 		// replacing: _newUserInputCommand->_lastToken->expr=_tokenToCopy->expr; // MDH@20MAY2019: just copy the expr over!!!!
-		
+
 		setTokenSignificantCharacterCount(_newLastToken,getTokenSignificantCharacterCount(_tokenToCopy));
 		// MDH@03AUG2025 BUG FIX: here's the bug: _newLastToken->text is already set, so when it is replaced
 		//                        the original text is no longer accessible!!!!
@@ -4846,7 +4847,7 @@ bool copyUserInputCommand(){Mallocationowner owner=getOwner(__LINE__);
 #endif
 		if(NULL==_newUserInputCommand->_firstToken)
 			_newUserInputCommand->_firstToken=_newUserInputCommand->_lastToken; // TODO=DONE will never happen???? it does here
-		
+
 		if(amVerboseDebugging()){
 			uint8_t equalTokens=compareTokens(_tokenToCopy,_newUserInputCommand->_lastToken);
 			if(equalTokens){
@@ -4972,7 +4973,7 @@ bool tokenCheckedForBeingAFunction(Mtoken* lastCommandToken,bool endOfInput/*,bo
 	}else{ // is it (still) a function?
 		if(!getFunction(getExecutionEnvironment(),_identifierName)){ // no, it ain't
 			// the minimum we can do is remove the opening parenthesis behind it (if it is still there!!!!!)
-			// MDH@11MAR2020: ok, here we have an issue: 
+			// MDH@11MAR2020: ok, here we have an issue:
 			setTokenType(lastCommandToken,TT_VARIABLE/*,endOfInput*/);
 			if(endOfInput)updateLastTokenAutoCompletionText(false);
 			reoutputToken(lastCommandToken);
@@ -5067,12 +5068,12 @@ bool tokenCheckedForBeingAFunction(Mtoken* lastCommandToken,bool endOfInput/*,bo
 // MDH@14AUG2019: cancelCommand() takes care of removing everything in the current command
 /**
  * @brief cancels the current user input command
- * 
+ *
  */
 void cancelCommand(){ // in response to Ctrl-C or backspace on the first character
 	if(amVerboseDebugging())
 		inputInfo("Cancelling the command.");
-	// TODO perhaps every cancelCommand() needs this: 
+	// TODO perhaps every cancelCommand() needs this:
 	deleteUserInputCommand(); // MDH@20OCT2021: BUG FIX setCommandIndex(0) worked fine using this, but cancelCommand() needs it as well
 	// MDH@31OCT2019: with a command now possibly covering multiple lines we have to do a little more than we did before but we can put that in backToPrompt()
 	backToPrompt();
@@ -5080,15 +5081,15 @@ void cancelCommand(){ // in response to Ctrl-C or backspace on the first charact
 	clearCommand();
 	// by removing the behind cursor text, we ascertain that when the Enter key is pressed, we will switch to control mode, as otherwise we wouldn't, on the other hand, if _userInputCommand->_firstToken is NULL we should always switch to control mode (even if)
 	if(_manualFeedforwardText!=NULL)deleteManualFeedforwardText();
-	deleteTokenautocompletiontexts(); // MDH@20SEP2019 replacing: string_setlength(feedforwardText,0); 
+	deleteTokenautocompletiontexts(); // MDH@20SEP2019 replacing: string_setlength(feedforwardText,0);
 	// it's a good idea to inform the user that the command was cleared
 	if(amVerboseDebugging())
 		inputInfo("Command cleared!");
 }
 /**
  * @brief updates the screen on removing last token character \p removedCharacter
- * 
- * @param removedCharacter 
+ *
+ * @param removedCharacter
  */
 void updateOnTokenCharacterRemoved(char removedCharacter){
 	// adapt screen
@@ -5104,7 +5105,7 @@ void updateOnTokenCharacterRemoved(char removedCharacter){
 		// replacing: if(_userInputCommand->_firstToken)writeRestOfCommand(); // write all characters at and after the cursor (will reset the cursor!!)
 	}/* removedTokenCharacter() calls removeToken which will NULL the _userInputCommand->_firstToken and _userInputCommand->_lastToken when the first command character is removed, in which case we do not need:
 		else clearCommand();*/
-	
+
 	/* MDH@20JAN2024 removing: doing the following was moved into removedTokenCharacter and therefore is no longer needed here
 	// MDH@14DEC2023: TODO implement how to respond
 	switch(finisherStackUpdatedOnRemoval(removedCharacter,_userInputCommand->_lastToken)){
@@ -5113,8 +5114,8 @@ void updateOnTokenCharacterRemoved(char removedCharacter){
 		case 1: break; // success
 	}
 	*/
-	
-	// MDH@20SEP2019: the following is about removing the feed forward characters that were added when a certain token started but as you can see 
+
+	// MDH@20SEP2019: the following is about removing the feed forward characters that were added when a certain token started but as you can see
 	//				it is all about feed forward associated with the start of a token, so removing the associated feed forward can also be done at the moment the token is actually removed
 	//				so for now we remove the following block and simply write the behind cursor text
 	////////////writeSuggestedText(true);
@@ -5125,7 +5126,7 @@ void updateOnTokenCharacterRemoved(char removedCharacter){
 			// TODO are there any other characters that we might need to remove
 			// NOTE assuming the character removed is ALWAYS present in INPUTCHARACTERTYPES so we can find its associated input type!!!!!
 			//////////if(amVerbose()){inputInfo("Adapting the suggested text.");}
-			char characterToRemove='\0';	
+			char characterToRemove='\0';
 			switch(INPUTCHARACTERTYPES[removedCharacter]){
 				case '[':characterToRemove=']';break;
 				case '{':characterToRemove='}';break;
@@ -5152,13 +5153,13 @@ void updateOnTokenCharacterRemoved(char removedCharacter){
 //				also uint16_t behindCursor (as it is always called with constant value 1) removed as formal parameter, and endOfInput (typically true) added!!!
 /**
  * @brief removes and returns the last token character
- * 
- * @param endOfInput 
- * @return char 
+ *
+ * @param endOfInput
+ * @return char
  */
 char removedTokenCharacter(bool endOfInput){
 	// MDH@30OCT2019: ASSERT there's something to 'remove'
-	// MDH@03SEP2019: 
+	// MDH@03SEP2019:
 	char tokenCharacterRemoved='\0';
 	bool errorTokenCharacter=false; // MDH@07DEC2024: whether or not the removed character is part of an error token
 	if(_userInputCommand!=NULL){ // should ALWAYS be the case
@@ -5175,7 +5176,7 @@ char removedTokenCharacter(bool endOfInput){
 				if(tokenCharacterPosition>0)break;
 #ifdef __DEBUG__
 				outputChar('.');
-#endif		
+#endif
 				// ASSERT token lastToken is empty, so to be skipped!!!
 				// MDH@12APR2024: since we should NOT allow removing the first token (with offset 0) which NOW can have a predecessor we have to demand that lastToken->offset is positive
 				//                TODO alternatively we could check against _userInputCommand->_firstToken
@@ -5220,7 +5221,7 @@ char removedTokenCharacter(bool endOfInput){
 					numberOfLineCommandCharacters--; // MDH@07JUL2020: essential to keep track of the number of line command characters
 				}
 			}
-			// MDH@01OCT2019: whenever the last token does not change but the last token character is removed, we should check the type 
+			// MDH@01OCT2019: whenever the last token does not change but the last token character is removed, we should check the type
 			//				HOWEVER we're assuming that we're dealing with an end of input situation
 			// MDH@12APR2024: do NOT allow removing _userInputCommand->_firstToken
 			bool tokenRemoved=(string_empty(_userInputCommand->_lastToken->text)&&_userInputCommand->_lastToken!=_userInputCommand->_firstToken?removeLastUserInputCommandToken():false);
@@ -5252,9 +5253,9 @@ char removedTokenCharacter(bool endOfInput){
 // in response to backspace the previous token character is to be removed
 /**
  * @brief removes the previous token character
- * 
- * @return true 
- * @return false 
+ *
+ * @return true
+ * @return false
  */
 bool removePreviousTokenCharacter(){ // NOTE always due to a backspace!
 	if(commandIndex>0){
@@ -5294,9 +5295,9 @@ bool removePreviousTokenCharacter(){ // NOTE always due to a backspace!
 }
 /**
  * @brief returns true if we're currently positioned behind an argument prompt, false otherwise
- * 
- * @return true 
- * @return false 
+ *
+ * @return true
+ * @return false
  */
 bool atArgumentPrompt(){
 	Mtoken* lastToken=(_userInputCommand!=NULL?_userInputCommand->_lastToken:NULL);
@@ -5326,8 +5327,8 @@ bool argumentPromptRemoved(){
 // MDH@09JUL2019: count the number of list elements in front of the current token
 /**
  * @brief returns and counts the number of list elements in front of the last token
- * 
- * @return uint32_t 
+ *
+ * @return uint32_t
  */
 uint32_t getListElementCount(){
 	uint32_t listElementCount=0;
@@ -5365,15 +5366,15 @@ const uint8_t NEW_TOKEN_CHARACTER=2;
 const uint8_t FINISHING_TOKEN_CHARACTER=4;
 // obsolete: const uint8_t REMOVE_SUGGESTED_CHARACTER_FAILURE=64;
 const uint8_t NO_USER_INPUT_ERROR=128;
-// upper bits indicate errors, 
+// upper bits indicate errors,
 /**
  * @brief processes input character \p inputChar of type \p inputCharacterType
- * 
+ *
  * @param inputChar the character input by the user
  * @param inputCharacterType the type of the character input by the user
  * @param endOfInput whether or not this is the end of the input
  * @param aSuggestedCharacter whether or not this is a consumed (suggested) character
- * @return uint8_t 
+ * @return uint8_t
  */
 uint8_t commandCharacterAccepted(char inputChar,char *inputCharacterType,bool endOfInput,bool aSuggestedCharacter){Mallocationowner owner=getOwner(__LINE__);
 	logToOutputFile("Accepting input character '%c'.\n",inputChar);
@@ -5384,7 +5385,7 @@ uint8_t commandCharacterAccepted(char inputChar,char *inputCharacterType,bool en
 	//				1. we haven't got one 2. we have got a registered command which hasn't changed yet (in which case commandIndex will still be positive)
 	if(NULL==_userInputCommand) // no current command
 		createUserInputCommand(); // we need to make a new token (to start the command to evaluate)
-	else // we have a current command BUT 
+	else // we have a current command BUT
 	if(commandIndex)
 		copyUserInputCommand();
 	/////outputChar('2');
@@ -5393,7 +5394,7 @@ uint8_t commandCharacterAccepted(char inputChar,char *inputCharacterType,bool en
 		inputError("%s%sNo user input command.",M_BUG_PREFIX,M_MESSAGE_PREFIX);
 		return NO_USER_INPUT_ERROR;
 	}
-	
+
 	uint8_t result=1;
 	/* MDH@02NOV2021: aSuggestedCharacter already represents whether or not the first sugggested character was consumed in the process!!!
 	if(aSuggestedCharacter){
@@ -5422,11 +5423,11 @@ uint8_t commandCharacterAccepted(char inputChar,char *inputCharacterType,bool en
 	*/
 	/*
 	// MDH@26FEB2019: when a user starts inserting characters instead of appending them we can cut off the rest of the characters in the command
-	//				and put it in a single Mstring instance and append these one at a time 
+	//				and put it in a single Mstring instance and append these one at a time
 	char* removed=removedRestOfCommand();
 	*/
 
-	// MDH@28OCT2019: all the code that deals with updating the tokens 
+	// MDH@28OCT2019: all the code that deals with updating the tokens
 	//				NOTE passing in the address of _userInputCommand->_lastToken, so it can be changed!!!!
 	logToOutputFile("Appending input character '%c'.\n",inputChar);
 	Mtoken* newLastCommandToEvaluateToken=commandCharacterAppended(_userInputCommand/*,owner_userInputCommand*/,inputChar,inputCharacterType,endOfInput);
@@ -5435,7 +5436,7 @@ uint8_t commandCharacterAccepted(char inputChar,char *inputCharacterType,bool en
 		result|=NEW_TOKEN_CHARACTER;
 		//D outputLine("Owning the last command token!");
 		_userInputCommand->_lastToken=owned_token(newLastCommandToEvaluateToken,Msubowner(owner_userInputCommand,1)); // MDH@28MAY2020: take over ownership of the new last command token
-		// MDH@08DEC2024: the right place for the semantic check on the validity of this new token 
+		// MDH@08DEC2024: the right place for the semantic check on the validity of this new token
 		//                is here JIT before switching to the new token color!!!!
 		if(newLastCommandToEvaluateToken->type!=TT_ERROR){
 			unsigned char firstTokenChar=string_last_char(newLastCommandToEvaluateToken->text);
@@ -5501,7 +5502,7 @@ uint8_t commandCharacterAccepted(char inputChar,char *inputCharacterType,bool en
 	*/
 	// MDH@24APR2019 obsolete: getUserInputLength()++; // increment the current cursor position
 	// MDH@07AUG2019: after a character is input by the user (or some other source) the identifier type will be checked...
-	//				BUT 
+	//				BUT
 	// MDH@01OCT2019: argument aSuggestedCharacter is no longer used in tokenCheckedForBeingAFunction and consequently by this function, so it is removed as argument and replaced by updateidentifiercontinuation (which we do need)
 	bool notCheckedForBeingAFunction=!tokenCheckedForBeingAFunction(_userInputCommand->_lastToken,endOfInput/*,aSuggestedCharacter*/); // MDH@28MAY2019: ALWAYS check for being a function!!!!
 	/////if(amVerboseDebugging())inputInfo("K");
@@ -5510,7 +5511,7 @@ uint8_t commandCharacterAccepted(char inputChar,char *inputCharacterType,bool en
 		// MDH@29APR2019: I'd like to detect when a variable becomes a function or vice versa
 		if(notCheckedForBeingAFunction){
 			/////if(amVerboseDebugging())inputInfo("L");
-			// MDH@16APR2019: we can check for an unfinished binary operator in which case we should show = behind 
+			// MDH@16APR2019: we can check for an unfinished binary operator in which case we should show = behind
 			// MDH@15APR2019: it seems like a good idea to adapt the behind cursor text if we entered the start character of a list (element), map or expression opening parenthesis
 			if(_userInputCommand->_lastToken->type!=TT_ERROR){ // MDH@29APR2019: don't add closing bracket to autocompletion text when in error!!!
 				// MDH@20SEP2019: typically the token type should determine what the feed forward text of the token should be
@@ -5563,7 +5564,7 @@ uint8_t commandCharacterAccepted(char inputChar,char *inputCharacterType,bool en
 		// MDH@16NOV2021: NOT all feed forward characters actually have an associated ending, also when removing such a token, the associated end should be removed??????
 		//				therefore deciding to ALWAYS update the last token autocompletion text
 		// MDH@22OCT2021: with aSuggestedCharacter equal to true puts the responsibility of removing this suggested character from the appropriate constituent part of the suggested text
-		//				NOTE that 
+		//				NOTE that
 		///////if(aSuggestedCharacter){
 			////// see above!!!! if(!removeFirstSuggestedCharacter(inputChar))result=false; // inputError("Failed to consume suggested character '%c'.");
 			/* replacing:
@@ -5579,9 +5580,9 @@ uint8_t commandCharacterAccepted(char inputChar,char *inputCharacterType,bool en
 			*/
 		///////}
 		///////else // MDH@22OCT2021: I think if we're consuming a suggested character there's no need to append the last token auto completion text (as it would already be there)
-		
+
 		updateLastTokenAutoCompletionText(/*acceptedFirstSuggestedCharacterDeleted*/false); // it makes sense to update the current token feed forward text just before actually showing it AND to update the identifier continuation first
-		
+
 		// MDH@13DEC2023 TODO how to respond appropriately to some error???????
 		switch(finisherStackUpdatedOnAddition(inputChar,newLastCommandToEvaluateToken)){
 			case 0: break;
@@ -5593,7 +5594,7 @@ uint8_t commandCharacterAccepted(char inputChar,char *inputCharacterType,bool en
 				break;
 		}
 		// MDH@13DEC2023 END
-		
+
 		/////////writeSuggestedText(false); // just in case we removed some character (see TT_FUNCTION->TT_VARIABLE)
 		/////if(amVerboseDebugging())inputInfo("N");
 		// debugWrite("Command length after writing behind cursor text: %zu.",getCommandLength());
@@ -5672,8 +5673,8 @@ bool COMMAND_PROCESSOR_AVAILABLE=0;
 
 /**
  * @brief executes \p shellCommandText in the shell
- * 
- * @param shellCommandText 
+ *
+ * @param shellCommandText
  * @return int the return code of executing \p shellCommandText
  */
 int execute_shellCommandText(char const * const shellCommandText){
@@ -5683,8 +5684,8 @@ int execute_shellCommandText(char const * const shellCommandText){
 
 /**
  * @brief executes the text represented in \p pythonCommandValue in the shell calling python
- * 
- * @param pythonCommandValue 
+ *
+ * @param pythonCommandValue
  * @return Mvalue* the result of executing the given python command
  */
 Mvalue* Mpython(Mvalue const * const pythonCommandValue,Mvalue const * const sysExitValue){Mallocationowner owner=getOwner(__LINE__);
@@ -5910,7 +5911,7 @@ Mvalue* Mpython(Mvalue const * const pythonCommandValue,Mvalue const * const sys
 							if(fOpened(outputFile,owner,"r",false,false)==M_TRUE){
 								//////output("Output file '%s' created.\n",string(outputFile->_name));
 								// I suggest reading one line at a time using mfreadline() so we won't read the line separators
-								// which would f*ck up Mevalfunction 
+								// which would f*ck up Mevalfunction
 								Mlist* evaluatedLinesList=owned_list(__list("python"),owner);
 								if(evaluatedLinesList!=NULL){
 									Mstring *prevOutputFileLine=NULL,*outputFileLine=owned_string(fReadLine(outputFile),owner);
@@ -6007,7 +6008,7 @@ Mvalue* Mpython(Mvalue const * const pythonCommandValue,Mvalue const * const sys
 // 						}
 // 					}else
 // 					if(pythonCommandValue->type==VT_TEXT){
-// 						// simply echoing the Python code to execute 
+// 						// simply echoing the Python code to execute
 // 						Mstring* completeInputFileCommandText=owned_string(_getString("echo $'"),owner);
 // 						if(completeInputFileCommandText!=NULL){
 // 							Mstring* p=completeInputFileCommandText;
@@ -6072,7 +6073,7 @@ Mvalue* Mpython(Mvalue const * const pythonCommandValue,Mvalue const * const sys
 // 												else
 // 													q2outputMessage(M_ERROR_PREFIX,"Failed to write %lld python input code characters to the python input file.",notWrittenToPythonInputFile);
 // 											}
-// 										}else{ // not wrapped input file 
+// 										}else{ // not wrapped input file
 // 											free_file(pythonInputfile);
 // 											pythonInputfile=NULL;
 // 										}
@@ -6105,7 +6106,7 @@ Mvalue* Mpython(Mvalue const * const pythonCommandValue,Mvalue const * const sys
 // 								if(outputFileValue!=NULL){
 // 									q2outputValue("Processing Python output file '",outputFileValue,"'.\n");
 // 									// I suggest reading one line at a time using mfreadline() so we won't read the line separators
-// 									// which would f*ck up Mevalfunction 
+// 									// which would f*ck up Mevalfunction
 // 									Mlist* evaluatedLinesList=owned_list(__list("python"),owner);
 // 									if(evaluatedLinesList!=NULL){
 // 										Mvalue * prevOutputFileLineValue=NULL,*outputFileLineValue=mfreadline(outputFileValue);
@@ -6161,7 +6162,7 @@ Mvalue* Mpython(Mvalue const * const pythonCommandValue,Mvalue const * const sys
 
 /**
  * @brief clears the shell command
- * 
+ *
  */
 void clear_shellCommand(){
 	if(_suggestedText!=NULL)string_setlength(_suggestedText,0/*,owner_suggestedText*/);
@@ -6171,7 +6172,7 @@ void clear_shellCommand(){
 
 /**
  * @brief executes the shell command
- * 
+ *
  */
 void executeShellCommand(){
 	output(""); // get a new line before we see the result of executing this command!!
@@ -6183,8 +6184,8 @@ void executeShellCommand(){
 
 /**
  * @brief switches to shell mode
- * 
- * @param message 
+ *
+ * @param message
  * @return char the exit code
  */
 char switchToShellMode(char* message){
@@ -6198,14 +6199,14 @@ char switchToShellMode(char* message){
 }
 /**
  * @brief switches to (user input) command mode
- * 
+ *
  */
 void switchToCommandMode(){
 	if(inputMode==IM_COMMAND)return;
 	if(inputMode==IM_CONTROL)newline(); // MDH@03MAR2020: TODO let's see if this is OK
 	setInputMode(IM_COMMAND);
 	// ascertain to not have autocompletion text
-	deleteTokenautocompletiontexts(); // MDH@20SEP2019 replacing: string_setlength(feedforwardText,0); 
+	deleteTokenautocompletiontexts(); // MDH@20SEP2019 replacing: string_setlength(feedforwardText,0);
 }
 /* MDH@05DEC2022: only called once, so no need for it anymore
 char getFirstSuggestedCharacter(){
@@ -6217,7 +6218,7 @@ char getFirstSuggestedCharacter(){
 
 /* only called once
 // MDH@01OCT2019: I created consumeFirstSuggestedCharacter() today to consume the first suggested character but initially called commandCharacterAccepted with endOfInput flag equal to false
-//				I suppose that was wrong because there's exactly one character being accepted and that's also the end of input character 
+//				I suppose that was wrong because there's exactly one character being accepted and that's also the end of input character
 //				the result will be that updateLastTokenAutoCompletionText(true) and writeSuggestedText(true) are executed already by commandCharacterAccepted() so I won't have to do that here anymore
 char getFirstSuggestedCharacterConsumed(char firstSuggestedCharacter,bool endOfInput){
 	// if the first suggested character is provided use that, otherwise get any
@@ -6238,12 +6239,12 @@ void deleteFirstSuggestedCharacter(char firstSuggestedCharacter,bool consumed){
 */
 // MDH@14NOV2019: we want to keep a list of evaluated commands inside the main M environment
 //				then the user can use variable M to get at the stored commands, and the M function to get results
-Mvalue* M_value=NULL;Mallocationowner owner_M_value=(Mallocationowner){MI_MAIN,__LINE__,1}; // where the list of evaluated commands is to be stored 
+Mvalue* M_value=NULL;Mallocationowner owner_M_value=(Mallocationowner){MI_MAIN,__LINE__,1}; // where the list of evaluated commands is to be stored
 // the M function (full name MM or perhaps MMfunction) allows one to use a previous result in a command
 /**
  * @brief returns the wrapped (user input) command at index \p indexValue
- * 
- * @param indexValue 
+ *
+ * @param indexValue
  * @return Mvalue* the wrapped (user input) command at index \p indexValue
  */
 Mvalue* MM(Mvalue* indexValue){
@@ -6264,10 +6265,10 @@ Mvalue* MM(Mvalue* indexValue){
 // MDH@25MAY2020: commandText is a constant text and therefore ownership if not to be possesed
 /**
  * @brief registers the result M value \p evaluationresultValue of evaluating \p commandText
- * 
- * @param commandText 
- * @param evaluationresultValue 
- * @param commandIndex 
+ *
+ * @param commandText
+ * @param evaluationresultValue
+ * @param commandIndex
  * @return true on succes
  * @return false on failure
  */
@@ -6310,7 +6311,7 @@ bool registerCommandEvaluation(char const * const commandText,Mvalue* evaluation
 }
 /**
  * @brief returns a wrapped map containing the names of all variables in the current execution environment
- * 
+ *
  * @return Mvalue* a wrapped map containing the names of all variables in the current execution environment
  */
 Mvalue* Mvariables(Mvalue* environmentValue){//Mallocationowner owner=getOwner(__LINE__);
@@ -6325,8 +6326,8 @@ Mvalue* Mvariables(Mvalue* environmentValue){//Mallocationowner owner=getOwner(_
 // MDH@25NOV2019: what about returning a table??? which is a list
 /**
  * @brief returns the wrapped value table of all variables in \p variableNamesValue
- * 
- * @param variableNamesValue 
+ *
+ * @param variableNamesValue
  * @return Mvalue* the wrapped value table of all accessible variables
  */
 Mvalue* Mvalues(Mvalue* variableNamesValue){//Mallocationowner owner=getOwner(__LINE__);
@@ -6340,7 +6341,7 @@ Mvalue* Mvalues(Mvalue* variableNamesValue){//Mallocationowner owner=getOwner(__
 // method for reading a text from standard out which means reading characters until Enter-key is encountered!!
 /**
  * @brief reads text from standard out as requested by calling this in() function
- * 
+ *
  * @param value the wrapped prompt
  * @return Mvalue* the wrapped text input by the user
  */
@@ -6382,7 +6383,7 @@ Mvalue* Min(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
 								}
 							}
 						}else
-						if(c==65){ // up arrow 
+						if(c==65){ // up arrow
 							beep();
 						}else
 						if(c==66){ // down arrow
@@ -6412,9 +6413,9 @@ Mvalue* Min(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
 // MDH@03MAR2020: useful to have a command to execute an OS command
 /**
  * @brief returns the result of executing OS command wrapped in \p _commandValue
- * 
+ *
  * @param _commandValue the OS command to execute
- * @return Mvalue* 
+ * @return Mvalue*
  */
 Mvalue* MexecuteOSCommand(Mvalue* _commandValue){Mallocationowner owner=getOwner(__LINE__);
 	Mvalue* _commandOutputValue=NULL;
@@ -6422,7 +6423,7 @@ Mvalue* MexecuteOSCommand(Mvalue* _commandValue){Mallocationowner owner=getOwner
 	if(/*_commandText&&*/string_length(_commandText)){
 		FILE *fp=popen(string(_commandText),"r");
 		if(fp!=NULL){
-			Mlist* _commandOutputList=owned_list(_getListOfType(VT_TEXT),owner);	
+			Mlist* _commandOutputList=owned_list(_getListOfType(VT_TEXT),owner);
 	  	char path[1036]; // incremented by one to store the single quote
 			path[0]='\''; // a single-quote to surround the output text lines
 			/* Read the output a line at a time - output it. */
@@ -6448,11 +6449,11 @@ Mvalue* MexecuteOSCommand(Mvalue* _commandValue){Mallocationowner owner=getOwner
 // in an interactive session we'll have additional variables to set up
 /**
  * @brief prepares the shell environment for an interactive session
- * 
+ *
  * @return uint16_t the error flags
  */
 uint16_t prepareShellEnvironmentForInteractiveSession(){Mallocationowner owner=getOwner(__LINE__);
-	
+
 	uint16_t errorflags=0;
 
 	// Menvironment* _Menvironment=getValueEnviroment(_MenvironmentValue); // MDH@03FEB2020: extracting the environment from its wrapper
@@ -6481,12 +6482,12 @@ uint16_t prepareShellEnvironmentForInteractiveSession(){Mallocationowner owner=g
 			q2outputMessage(M_ERROR_PREFIX,"Failed to initialize variable '%s'.\n",M_VARIABLE_NAME);
 		}else
 		if(amVerboseDebugging())
-			q2outputMessage(NULL,"Variable '%s' initialized.\n",M_VARIABLE_NAME); 
+			q2outputMessage(NULL,"Variable '%s' initialized.\n",M_VARIABLE_NAME);
 	}else{
 		errorflags|=4;
 		q2outputWarning("Failed to create the list in which commands and their values will be stored. You won't be able to use it in your commands!");
 	}
-	
+
 	// MDH@14NOV2019: the M function allows access to the results of previously executed commands (before reset() clears them all!!!)
 	if(M_value!=NULL){
 		if(!registerFunction(_Menvironment,owner_executionenvironment,MFUNCTION_NAME,(Function*)MM,1,(char*[]){"index(integer)"},NULL)){
@@ -6536,7 +6537,7 @@ uint16_t prepareShellEnvironmentForInteractiveSession(){Mallocationowner owner=g
 // MDH@21JUN2019: reset() takes care of removing all stored commands
 /**
  * @brief removes all stored commands
- * 
+ *
  */
 void reset(){Mallocationowner owner=getOwner(__LINE__);
 	newline();
@@ -6568,10 +6569,10 @@ void reset(){Mallocationowner owner=getOwner(__LINE__);
 			} // free all (disowned!!!!!) allocated command blocks
 			_registeredcommands=NULL; // MDH@18JUN2020: makes sense to do this as well
 			q2outputInfo("All registered commands deleted!");
-			// MDH@18JUN2020: also remove all the items in the command result 
+			// MDH@18JUN2020: also remove all the items in the command result
 			if(M_value!=NULL){
 				Mvalue* clearValue=Mclear(M_value);
-				if(isValueZero(clearValue))output("Command result history cleared...\n");else 
+				if(isValueZero(clearValue))output("Command result history cleared...\n");else
 				if(isValueNegative(clearValue))q2outputWarning("Command result history not completely cleared...");
 			}
 		}else
@@ -6596,7 +6597,7 @@ void reset(){Mallocationowner owner=getOwner(__LINE__);
 // as well as specific functions for displaying input info and input error messages
 /**
  * @brief initializes the user interactive session
- * 
+ *
  * @return true on success
  * @return false on failure
  */
@@ -6618,7 +6619,7 @@ bool interactiveSessionInitialized(){
 // MDH@27FEB2020: called from within main() only, so can be placed directly in front of main (and separated into a separate M.c or better Minterpreter.c or Mcli.c)
 /**
  * @brief prepares for user input
- * 
+ *
  * @return true on success
  * @return false on failure
  */
@@ -6673,7 +6674,7 @@ bool userInputCommandEvaluated(){Mallocationowner owner=getOwner(__LINE__);
 		q2outputInfo("Command evaluated!");
 	deleteTokenautocompletiontexts(); // MDH@20SEP2019 replacing: string_setlength(feedforwardText,0); // clear the autocompletion text NOTE if we fail to evaluate the command it will not be cleared!!!!
 	// if we succeed in registering the command the command tokens should NOT be freed, BUT if we fail to register the command we should free ALL command tokens
-	// MDH@18JUN2020: if the current command is not an original command 
+	// MDH@18JUN2020: if the current command is not an original command
 	// debugging: Mstring* _commandText=owned_string(_getCommandText(true),owner_userInputCommand);output("Registering command '%s'.\n",string(_commandText));FREE_STRING(_commandText,owner_userInputCommand);
 	if(amVerboseDebugging())
 		q2outputInfo("Registering command!");
@@ -6728,7 +6729,7 @@ bool userInputCommandEvaluated(){Mallocationowner owner=getOwner(__LINE__);
 		if(amVerbose()){
 			if(removedValueCount)
 				output("Number of garbage collected values: %lu.\n",removedValueCount);
-			else 
+			else
 				q2outputInfo("No values garbage collected.");
 		}
 		// MDH@17JAN2023
@@ -6758,10 +6759,10 @@ bool userInputCommandEvaluated(){Mallocationowner owner=getOwner(__LINE__);
 
 /**
  * @brief ends the current subcommand block
- * 
+ *
  * @param removeSubcommandSeparator whether or not to remove a subcommand separator (at the end of a block)
- * @return true 
- * @return false 
+ * @return true
+ * @return false
  */
 bool endSubcommandBlock(bool removeSubcommandSeparator){
 	bool result=true;
@@ -6859,7 +6860,7 @@ bool endSubcommandBlock(bool removeSubcommandSeparator){
 /**
  * @brief applies session setting character \p sessionSettingCharacter
  * @details the user typically writes these on the command line behind a hyphen
- * @param sessionSettingCharacter 
+ * @param sessionSettingCharacter
  * @return signed char a result character
  */
 signed char getSessionSettingApplied(char sessionSettingCharacter){
@@ -6935,7 +6936,7 @@ void showSeparatorLine(){
 }
 /**
  * @brief returns the last token type
- * 
+ *
  * @return TokenType the last token type
  */
 TokenType getLastTokenType(){
@@ -6943,9 +6944,9 @@ TokenType getLastTokenType(){
 }
 /**
  * @brief returns the suggested character accepted as input
- * 
- * @param inputCharType 
- * @return char 
+ *
+ * @param inputCharType
+ * @return char
  */
 char getAcceptedSuggestedCharacter(char suggestedCharacter,char * const inputCharType){
 	char acceptedSuggestedCharacter='\0';
@@ -6973,7 +6974,7 @@ char getAcceptedSuggestedCharacter(char suggestedCharacter,char * const inputCha
 			if(lastTokenType!=TT_ERROR){
 				// MDH@18JUL2024: the following is an problem when it keeps adding the same character over and over again
 				//                like a closing single quote, and when tabbing it should not again append it
-				updateLastTokenAutoCompletionText(true); // MDH@16NOV2021: WILL THIS HELP????? yes, but sometimes we get too many		
+				updateLastTokenAutoCompletionText(true); // MDH@16NOV2021: WILL THIS HELP????? yes, but sometimes we get too many
 				// MDH@18JUL2024: it helps blocking further processing of suggested characters (due to a Tab)
 				//                preventing this when the token type is error
 				acceptedSuggestedCharacter=suggestedCharacter;
@@ -7030,8 +7031,8 @@ bool executeBlockCommands(){
 
 /**
  * @brief returns the keyword id associated with argument token \p placeholderToken
- * 
- * @param placeholderToken 
+ *
+ * @param placeholderToken
  * @return int8_t the keyword id associated with argument token \p placeholderToken
  */
 /*
@@ -7088,8 +7089,8 @@ static void showContents(int8_t type,void* value){
 }
 /**
  * @brief returns the number of allocations required for type \p type
- * 
- * @param type 
+ *
+ * @param type
  * @return unsigned long long the number of allocations required for type \p type
  */
 unsigned long long getAllocCount(int8_t type,void* value,bool showValue){
@@ -7100,10 +7101,10 @@ unsigned long long getAllocCount(int8_t type,void* value,bool showValue){
 }
 /**
 * @brief returns the number of bytes occupied by value \p value of type \p type
-* 
-* @param type 
-* @param value 
-* @return size_t the number of bytes occupied by value \p value of type \p type 
+*
+* @param type
+* @param value
+* @return size_t the number of bytes occupied by value \p value of type \p type
 */
 size_t getValueSize(int8_t type,void* value,bool showValue){
 	if(showValue)showContents(type,value);
@@ -7315,17 +7316,24 @@ void cancelInputting(){
 	} else
 		beep();
 }
-bool continue_inputting=false,continue_executing=false;
+
+volatile sig_atomic_t continue_inputting=0,continue_executing=0,sigint_received=0;
 void handle_sigint(int sig){
-	q2output("Processing Ctrl-C"); // DEBUGGING
+	(void)sig;
+	sigint_received=1;
+	continue_inputting=0;
+	continue_executing=0;
+	/* replacing:
+	///q2output("Processing Ctrl-C"); // DEBUGGING
 	if(continue_inputting){
 		cancelInputting();
 		//////continue_inputting=false; // not here, only set to false after actually finishing inputting characters
 	}
 	if(continue_executing){
-		q2output("\nExecution interrupted...\n");
-		continue_executing=false;
+		///q2output("\nExecution interrupted...\n");
+		continue_executing=0;
 	}
+	*/
 }
 void handle_sigtstp(int sig){
 	q2output("Processing Ctrl-Z"); // DEBUGGING
@@ -7334,11 +7342,11 @@ void handle_sigtstp(int sig){
 
 /**
  * @brief main entry point of M
- * 
- * @param argc 
- * @param argv 
- * @param envp 
- * @return int 
+ *
+ * @param argc
+ * @param argv
+ * @param envp
+ * @return int
  */
 int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__LINE__); // using 0 is kind of an exception to the rule that every function has a positive function id
 
@@ -7366,7 +7374,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 		q2outputError("Failed to initialize output collector.");
 	else
 		q2outputInfo("Output collection initialized!");
-		
+
 	// MDH@07APR2020 NOTE until we do the following allocation types will NOT get registered (which resulted in bug reports when they got freed by the garbage collector at the end)
 	// tell user whether allocation recording is active!!!
 	q2outputInfo("Initializing dynamic memory allocation management.");
@@ -7419,14 +7427,14 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 							debuggingCharacters[1]='\0';
 						}
 					}
-					debuggingCharacters[0]='\0'; // just in case a user forgot the second character!!! 
+					debuggingCharacters[0]='\0'; // just in case a user forgot the second character!!!
 					q2outputMessage(NULL,"Module (M_MODULE_DEBUGGING&MM_MAIN) flags: 0x%x.\n",Debugging);
 				}
 			}
 		}
 	}
 
-	// BEFORE using the command-line parameters (will effectuate wrap mode and color scheme) as it will clear the screen!	
+	// BEFORE using the command-line parameters (will effectuate wrap mode and color scheme) as it will clear the screen!
 	if(!preparedForUserInput()){
 		q2outputError("Failed to initialize the user session");
 		resetOutputColor();
@@ -7465,9 +7473,9 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 	// MDH@29AUG2026: install Ctrl-C handler
 	// signal(SIGINT,handle_sigint);
 	struct sigaction sa;
-	sa.sa_handler=&handle_sigint;
+	sa.sa_handler=handle_sigint;
 	sigemptyset(&sa.sa_mask);
-	sa.sa_flags=SA_RESTART;
+	sa.sa_flags=0; ////SA_RESTART;
 	if(sigaction(SIGINT,&sa,NULL)==-1){
 		q2outputError("Failed to install the Ctrl-C signal handler!");
 		exit(4);
@@ -7491,13 +7499,13 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 	newline();
 	displayFlags();
 	newline();
-	
+
 	// MDH@11NOV2019: at this point getNumberOfValues() still represents the actual number of remembered values (before values are removed from it)
 	////if(amVerbose())
 		output("M shell initialized with %llu predefined values.\n",getNumberOfValues());
 
 	// done by getShellEnvironment()!!!! pushExecutionEnvironment(_Menvironment);
-	
+
 	Mstring* predefinedVariableNames=owned_string(_getVariableNames(getExecutionEnvironment(),", "),owner);
 	if(predefinedVariableNames!=NULL){
 		output("Predefined variables: %s.\n",string(predefinedVariableNames));
@@ -7506,7 +7514,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 	}else
 		q2outputWarning("No predefined variables!");
 	//////////output("Number of predefined variables: %d.",getNumberOfVariables(mEnvironment));
-	
+
 	// initialize commands and input mode
 	_shellCommand=owned_string(__string(),owner_shellCommand); // MDH@12APR2019: allow executing shell commands (calling system())
 	// MDH@20SEP2019 removing: feedforwardText=__string(); // MDH@27FEB2019: create the behind cursor text (to be cleared whenever we start a new command)
@@ -7527,7 +7535,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 	//                     essentially this means that with function calls we could technically put the argument separators in the closers
 	//                     and consume them one by one, whereas in arrays or maps the amount of elements is unlimited, and the element separator that we expect
 	//                     will always be the comma, which is a nuisance because it would prevent showing the closing parentheses to the user, unless
-	//                     we decide to show both the comma and the closing parenthesis, and the comma is deletable!!!! 
+	//                     we decide to show both the comma and the closing parenthesis, and the comma is deletable!!!!
 	_finisherStack=owned_string(__string(),owner_finisherStack);
 	if(NULL==_finisherStack)
 		q2outputError("Failed to initialize finishers!");
@@ -7538,7 +7546,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 	/* do not initialize _manualFeedforwardText because there's now a difference between manual feed forward being NULL or empty (not blocking vs blocking identifier continuation)
 	_manualFeedforwardText=__string();if(!_manualFeedforwardText)q2outputError("Failed to allow manual feed forward");
 	*/
-	
+
 	char inputChar,inputCharType;
 
 	newline();
@@ -7594,7 +7602,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 		// if we're supposed to start a new command (i.e. it's not a command continuation)
 		promptForUserInput();
 
-		continue_inputting=true; // MDH@28AUG2026: mark input
+		continue_inputting=1; // MDH@28AUG2026: mark input
 
 		/* MDH@16MAR2019: we're behind the prompt now and should start out without a current command (in pCommnad)
 		//				if _userInputCommand->_firstToken is NOT null, we have to make it NULL
@@ -7615,7 +7623,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 			// MDH@24SEP2020: the result of outputCommand will now be the number of command characters written on the last command line, and therefore should be assigned to numberOfLineCommandCharacters!!!!
 			if(_userInputCommand!=NULL)
 				numberOfLineCommandCharacters=outputCommand(_userInputCommand);
-			else 
+			else
 				deleteTokenautocompletiontexts(); // MDH@20SEP2019 replacing: string_setlength(feedforwardText,0);
 			/////////////// if(_userInputCommand->_firstToken)clearCommand(); // TODO do we need this????
 			/* replacing:
@@ -7639,9 +7647,9 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 
 		// we do NOT need a command until after the first character which makes sense because we allow ` and arrow up and down to switch to option mode or select another command
 		// now we need to read characters one at a time and echo them from the command line
-		// Ctrl-D to exit M
-		while(1){ // command input loop
-			
+		// Ctrl-Z to exit M
+		while(continue_inputting){ // command input loop
+
 			if(inputMode==IM_COMMAND){
 				// MDH@07OCT2019: the newly created feed forward category (manual) takes precedence over the identifier continuation and immediate feed forward text
 				//				although it is shown in the same color
@@ -7745,7 +7753,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 			if(!inputCharReadNonBlocking(&inputChar,&updateNumberOfLineCharacters))break; // let's see how the terminal window wraps... &updateNumberOfLineCharacters))break;
 
 			clearInfo();
-			
+
 			// outputChar(inputChar);
 
 			// hide the suggested text again before processing the character read
@@ -7769,7 +7777,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 				switchToControlMode("The number of available positions for command characters is too small. Please increase the viewport width.");
 			}else
 				inputCharType=INPUTCHARACTERTYPES[inputChar];
-			
+
 			///// WHY WAS IT DOING THIS!!!!!!! outputChar(inputCharType);
 			/* something terribly going wrong when the following code is executed!!!
 			if(inputMode==IM_COMMAND){
@@ -7818,15 +7826,15 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 							*/
 						}
 						int8_t aValidCommandIndicator=isAValidCommandIndicator(_userInputCommand/*,owner_userInputCommand*/,false);
-						/////////// do NOT do this twice... 
+						/////////// do NOT do this twice...
 						inputInfo("Valid command indicator: %d.",aValidCommandIndicator);
 						// not using \ for newline continuation forces me to actually check whether the command is valid!!
 						if(aValidCommandIndicator<=0){ // MDH@10MAR2020: use false for the report parameter because isAValidCommand uses outputInfo/Error which we cannot use during user input!
 							/////////inputInfo("User newline break");
 							// MDH@08JUL2023: comments may be finished
 							/* somehow can't finish an intermediate comment token somehow, otherwise the next line will given an error
-							// MDH@17JUL2023: if not doing this we'll loose them in _getCommandText() 
-							if(_userInputCommand->_lastToken->type==TT_COMMENT)finishToken(_userInputCommand->_lastToken); 
+							// MDH@17JUL2023: if not doing this we'll loose them in _getCommandText()
+							if(_userInputCommand->_lastToken->type==TT_COMMENT)finishToken(_userInputCommand->_lastToken);
 							*/
 							// MDH@11JUL2023: prevent breaking out of the loop when the last token is a comment, because now comments are allowed at the end of each command line
 							//                which means that the Enter key simply becomes part of a comment that ends a line
@@ -7977,7 +7985,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 					//				updateBehindCursorText() adjusted to return (if available) a pointer to the characters in the feed forward text (TODO change behind cursor into feed forward when appropriate)
 					// MDH@04OCT2019: are we going to consume in parts????? NOTE if there's no identifier continuation text, the immediate feed forward and auto completion texts to consume are present in _suggestedText (thank god)
 					// MDH@07OCT2019: manual feed forward text (as a whole) takes precedence
-					
+
 					// MDH@20JAN2024: we can now replace the original code by a series of calls to rightArrowProcessed()
 					//                until the token changes, that way a Tab simply performs a number of successive right arrows
 					//                and will therefore be consistently the same
@@ -8002,7 +8010,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 					// MDH@17JAN2024: _suggestedText is replaced by suggestedTextSources, and getting the first suggested character
 					//                is now replaced by getFirstSuggestedCharacter()
 					//                code adapted so that each character is removed immediately once accepted which is opposite
-					//                to the original code that deletes the umber of suggested characters consumed in one go					
+					//                to the original code that deletes the umber of suggested characters consumed in one go
 					size_t numberOfSuggestedCharactersConsumed=0;
 					if(suggestedTextSources[0]%5){ // there still is a suggested character (although suggestedTextSources[0] could be 5)
 						char newInputChar='\0',newInputCharType='\0';
@@ -8082,7 +8090,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 							// MDH@21OCT2020: OOPS the first character SHOULD always be accepted even if it finishes or starts a new token
 							//				it's easiest to only set numberOfCharactersToConsume to suggestedCharacterIndex below when numberOfSuggestedCharactersConsumed is positive
 							//				NOTE also when the character does not continue the token we simply break leaving numberOfCharactersToConsume positive
-							//				TODO improvement possible by switching to control mode if anything goes wrong and not taking care of it 
+							//				TODO improvement possible by switching to control mode if anything goes wrong and not taking care of it
 							// MDH@19OCT2020: stop as soon as the character does not continue the current token
 							if(numberOfSuggestedCharactersConsumed>0&&
 									!characterContinuesToken(_userInputCommand->_lastToken,newInputChar,newInputCharType))
@@ -8096,7 +8104,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 							///else
 							///if((characterAccepted&REMOVE_SUGGESTED_CHARACTER_FAILURE)!=0) // the character was not accepted
 							///	inputCharType=switchToControlMode("Failed to accept a suggested character.");
-							
+
 							else
 							if(characterAccepted==0&&numberOfSuggestedCharactersConsumed>0)
 								inputCharType=switchToControlMode("Not all suggested characters accepted.");
@@ -8114,14 +8122,14 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 									// MDH@05DEC2022: let's turn this around
 									if(numberOfSuggestedCharactersConsumed>=string_length(_manualFeedforwardText)) // all manual feed forward characters were consumed
 										deleteManualFeedforwardText();
-									else // not all manual feed forward characters were consumed 
+									else // not all manual feed forward characters were consumed
 										// remove numberOfSuggestedCharactersAccepted from the start of the manual feed forward text
 									if(!string_removed(_manualFeedforwardText,0,numberOfSuggestedCharactersConsumed))
 										inputCharType=switchToControlMode("Not all accepted suggested characters removed from the suggested text.");
 									/// replacing:
 									///if(numberOfSuggestedCharactersConsumed>=string_length(_manualFeedforwardText)){ // all manual feed forward characters were consumed
 									///	FREE_STRING(_manualFeedforwardText,owner_manualFeedforwardText);_manualFeedforwardText=NULL;
-									///}else{ // not all manual feed forward characters were consumed 
+									///}else{ // not all manual feed forward characters were consumed
 									///	// remove numberOfSuggestedCharactersAccepted from the start of the manual feed forward text
 									///	if(!string_removed(_manualFeedforwardText,0,numberOfSuggestedCharactersConsumed))
 									///		inputCharType=switchToControlMode("Not all accepted suggested characters removed from the suggested text.");
@@ -8199,7 +8207,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 													//				manual feed forward?????
 													if(string_length(_immediateFeedforwardText)==0){ // MDH@20SEP2019 replacing: string_length(feedforwardText)){
 														if(firstAutoCompletionCharacterRemoved()=='\0') // MDH@20SEP2019 replacing: string_removed_char(feedforwardText,0))
-															inputCharType=switchToControlMode("Failed to delete the first character of the suggested text.");	
+															inputCharType=switchToControlMode("Failed to delete the first character of the suggested text.");
 													}else{ // remove the immediate feed forward text
 														string_setlength(_immediateFeedforwardText,0);
 														/////////////immediateFeedforwardToBeUpdated=false; // do not update next time
@@ -8211,7 +8219,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 										}
 									}
 								}else
-								if(inputChar==65){ // up arrow 
+								if(inputChar==65){ // up arrow
 									if(inputMode==IM_COMMAND){ // i.e. show previous command if any
 										if(commandIndex==0&&_userInputCommand!=NULL)
 											inputError("%s","Won't show previous commands when one is being entered.");
@@ -8231,7 +8239,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 									if(inputMode==IM_COMMAND){
 										if(commandIndex==0&&_userInputCommand!=NULL)
 											inputError("%s","Won't show next commands when one is being entered!");
-										else 
+										else
 										if(!commandUp())
 											beep();
 									}else
@@ -8278,7 +8286,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 												// MDH@01OCT2019 removed as now done by removedTokenCharacter(): moveCursorLeft(1); // MDH@01OCT2019: TODO will this be sufficient when the identifier token type changed????? probably
 												/* MDH@01OCT2019: no need to perform a tokenChecked... here anymore as we moved that functionality over to removedTokenCharacter(true)
 												// TODO is the following necessary at all? given that removedTokenCharacter should/could have done so??????
-												// TODO doing the following is better moved over to removedTokenCharacter() because if 
+												// TODO doing the following is better moved over to removedTokenCharacter() because if
 												if(string_length(_userInputCommand->_lastToken->text)>0)
 													tokenCheckedForBeingAFunction(true);
 												*/
@@ -8288,8 +8296,8 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 												*/
 												// MDH@30SEP2019: this is the only call to getAutoCompletionTextOfCharacterPrepended() therefore we can simply adjust that function to check whether this character matches a consumed character!!!
 												//				but I guess failing to do so is not that terrible that we should switch to control mode
-												// MDH@01OCT2019: if this character also starts the new identifier continuation, it should not be anonymously prepended 
-												//				let's construct the identifier continuation text that we would get 
+												// MDH@01OCT2019: if this character also starts the new identifier continuation, it should not be anonymously prepended
+												//				let's construct the identifier continuation text that we would get
 												//				CORRECTION checking against the first identifier continuation text suffices (instead of comparing with the entire new identifier continuation)
 												// MDH@04OCT2019: there was so much going wrong doing the following that I simply replaced it by prepending the consumed character to the feed forward texts and leaving it
 												//				to the input loop part to deal with identifier continuations that match the start of the feed forward text(s)
@@ -8310,7 +8318,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 												if(!getAutoCompletionTextOfCharacterPrepended(c,false))
 												inputError("Failed to accept the removed command character as suggested text.");
 												///outputChar('2');
-												updateLastTokenAutoCompletionText(); // if we haven't updated the identifier continuation text do it again	
+												updateLastTokenAutoCompletionText(); // if we haven't updated the identifier continuation text do it again
 												///outputChar('3');
 												*/
 												////////writeSuggestedText(false);
@@ -8330,7 +8338,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 												if(!removedTokenCharacterMatchesFirstNewIdentifierContinuationTextCharacter)
 												if(!getAutoCompletionTextOfCharacterPrepended(c))
 												inputError("Failed to accept the removed command character as suggested text.");
-												updateLastTokenAutoCompletionText(identifierContinuationText==NULL); // if we haven't updated the identifier continuation text do it again	
+												updateLastTokenAutoCompletionText(identifierContinuationText==NULL); // if we haven't updated the identifier continuation text do it again
 												writeSuggestedText(false);
 												if(identifierContinuationText)FREE_STRING(identifierContinuationText);
 												*/
@@ -8356,7 +8364,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 					if(inputChar==firstSuggestedCharacter){
 						//if(amVerboseDebugging())
 							logToOutputFile("\t\tInput character '%c' matches the first suggested character.\n",inputChar);
-						
+
 						//inputInfo("Consuming the first suggested character!");
 						///// no need for this!!! char firstSuggestedCharacterInputType=INPUTCHARACTERTYPES[firstSuggestedCharacter];
 						bool firstSuggestedCharacterConsumed=removeFirstSuggestedCharacter(inputChar);
@@ -8370,7 +8378,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 							inputError("%s%sFailed to consume the first suggested character '%c'.",M_BUG_PREFIX,M_MESSAGE_PREFIX,inputChar);
 							switchToControlMode("See the log for details.");
 						}
-						/// MDH@02NOV2021: can't happen anymore	
+						/// MDH@02NOV2021: can't happen anymore
 						///if(result&REMOVE_SUGGESTED_CHARACTER_FAILURE){
 						///	inputError("Failed to remove the first accepted character!");
 						///// replacing:
@@ -8378,7 +8386,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 						/////if(!firstSuggestedCharacterConsumed)
 						///	//inputCharType=switchToControlMode("Failed to accept the matching first suggested character.");
 						///}
-						// MDH@22OCT2021: no need to do the following anymore because commandCharacterAccepted() takes care of removing the consumed suggested character: 
+						// MDH@22OCT2021: no need to do the following anymore because commandCharacterAccepted() takes care of removing the consumed suggested character:
 						// else deleteFirstSuggestedCharacter(firstSuggestedCharacterConsumed,false);
 					}else{
 						//if(amVerboseDebugging())
@@ -8503,7 +8511,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 										}
 									}
 								}else
-								if(inputChar==65){ // up arrow 
+								if(inputChar==65){ // up arrow
 									beep();
 								}else
 								if(inputChar==66){ // down arrow
@@ -8551,9 +8559,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 			}
 			// if switched to control mode, inputCharType will be equal to 'o' and we break out of this input loop!!!
 			if(inputCharType=='o'||inputCharType=='s')break;
-		} // end of character input 
-
-		continue_inputting=false; // MDH@28AUG2026: input can no longer be interrupted!!!
+		} // end of character input
 
 		// MDH@07OCT2019: there are several places where we might get rid of any manual feed forward text still pending
 		//				but this seems to be a very good place for it
@@ -8561,6 +8567,14 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 		//				perhaps it's better done at the prompt
 		//				TODO consider doing the same for feed forward texts?????
 		if(_manualFeedforwardText!=NULL)deleteManualFeedforwardText(); //{FREE_STRING(_manualFeedforwardText,owner_manualFeedforwardText);_manualFeedforwardText=NULL;}
+
+		// a bit of a gamble to put it here???
+		if(!continue_inputting){
+			clearerr(stdin);
+			cancelInputting();
+			newline();resetOutputColor();
+			///////continue; // I suppose we should skip the rest????
+		}
 
 		// if eXit input character(s) received...
 		if(inputCharType=='x'){
@@ -8597,8 +8611,6 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 			}
 			outputChar('\n');
 
-			continue_executing=true; // MDH@28AUG2026: allow interrupting execution
-
 			if(inputMode==IM_COMMAND){ // the newline character ends the command to be evaluated!!
 				string_setlength(_finisherStack,0); // MDH@13DEC2023: is there a better place to do this?????
 				// if _userInputCommand->_firstToken is set, we have a command to evaluate
@@ -8619,7 +8631,9 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 
 				// if we succeeded in evaluating a command we should register it
 				if(_userInputCommand!=NULL&&_userInputCommand->_firstToken!=NULL){ // technically something to process (not necessarily evaluate!)
-					
+
+					continue_executing=1;
+
 					if(amVerboseDebugging())
 						outputCommandInfo(_userInputCommand); // now defined in Mshell.c/h
 
@@ -8675,7 +8689,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 					}
 					/* replacing:
 					Mtoken* secondToken=_userInputCommand->_firstToken->next;
-					
+
 					if(secondToken!=NULL&&secondToken->type==TT_FUNCTION_CALL){
 						char* secondTokenCharacters=_getSignificantTokenCharacters(secondToken);
 						if(secondTokenCharacters!=NULL&&strlen(secondTokenCharacters)>0){
@@ -8691,7 +8705,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 										blockEnvironment=endBlock();
 										if(NULL==blockEnvironment)break;
 										completedBlockCommandToken=blockEnvironment->blockCommandList->_first->_value->value._token;
-										blockEnvironment->blockCommandList=NULL; 
+										blockEnvironment->blockCommandList=NULL;
 										FREE_ENVIRONMENT(blockEnvironment,getValueDataOwner());
 										incompleteCommandDepth--;
 									}
@@ -8700,7 +8714,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 									blockEnvironment=endBlock();
 									if(blockEnvironment!=NULL){
 										completedBlockCommandToken=blockEnvironment->blockCommandList->_first->_value->value._token;
-										blockEnvironment->blockCommandList=NULL; 
+										blockEnvironment->blockCommandList=NULL;
 										FREE_ENVIRONMENT(blockEnvironment,getValueDataOwner());
 										incompleteCommandDepth--;
 										output("Block of commands ended!\n");
@@ -8722,7 +8736,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 										}else
 											q2outputError("Failed to start a new block of commands!");
 									}
-								}else{ 
+								}else{
 									// as soon as we're done with all the blocks, we should execute all block commands
 									if(incompleteCommandDepth==0){
 										// NOTE: _userInputCommand should NOW be completed, and ready to be executed, so no need to extract it now!!!!
@@ -8834,6 +8848,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 							q2outputError("Failed to evaluate the user input command");
 					}
 				}else
+					if(continue_inputting) // MDH@10DEC2026: if Ctrl-C pressed we assume not a request to switch to control mode
 					// MDH@14AUG2019: if a user presses Enter when there's no command but still feedforwardText it looses feedforwardText but we do switch to the control mode as I think that is what the user wants (if only to look at the list of variables)
 					//				NOTE that I might consider keeping feedforwardText, so it will be redisplayed when the user returns to the command mode
 					switchToControlMode(NULL); // replacing: if(getTotalNumberOfSuggestedCharacters()==0)switchToControlMode(NULL);else q2outputError("Still suggested text");
@@ -8845,8 +8860,6 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 					switchToCommandMode();
 			}else // Return key in control mode, always to return to command input!!
 				switchToCommandMode();
-
-			continue_executing=false; // MDH@28AUG2026: stop allowing interrupting execution
 
 		}
 		/*

@@ -10,7 +10,7 @@
 
 #include "Mshell.h"
 
-extern bool continue_executing;
+extern volatile sig_atomic_t continue_executing,continue_inputting;
 // we can define the module ids in an enumeration
 
 // MDH@18MAY2020: every 'module' i.e. file should get a unique module id to be used for generating pointer ownership ids
@@ -835,7 +835,7 @@ Mvalue* Mpython(Mvalue* commandValue){
  * @param _undefinedTokenValue
  * @return Mvalue* the result of the evaluation of _thenTokenValue, _elseTokenValue or _undefinedTokenValue (see details)
  */
-Mvalue* Miffunction(Mvalue* _conditionValue,Mvalue* _thenTokenValue,Mvalue* _elseTokenValue,Mvalue* _undefinedTokenValue){
+Mvalue* Mif(Mvalue* _conditionValue,Mvalue* _thenTokenValue,Mvalue* _elseTokenValue,Mvalue* _undefinedTokenValue){
 	Mvalue* _result=NULL;
 	// MDH@23DEC2020:
 	// the sign will be -1 (negative), 0 (zero) or 1 (positive) or M_LL_INVALID (a non numeric thing)
@@ -872,7 +872,7 @@ Mvalue* Miffunction(Mvalue* _conditionValue,Mvalue* _thenTokenValue,Mvalue* _els
  * @param _whileTokenlistValue
  * @return Mvalue* the result of the execution of the last list command
  */
-Mvalue* Mwhilefunction(Mvalue* _whileTokenlistValue){
+Mvalue* Mwhile(Mvalue* _whileTokenlistValue){
 	bool report=(amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL));
 	Mvalue* _result=NULL;
 	if(_whileTokenlistValue!=NULL&&_whileTokenlistValue->type==VT_LIST&&_whileTokenlistValue->value._list!=NULL){
@@ -885,7 +885,7 @@ Mvalue* Mwhilefunction(Mvalue* _whileTokenlistValue){
 				if(conditiontoken!=NULL){
 					Mlistelement* looptokenlistelement;
 					Mtoken* looptoken;
-					while(1){
+					while(continue_executing){
 						getExecutionEnvironment()->expressionToken=conditiontoken;
 						Mvalue* _conditionValue=getValueOfExpression("while condition",'w',NULL,0);
 						// MDH@23DEC2020: similar to in Miffunction we use the sign to determine whether
@@ -896,7 +896,7 @@ Mvalue* Mwhilefunction(Mvalue* _whileTokenlistValue){
 						if(conditionSign<=0)break;
 						// evaluate the body
 						looptokenlistelement=conditiontokenlistelement->_next;
-						while(looptokenlistelement!=NULL){
+						while(continue_executing&&looptokenlistelement!=NULL){
 							if(looptokenlistelement->_value!=NULL&&looptokenlistelement->_value->type==VT_TOKEN){
 								looptoken=looptokenlistelement->_value->value._token;
 								if(looptoken!=NULL){
@@ -1199,7 +1199,7 @@ Mvalue* Mforwithfunction(Mvalue* _initializationTokenValue,Mvalue* _conditionTok
  * @param _forTokenlistValue
  * @return Mvalue*
  */
-Mvalue* Mforfunction(Mvalue* _forTokenlistValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfor(Mvalue* _forTokenlistValue){Mallocationowner owner=getOwner(__LINE__);
 	bool report=(amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL));
 	Mvalue* _result=NULL;
 	if(_forTokenlistValue!=NULL&&_forTokenlistValue->type==VT_LIST&&_forTokenlistValue->value._list!=NULL){
@@ -1242,20 +1242,20 @@ Mvalue* Mforfunction(Mvalue* _forTokenlistValue){Mallocationowner owner=getOwner
 					while(continue_executing){
 						getExecutionEnvironment()->expressionToken=conditionToken;
 						Mvalue* _conditionValue=getValueOfExpression("for loop condition",'i',NULL,0);
-						//if(report)
+						if(report)
 							q2outputValue("For loop condition value: '",_conditionValue,"'.\n");
 						long long conditionSign=getValueSign(_conditionValue);
 						// the condition is not met when the condition value is undefined or not positive
 						if(conditionSign<=0)break; // condition is not met
 						// evaluate the body elements
 						loopTokenlistelement=incrementTokenlistelement->_next;
-						while(loopTokenlistelement!=NULL){
+						while(continue_executing&&loopTokenlistelement!=NULL){
 							if(loopTokenlistelement->_value!=NULL&&loopTokenlistelement->_value->type==VT_TOKEN){
 								loopToken=loopTokenlistelement->_value->value._token;
 								if(loopToken!=NULL){
 									getExecutionEnvironment()->expressionToken=loopToken;
 									_result=getValueOfExpression("for loop body",'l',NULL,0);
-									//if(report)
+									if(report)
 										q2outputValue("Result so far: '",_result,"'.\n");
 									/* OOPS this (new) for function does NOT run in it's own environment
 									   one would need to wrap the for function call in a with (or do)
@@ -1267,6 +1267,7 @@ Mvalue* Mforfunction(Mvalue* _forTokenlistValue){Mallocationowner owner=getOwner
 							}
 							loopTokenlistelement=loopTokenlistelement->_next;
 						}
+						if(!continue_executing)break;
 						// finish with evaluating the increment token (if defined)
 						if(initializationToken!=NULL){
 							getExecutionEnvironment()->expressionToken=incrementToken;
@@ -1477,7 +1478,7 @@ static long long pushInitializedEnvironment(Menvironment * const _withEnvironmen
  * @param localsValue
  * @return Mvalue*
  */
-Mvalue* Mif(Mvalue* testValue,Mvalue* localsValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mifblock(Mvalue* testValue,Mvalue* localsValue){Mallocationowner owner=getOwner(__LINE__);
 	long long result=M_LL_INVALID;
 	if(testValue!=NULL){
 		result=M_FALSE;
@@ -16825,15 +16826,15 @@ bool shellInitialized(char const * const settingCharacters,char const * const lo
 
 			// register if, while and for special functions
 			// MDH@20DEC2020: one additional token of the if function
-			if(!registerFunction(_Menvironment,owner,IFFUNCTION_NAME,(Function*)Miffunction,4,(char*[]){"cond","true","false","undefined"},(Mvalue*[]){NULL,NULL,NULL,NULL}))return false;
+			if(!registerFunction(_Menvironment,owner,IFFUNCTION_NAME,(Function*)Mif,4,(char*[]){"cond","true","false","undefined"},(Mvalue*[]){NULL,NULL,NULL,NULL}))return false;
 			// replacing: if(!completedValueTokenTokenTokenFunction(_Menvironment,owner,IFFUNCTION_NAME,Miffunction))return false;
 			output("If function created!\n");
 			// MDH@21DEC2020: all while arguments are like with do() also tokens now
-			if(!registerFunction(_Menvironment,owner,WHILEFUNCTION_NAME,(Function*)Mwhilefunction,2,(char*[]){"cond","body"},(Mvalue*[]){getValueOneOfType(VT_INTEGER),NULL}))return false;
+			if(!registerFunction(_Menvironment,owner,WHILEFUNCTION_NAME,(Function*)Mwhile,2,(char*[]){"cond","body"},(Mvalue*[]){getValueOneOfType(VT_INTEGER),NULL}))return false;
 			output("While function created!\n");
 			// replacing: if(!completedTokenTokenFunction(_Menvironment,owner,WHILEFUNCTION_NAME),WHILEFUNCTION_NAME,Mwhilefunction))return false;
 
-			if(!/*completedTokenListFunction*/registerFunction(_Menvironment,owner,FORFUNCTION_NAME,(Function*)Mforfunction,4,(char*[]){"init","cond","incr","body"},(Mvalue*[]){getValueOneOfType(VT_INTEGER),NULL,NULL,NULL}))return false; // MDH@23DEC2020: just like while no initial evaluation before executing
+			if(!/*completedTokenListFunction*/registerFunction(_Menvironment,owner,FORFUNCTION_NAME,(Function*)Mfor,4,(char*[]){"init","cond","incr","body"},(Mvalue*[]){getValueOneOfType(VT_INTEGER),NULL,NULL,NULL}))return false; // MDH@23DEC2020: just like while no initial evaluation before executing
 			output("For function created!\n");
 			if(!/*completedTokenTokenTokenTokenTokenFunction*/registerFunction(_Menvironment,owner,FORWITHFUNCTION_NAME,(Function*)Mforwithfunction,5,(char*[]){"init","cond","incr","body","result"},(Mvalue*[]){NULL,NULL,NULL,NULL,NULL}))return false;
 
