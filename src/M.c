@@ -7481,7 +7481,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 		q2outputError("Failed to suppress the Ctrl-Z signal!");
 		exit(5);
 	}
-	output("Ctrl-Z handler suppressed!");
+	output("Ctrl-Z handler suppressed!\n");
 
 	resetOutputColor(); // just in case
 	///////q2output("%s\n","Welcome to M.");
