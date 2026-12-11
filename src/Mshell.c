@@ -9967,6 +9967,9 @@ Mvalue* Msmallerthanorequalto(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__L
 }
 // end comparison operator implementation
 
+// MDH@11DEC2026: allow a maximum of 1 million range elements
+#define MAX_SCALAR_RANGE_LENGTH 1000000ULL
+
 // MDH@01APR2020: we can make a list with intermediate values for multi-dimensional ranging by passing in the start list, the delta list and the end list each of which should have equal length
 //				I guess we can pass in a count that tells us how many multidimensional points to return instead of the end
 /**
@@ -10065,19 +10068,27 @@ static Marray* _getScalarRangeArray(Mvalue* firstRangeValue,Mvalue* lastRangeVal
 						unsigned long long arraylength=(*up
 							?(lastRangeInteger>=rangeInteger?1+(lastRangeInteger-rangeInteger):0)
 							:(rangeInteger>=lastRangeInteger?1+(rangeInteger-lastRangeInteger):0));
+						if(arraylength>MAX_SCALAR_RANGE_LENGTH){
+							q2outputMessage(M_ERROR_PREFIX,"Range length %llu exceeds maximum allowed (%llu).",arraylength,MAX_SCALAR_RANGE_LENGTH);
+							return NULL;
+						}
 						///output("Creating array with %llu elements.\n",arraylength);
 						_scalarRangeArray=owned_array(_getArray("_getScalarRangeArray",arraylength,NULL),owner);
 						if(_scalarRangeArray!=NULL){
 							///if(_scalarRangeArray->elements!=NULL)output("Array with %llu elements %p created.\n",_scalarRangeArray->elements->count,_scalarRangeArray->elements);
 							if(arraylength>0){
 								Mvalue** valueholder=_scalarRangeArray->elements->values; // NOTE _getArray() will ascertain that elements will not be NULL!
-								while(integerrangeValue){
+								while(continue_executing&&integerrangeValue){
 									assignValue(valueholder,integerrangeValue);
 									if(--arraylength==0)break; // fail-safe to ascertain NOT to right beyond the end of the array
 									valueholder++;
 									// determine the next value to insert into the integer range
 									if(*up)rangeInteger++;else rangeInteger--;
 									integerrangeValue=_getIntegerValue(rangeInteger);
+								}
+								if(!continue_executing){
+									FREE_ARRAY(_scalarRangeArray,owner);
+									_scalarRangeArray=NULL;
 								}
 							}
 						}else
