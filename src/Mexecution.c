@@ -103,7 +103,7 @@ bool initExecution(){
 // BIG INTEGER STUFF
 /**
  * @brief disownes the big integer pointed to by \p _biginteger from its current owner \p owner_biginteger
- * 
+ *
  * @param _biginteger the pointer to the big integer
  * @param owner_biginteger the current owner of the big integer
  * @return Mbiginteger* the disowned big integer pointer
@@ -112,12 +112,12 @@ Mbiginteger* disowned_biginteger(Mbiginteger* _biginteger,Mallocationowner owner
 	if(NULL==_biginteger)return NULL;
 	if(_biginteger->_bi!=NULL)DISOWNED(_biginteger->_bi,Msubowner(owner_biginteger,1));
 	DISOWNED(_biginteger,owner_biginteger);
-	if(NULL==Mdisowned(_biginteger,owner_biginteger))q2outputError("Failed to disown big integer");
+	if(NULL==DISOWNED(_biginteger,owner_biginteger))q2outputError("Failed to disown big integer");
 	return _biginteger;
 }
 /**
  * @brief sets the ownership of the big integer pointed to by \p _biginteger to \p owner_biginteger
- * 
+ *
  * @param _biginteger the pointer to the M big integer
  * @param owner_biginteger the new owner of the big integer pointed to by \p _biginteger
  * @return Mbiginteger* the owned big integer pointer
@@ -129,13 +129,13 @@ Mbiginteger* owned_biginteger(Mbiginteger* _biginteger,Mallocationowner owner_bi
 }
 /**
  * @brief returns a pointer to a new big integer
- * 
+ *
  * @return Mbiginteger* a pointer to a newly created big integer
  */
 Mbiginteger* __biginteger(){Mallocationowner owner=getOwner(__LINE__);
 	Mbiginteger* _biginteger=(Mbiginteger*)CALLOC_1(sizeof(Mbiginteger),'B',owner);
 	if(_biginteger!=NULL){
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 		_biginteger->_bi=(mp_int*)SUBOWNED(CALLOC_1(sizeof(mp_int),'b',owner),1);
 		if(_biginteger->_bi!=NULL&&mp_init(_biginteger->_bi)!=MP_OKAY){
 			FREE_DISOWNED_1(_biginteger->_bi,'b',owner);
@@ -145,26 +145,26 @@ Mbiginteger* __biginteger(){Mallocationowner owner=getOwner(__LINE__);
 			FREE_DISOWNED_1(_biginteger,'B',owner);
 			_biginteger=NULL;
 		} // if we fail to allocate and/or initialize an mp_int dynamically, get rid of the biginteger too
-#else
-		if(mp_init((mp_int*)_biginteger)!=MP_OKAY){free_biginteger(_biginteger);_biginteger=NULL;} // ESSENTIAL to release the big integer, when failing to initialize it!!
-#endif
+//#else
+//		if(mp_init((mp_int*)_biginteger)!=MP_OKAY){free_biginteger(_biginteger);_biginteger=NULL;} // ESSENTIAL to release the big integer, when failing to initialize it!!
+//#endif
 	}
 	return(_biginteger!=NULL?disowned_biginteger(_biginteger,owner):NULL);
 }/* VALIDATED */
 
 // end of block that uses __PRODUCTION__ flag
 /** \brief frees the big integer pointed to by \p __biginteger
- * 
+ *
  */
 void free_biginteger(Mbiginteger* _biginteger/*,Mallocationowner owner_biginteger*/){
 	if(_biginteger){
 		if(amVerboseDebugging())q2outputInfo("Freeing a big integer."); // TODO can we display the value?
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 		mp_clear(_biginteger->_bi);
 		FREE_1(_biginteger->_bi,'b'/*,owner_biginteger*/);
-#else
-		mp_clear(biginteger); // directly call mp_clear on the Mbiginteger pointer!!!
-#endif
+//#else
+//		mp_clear(biginteger); // directly call mp_clear on the Mbiginteger pointer!!!
+//#endif
 		FREE_1(_biginteger,'B'/*,owner_biginteger*/); // MDH@15NOV2019: this is a big gamble but if I understand the library correctly this should be Ok because the big integer is allocated on the heap!!!
 	}else
 	if(amVerbose())q2outputInfo("No big integer to free!");
@@ -173,7 +173,7 @@ void free_biginteger(Mbiginteger* _biginteger/*,Mallocationowner owner_bigintege
 // MDH@09APR2020: for all methods that call mp_int methods now require calling MP_INT_POINTER() on Mbiginteger instances
 /**
  * @brief creates and returns the pointer to a M big integer initialized to \p ll
- * 
+ *
  * @param ll the int64_t long integer to wrap
  * @return Mbiginteger* the pointer to the M big integer created
  */
@@ -188,7 +188,7 @@ Mbiginteger* _getBiginteger(int64_t ll){Mallocationowner owner=getOwner(__LINE__
 // replace in due course by _getBigintegerNeg in Mbiginteger.c/h but that would require moving _getRational and some other functions as well from Mexecution.h/c
 /**
  * @brief creates and returns the negation of the M big integer pointed to by \p _biginteger
- * 
+ *
  * @param _biginteger the pointer to the M big integer to negate
  * @return Mbiginteger* the negation of \p _biginteger
  */
@@ -202,7 +202,7 @@ Mbiginteger* _getBigintegerNeg(Mbiginteger const * const _biginteger){if(!_bigin
 // pass in NULL to _getBigIntegerCopy to get a big integer (initialized to zero)
 /**
  * @brief returns a copy of the M big integer pointed to by \p _biginteger
- * 
+ *
  * @param _biginteger the pointer to a M big integer
  * @return Mbiginteger* a copy of \p _biginteger
  */
@@ -218,26 +218,26 @@ static Mbiginteger *bi0=NULL,*bi1=NULL,*bi2=NULL,*bi3=NULL;static Mallocationown
 // NOTE do NOT start with underscore (_) to indicate that the result is to be left alone!!
 /**
  * @brief returns constant big integer representing 0
- * 
- * @return const Mbiginteger* 
+ *
+ * @return const Mbiginteger*
  */
 const Mbiginteger* getBigintegerZero(){if(bi0==NULL)bi0=owned_biginteger(_getBiginteger(0),owner_biginteger);return bi0;}/* VALIDATED */
 /**
  * @brief returns constant big integer representing 1
- * 
- * @return const Mbiginteger* 
+ *
+ * @return const Mbiginteger*
  */
 const Mbiginteger* getBigintegerOne(){if(bi1==NULL)bi1=owned_biginteger(_getBiginteger(1),owner_biginteger);return bi1;}/* VALIDATED */
 /**
  * @brief returns const big integer representing 2
- * 
- * @return const Mbiginteger* 
+ *
+ * @return const Mbiginteger*
  */
 const Mbiginteger* getBigintegerTwo(){if(bi2==NULL)bi2=owned_biginteger(_getBiginteger(2),owner_biginteger);return bi2;}/* VALIDATED */
 /**
  * @brief returns const big integer representing 3
- * 
- * @return const Mbiginteger* 
+ *
+ * @return const Mbiginteger*
  */
 const Mbiginteger* getBigintegerThree(){if(bi3==NULL)bi3=owned_biginteger(_getBiginteger(3),owner_biginteger);return bi3;}/* VALIDATED */
 
@@ -246,7 +246,7 @@ const Mbiginteger* getBigintegerThree(){if(bi3==NULL)bi3=owned_biginteger(_getBi
 /**
  * @brief get the long long equivalent of big integer \p biginteger
  * @details returns M_LL_INVALID on failure
- * @param biginteger 
+ * @param biginteger
  * @return long long the equivalent of big integer \p biginteger
  */
 long long getBigintegerInteger(Mbiginteger const * const biginteger){
@@ -270,7 +270,7 @@ long long getBigintegerInteger(Mbiginteger const * const biginteger){
 
 /**
  * @brief returns long integer value 1 if the M big integer pointed to by \p biginteger equals 1, otherwise 0, or M_LL_INVALID if the \p biginteger is NULL
- * 
+ *
  * @param biginteger the pointer to the M big integer
  * @return long long M_TRUE if \p biginteger points to 1, M_FALSE otherwise, or M_LL_INVALID if equal to NULL
  */
@@ -283,7 +283,7 @@ long long isBigintegerOne(Mbiginteger* biginteger){
 // long double to rational or representation
 /**
  * @brief littleEndianLongDouble represents the little endian representation of a long double
- * 
+ *
  */
 typedef struct {
 	uint64_t mantisse;
@@ -291,7 +291,7 @@ typedef struct {
 } littleEndianLongDouble;
 /**
  * @brief bigEndianLongDouble represents the big endian internal representation of a long double
- * 
+ *
  */
 typedef struct {
 	uint16_t exponent;
@@ -299,7 +299,7 @@ typedef struct {
 } bigEndianLongDouble;
 /**
  * @brief littleEndianLongDoubleUnion maps a long double to its little endian internal representation
- * 
+ *
  */
 typedef union {
 	long double ld;
@@ -307,7 +307,7 @@ typedef union {
 } littleEndianLongDoubleUnion;
 /**
  * @brief bigEndianLongDoubleUnion maps a long double to its big endian internal representation
- * 
+ *
  */
 typedef union {
 	long double ld;
@@ -315,9 +315,9 @@ typedef union {
 } bigEndianLongDoubleUnion;
 /**
  * @brief sets the mantisse pointed to by \p mantisse and the exponent pointed to by \p exponent to the mantisse and exponent of the long double \p ld
- * 
+ *
  * @param ld the long double to map
- * @param mantisse the pointer to the mantisse of \p ld on return 
+ * @param mantisse the pointer to the mantisse of \p ld on return
  * @param exponent the pointer to the exponent of \p ld on return
  */
 void extractMantisseAndExponent(long double ld,uint64_t *mantisse,uint16_t *exponent){
@@ -382,7 +382,7 @@ Mrational* _getLongDoubleRational(long double ld){
 
 /**
  * @brief sets the ownership the M text pointed to by \p _text to \p owner_text
- * 
+ *
  * @param _text the pointer to the M text
  * @param owner_text the new owner of the M text
  * @return Mtext* the pointer to the M text owned by \p owner_text
@@ -390,7 +390,7 @@ Mrational* _getLongDoubleRational(long double ld){
 Mtext* owned_text(Mtext* _text,Mallocationowner owner_text){return(_text?(Mtext*)OWNED(_text,owner_text):NULL);}
 /**
  * @brief disowns the M text pointed to by \p _text owned by \p owner_text
- * 
+ *
  * @param _text the pointer to the M text
  * @param owner_text the current owner of the M text
  * @return Mtext* the disowned M text pointer
@@ -417,7 +417,7 @@ void free_text(Mtext* _text/*,Mallocationowner owner*/){
 
 /**
  * @brief sets the ownership of the M integer pointed to by \p _integer to \p owner_integer
- * 
+ *
  * @param _integer the pointer to the M integer
  * @param owner_integer the new owner of the M integer
  * @return Minteger* the owned M text pointer
@@ -425,7 +425,7 @@ void free_text(Mtext* _text/*,Mallocationowner owner*/){
 Minteger* owned_integer(Minteger* _integer,Mallocationowner owner_integer){return(_integer?(Minteger*)OWNED(_integer,owner_integer):NULL);}
 /**
  * @brief disowns the M integer pointed to by \p _integer from its current owner \p owner_integer
- * 
+ *
  * @param _integer the pointer to the M integer
  * @param owner_integer the current owner of the M integer
  * @return Minteger* the disowned M integer pointer
@@ -442,7 +442,7 @@ void free_integer(Minteger* _integer/*,Mallocationowner owner*/){
 
 /**
  * @brief sets the ownership of the M float pointed to by \p _float to \p owner_float
- * 
+ *
  * @param _float the pointer to the M float
  * @param owner_float the new owner of the M float
  * @return Mfloat* the newly owned M float pointer
@@ -450,7 +450,7 @@ void free_integer(Minteger* _integer/*,Mallocationowner owner*/){
 Mfloat* owned_float(Mfloat* _float,Mallocationowner owner_float){return(_float?(Mfloat*)OWNED(_float,owner_float):NULL);}
 /**
  * @brief disowns the M float pointed to by \p _float from its current owner \p owner_float
- * 
+ *
  * @param _float the pointer to the M float
  * @param owner_float the current owner of the M float
  * @return Mfloat* the disowned M float pointer
@@ -465,7 +465,7 @@ void free_float(Mfloat* _float/*,Mallocationowner owner*/){
 }/* VALIDATED */
 /**
  * @brief the FREE_FLOAT macro that will first disown the M float pointed to and then free the pointer to the disowned M float
- * 
+ *
  */
 #define FREE_FLOAT(_float,owner_float) free_float(disowned_float(_float,owner_float))
 
@@ -474,7 +474,7 @@ void free_float(Mfloat* _float/*,Mallocationowner owner*/){
 // typically an Mvalue is immutable (we might change that for variables that are strong typed e.g. when created with integer(),real(),string(),list() or map() function)
 /**
  * @brief returns a pointer to a M integer initialized to long integer \p ll
- * 
+ *
  * @param ll the initial value of the M integer
  * @return Minteger* the pointer to the M integer initialized to \p ll
  */
@@ -503,7 +503,7 @@ long double getFloatLongDouble(Mfloat const * const _float){return(_float?_float
 
 /**
  * @brief returns a pointer to a new M float wrapping the long double \p ld
- * 
+ *
  * @param ld the long double to wrap
  * @return Mfloat* the pointer to the new M float initialized to \p ld
  */
@@ -517,7 +517,7 @@ Mfloat* _getFloat(long double ld){Mallocationowner owner=getOwner(__LINE__);
 // special integer values to consider
 /**
  * @brief returns M_TRUE if \p integer points to a M integer equal to 1, M_FALSE otherwise, unless \p integer equals NULL in which case M_LL_INVALID is returned
- * 
+ *
  * @param integer the pointer to the M integer
  * @return long long if \p integer is NULL M_LL_INVALID is returned, otherwise M_TRUE if the M integer pointed to by \p integer equals 1, or M_FALSE otherwise
  */
@@ -525,14 +525,14 @@ long long isIntegerOne(Minteger* integer){return(integer?(integer->ll==1?M_TRUE:
 // DISCUSSION it's debatable whether a NULL integer can be tested as it is NULL but isValueUndefined() will prevent call isIntegerUndefined() with a NULL pointer!!!
 /**
  * @brief returns M_TRUE if the M integer pointed to by \p integer equals M_LL_INVALID, M_FALSE if it does not, or M_LL_INVALID if \p integer equals NULL
- * 
+ *
  * @param integer the pointer to the M integer
  * @return long long M_TRUE if the M integer pointed to equals M_LL_INVALID, M_FALSE otherwise, except when \p integer equals NULL, then M_LL_INVALID is returned
  */
 long long isIntegerUndefined(Minteger* integer){return(integer?(integer->ll==M_LL_INVALID?M_TRUE:M_FALSE):M_TRUE);}
 /**
  * @brief returns M_TRUE if \p integer points to a M integer equal to 0, M_FALSE otherwise, unless \p integer equals NULL in which case M_LL_INVALID is returned
- * 
+ *
  * @param integer the pointer to the M integer
  * @return long long if \p integer is NULL M_LL_INVALID is returned, otherwise M_TRUE if the M integer pointed to by \p integer equals 0, or M_FALSE otherwise
 
@@ -540,14 +540,14 @@ long long isIntegerUndefined(Minteger* integer){return(integer?(integer->ll==M_L
 long long isIntegerZero(Minteger* integer){return(isIntegerUndefined(integer)==M_TRUE?M_LL_INVALID:(integer->ll==0?M_TRUE:M_FALSE));}
 /**
  * @brief if \p integer is not null and not undefined, returns M_TRUE if the M integer is positive, or M_FALSE if it is not, but M_LL_INVALID otherwise
- * 
+ *
  * @param integer the pointer to the M integer
  * @return long long see @brief
  */
 long long isIntegerPositive(Minteger* integer){return(isIntegerUndefined(integer)==M_TRUE?M_LL_INVALID:(integer->ll>0?M_TRUE:M_FALSE));}
 /**
  * @brief if \p integer is not null and not undefined, returns M_TRUE if the M integer is negative, or M_FALSE if it is not, but M_LL_INVALID otherwise
- * 
+ *
  * @param integer the pointer to the M integer
  * @return long long see @brief
  */long long isIntegerNegative(Minteger* integer){return(isIntegerUndefined(integer)==M_TRUE?M_LL_INVALID:(integer->ll<0?M_TRUE:M_FALSE));}
@@ -555,12 +555,12 @@ long long isIntegerPositive(Minteger* integer){return(isIntegerUndefined(integer
 // long double support functions (only for internal use)
 /**
  * @brief the text representation of a M float that is not a number
- * 
+ *
  */
 const char* M_NAN="NaN";
 /**
  * @brief the text representation of a M float equal to infinity
- * 
+ *
  */
 const char* M_INF="Inf";
 
@@ -572,60 +572,60 @@ const char* M_INF="Inf";
 // MDH@25OCT2019: subnormal numbers are considered zero
 /**
  * @brief returns true if \p ld is a NaN value, false otherwise
- * 
- * @param ld 
- * @return true 
- * @return false 
+ *
+ * @param ld
+ * @return true
+ * @return false
  */
 bool ldIsNaN(long double ld){return fpclassify(ld)==FP_NAN;}/* VALIDATED */
 /**
  * @brief returns true if \p ld is infinite, false otherwise
- * 
- * @param ld 
- * @return true 
- * @return false 
+ *
+ * @param ld
+ * @return true
+ * @return false
  */
 bool ldIsInf(long double ld){return fpclassify(ld)==FP_INFINITE;}/* VALIDATED */
 // MDH@25OCT2019: a long double is invalid if it is not zero and not normal
 //                NOTE a subnormal number is considered invalid but will be treated as a zero (i.e. ldIsZero() will return true on a subnormal number)
 /**
  * @brief returns true if \p ld is subnormal, false otherwise
- * 
- * @param ld 
- * @return true 
- * @return false 
+ *
+ * @param ld
+ * @return true
+ * @return false
  */
 bool ldIsSubnormal(long double ld){return fpclassify(ld)==FP_SUBNORMAL;}/* VALIDATED */
 /**
  * @brief returns true if \p ld is supernormal, false otherwise
- * 
- * @param ld 
- * @return true 
- * @return false 
+ *
+ * @param ld
+ * @return true
+ * @return false
  */
 bool ldIsSupernormal(long double ld){return fpclassify(ld)==FP_SUPERNORMAL;}/* VALIDATED */
 /**
  * @brief returns true if \p ld is zero, false otherwise
- * 
- * @param ld 
- * @return true 
- * @return false 
+ *
+ * @param ld
+ * @return true
+ * @return false
  */
 bool ldIsZero(long double ld){return(fpclassify(ld)==FP_ZERO);}/* VALIDATED */
 /**
  * @brief return true if \p ld is invalid (i.e. not normal and not zero), false otherwise
- * 
- * @param ld 
- * @return true 
- * @return false 
+ *
+ * @param ld
+ * @return true
+ * @return false
  */
 bool ldIsInvalid(long double ld){return(fpclassify(ld)!=FP_NORMAL&&fpclassify(ld)!=FP_ZERO);}
 /**
  * @brief returns true if \p ld is valid, i.e. normal or zero.
- * 
- * @param ld 
- * @return true 
- * @return false 
+ *
+ * @param ld
+ * @return true
+ * @return false
  */
 bool ldIsValid(long double ld){return(fpclassify(ld)==FP_NORMAL||fpclassify(ld)==FP_ZERO);}
 
@@ -634,18 +634,18 @@ bool ldIsValid(long double ld){return(fpclassify(ld)==FP_NORMAL||fpclassify(ld)=
 // replaced by isLongDoubleZero (see below)... bool ldIsZero(long double ld){return(fpclassify(ld)==FP_SUBNORMAL?true:(ldIsValid(ld)?ld==0?false));}/* VALIDATED */
 /**
  * @brief returns true if \p ld is positive, false otherwise
- * 
- * @param ld 
- * @return true 
- * @return false 
+ *
+ * @param ld
+ * @return true
+ * @return false
  */
 bool ldIsPositive(long double ld){return(ldIsValid(ld)?ld>0:false);}/* VALIDATED */
 /**
  * @brief returns true if \p ld is negative, false otherwise
- * 
- * @param ld 
- * @return true 
- * @return false 
+ *
+ * @param ld
+ * @return true
+ * @return false
  */
 bool ldIsNegative(long double ld){return(ldIsValid(ld)?ld<0:false);}/* VALIDATED */
 /* MDH@25OCT2019: replaced by the ...LongDouble... functions
@@ -668,9 +668,9 @@ bool ldIsOne(long double ld){return(ldIsValid(ld)?false:ld==1);}
 // testing for zero is quite complicated, as theoretically it should always return either M_TRUE or M_FALSE, but we decide to return M_LL_INVALID if we cannot determine what the number is
 /**
  * @brief returns M_TRUE if \p ld is undefined, FALSE if \p ld is not undefined, and M_LL_INVALID if \p ld is unknown classified
- * 
- * @param ld 
- * @return long long 
+ *
+ * @param ld
+ * @return long long
  */
 long long isLongDoubleUndefined(long double ld){ // returns M_TRUE or M_FALSE (never M_LL_INVALID)
 	// if the sign has any meaning we should return M_TRUE otherwise M_FALSE
@@ -686,8 +686,8 @@ long long isLongDoubleUndefined(long double ld){ // returns M_TRUE or M_FALSE (n
 }
 /**
  * @brief if \p ld is not considered undefined, returns M_TRUE if \p ld is either zero or subnormal, M_FALSE otherwise
- * 
- * @param ld 
+ *
+ * @param ld
  * @return long long M_LL_INVALID if \p ld is undefined, otherwise M_TRUE of M_FALSE (see @brief)
  */
 long long isLongDoubleZero(long double ld){
@@ -701,8 +701,8 @@ long long isLongDoubleZero(long double ld){
 }
 /**
  * @brief returns M_TRUE if \p ld is positive, M_FALSE otherwise, unless ld is not defined in which case M_LL_INVALID is returned
- * 
- * @param ld 
+ *
+ * @param ld
  * @return long long M_LL_INVALID if \p ld is not defined, M_TRUE or M_FALSE otherwise (see @brief)
  */
 long long isLongDoublePositive(long double ld){
@@ -716,8 +716,8 @@ long long isLongDoublePositive(long double ld){
 }
 /**
  * @brief returns M_TRUE if \p ld is negative, M_FALSE otherwise, unless \p ld is not defined in which case M_LL_INVALID is returned
- * 
- * @param ld 
+ *
+ * @param ld
  * @return long long M_LL_INVALID if \p ld is not defined, M_TRUE or M_FALSE otherwise (see @brief)
  */
 long long isLongDoubleNegative(long double ld){
@@ -731,8 +731,8 @@ long long isLongDoubleNegative(long double ld){
 }
 /**
  * @brief returns M_TRUE if \p ld equals 1, M_FALSE otherwise, unless \p ld is not defined in which case M_LL_INVALID is returned
- * 
- * @param ld 
+ *
+ * @param ld
  * @return long long M_LL_INVALID if \p ld is not defined, M_TRUE or M_FALSE otherwise
  */
 long long isLongDoubleOne(long double ld){
@@ -749,7 +749,7 @@ long long isLongDoubleOne(long double ld){
 // isFloatUndefined() always returns either M_TRUE or M_FALSE (never M_LL_INVALID)
 /**
  * @brief returns M_TRUE if the M float pointed to by \p afloat is undefined or \p afloat equals NULL
- * 
+ *
  * @param afloat the pointer to an M float
  * @return long long returns M_TRUE if the Mfloat pointed to by \p afloat is undefined or \p afloat equals NULL
  */
@@ -758,21 +758,21 @@ long long isFloatUndefined(Mfloat* afloat){return(afloat?isLongDoubleUndefined(a
 // in general for undefined reals we cannot determine the sign, therefore one should test for undefined first, of course one can test for invalid result of the comparison of course
 /**
  * @brief returns M_TRUE if the M float pointed to by \p afloat is zero or M_LL_INVALID if \p afloat equals NULL or the M float pointed to is undefined
- * 
+ *
  * @param afloat the pointer to an M float
  * @return long long returns M_TRUE if the Mfloat pointed to by \p afloat is zero or M_LL_INVALID if \p afloat equals NULL or the M float pointed to is undefined
  */
 long long isFloatZero(Mfloat* afloat){return(isFloatUndefined(afloat)==M_TRUE?M_LL_INVALID:isLongDoubleZero(afloat->ld));}
 /**
  * @brief returns M_TRUE if the M float pointed to by \p afloat is positive or M_LL_INVALID if \p afloat equals NULL
- * 
+ *
  * @param afloat the pointer to an M float
  * @return long long returns M_TRUE if the Mfloat pointed to by \p afloat is positive, or M_LL_INVALID if \p afloat equals NULL or the M float pointed to is undefined
  */
 long long isFloatPositive(Mfloat* afloat){return(isFloatUndefined(afloat)==M_TRUE?M_LL_INVALID:isLongDoublePositive(afloat->ld));}
 /**
  * @brief returns M_TRUE if the M float pointed to by \p afloat is negative or M_LL_INVALID if \p afloat equals NULL
- * 
+ *
  * @param afloat the pointer to an M float
  * @return long long returns M_TRUE if the Mfloat pointed to by \p afloat is negative, or M_LL_INVALID if \p afloat equals NULL or the M float pointed to is undefined
  */
@@ -780,14 +780,14 @@ long long isFloatPositive(Mfloat* afloat){return(isFloatUndefined(afloat)==M_TRU
 long long isFloatNegative(Mfloat* afloat){return(isFloatUndefined(afloat)==M_TRUE?M_LL_INVALID:isLongDoubleNegative(afloat->ld));}
 /**
  * @brief returns M_LL_INVALID if \p afloat is undefined, or the result of testing if \p afloat equals 1
- * 
+ *
  * @param afloat the pointer to an M float
  * @return long long returns M_TRUE if the Mfloat pointed to by \p afloat equals 1, or M_LL_INVALID or M_FALSE otherwise
  */
 long long isFloatOne(Mfloat* afloat){return(isFloatUndefined(afloat)==M_TRUE?M_LL_INVALID:isLongDoubleOne(afloat->ld));}
 /**
  * @brief returns M_LL_INVALID if \p afloat is undefined, or M_TRUE if \p afloat equals infinity, M_FALSE otherwise
- * 
+ *
  * @param afloat the pointer to an M float
  * @return long long returns M_TRUE if the Mfloat pointed to by \p afloat equals infinity, M_FALSE or M_LL_INVALID otherwise (see @brief)
  */
@@ -803,8 +803,8 @@ long long isFloatInfinite(Mfloat* afloat){return(isFloatUndefined(afloat)==M_TRU
  * - when (both) NaN, M_TRUE is returned
  * - when (both) infinite, M_TRUE if the signs are the same, M_FALSE otherwise
  * - when (both) normal, M_TRUE when the wrapped long doubles are equal, M_FALSE otherwise
- * @param afloat1 
- * @param afloat2 
+ * @param afloat1
+ * @param afloat2
  * @return long long M_TRUE if the M floats pointed to are equal, M_FALSE or M_LL_INVALID otherwise
  */
 long long areFloatsEqual(Mfloat* afloat1,Mfloat* afloat2){
@@ -825,25 +825,25 @@ long long areFloatsEqual(Mfloat* afloat1,Mfloat* afloat2){
 // TODO for now leave these two methods return a boolean, although we should decide whether or not they are derived or not
 /**
  * @brief returns true if \p afloat is NULL or the M float pointed to is NaN, false otherwise
- * 
- * @param afloat 
- * @return true 
- * @return false 
+ *
+ * @param afloat
+ * @return true
+ * @return false
  */
 bool floatIsUndefined(Mfloat* afloat){return(afloat==NULL||ldIsNaN(afloat->ld));}
 /**
  * @brief returns true if \p afloat is NULL or when the M float pointed to is NaN, or zero, false otherwise
- * 
- * @param afloat 
- * @return true 
- * @return false 
+ *
+ * @param afloat
+ * @return true
+ * @return false
  */
 bool floatIsUndefinedOrZero(Mfloat* afloat){return(afloat==NULL||ldIsNaN(afloat->ld)||isFloatZero(afloat)==M_TRUE);}
 
 /**
  * @brief returns a copy of the M float pointed to by \p afloat
- * 
- * @param afloat 
+ *
+ * @param afloat
  * @return Mfloat* a copy of the M float pointed to by \p afloat
  */
 Mfloat* _getFloatCopy(Mfloat* afloat){//Mallocationowner owner=getOwner(__LINE__);
@@ -851,8 +851,8 @@ Mfloat* _getFloatCopy(Mfloat* afloat){//Mallocationowner owner=getOwner(__LINE__
 }/* VALIDATED */ // only when not undefined return a copy (even when zero), NULL otherwise
 /**
  * @brief returns the negation of the M float pointed to by \p afloat
- * 
- * @param afloat 
+ *
+ * @param afloat
  * @return Mfloat* the negated M float pointer
  */
 Mfloat* _getFloatNeg(Mfloat* afloat){//Mallocationowner owner=getOwner(__LINE__);
@@ -861,38 +861,38 @@ Mfloat* _getFloatNeg(Mfloat* afloat){//Mallocationowner owner=getOwner(__LINE__)
 
 /**
  * @brief return M_TRUE if \p biginteger is NULL or does not hold an integer, M_FALSE otherwise
- * 
- * @param biginteger 
- * @return long long 
+ *
+ * @param biginteger
+ * @return long long
  */
 long long isBigintegerUndefined(Mbiginteger const * const biginteger){return(biginteger&&biginteger->_bi?M_FALSE:M_TRUE);}
 /**
  * @brief returns M_TRUE if \p text is NULL, M_FALSE otherwise
- * 
- * @param text 
- * @return long long 
+ *
+ * @param text
+ * @return long long
  */
 long long isTextUndefined(Mtext const * const text){return(text!=NULL?M_FALSE:M_TRUE);}
 /**
  * @brief returns M_TRUE if \p str is NULL, M_FALSE otherwise
- * 
- * @param str 
- * @return long long 
+ *
+ * @param str
+ * @return long long
  */
 long long isStringUndefined(Mstring const * const str){return(str!=NULL?M_FALSE:M_TRUE);}
 /**
  * @brief returns M_TRUE if \p token is NULL, M_FALSE otherwise
- * 
- * @param token 
- * @return long long 
+ *
+ * @param token
+ * @return long long
  */
 long long isTokenUndefined(Mtoken const * const token){return(token!=NULL?M_FALSE:M_TRUE);}
 
 // Mtext is an immutable version of Mstring* in that it cannot be changed
 /**
  * @brief returns a M text pointer with the M text initialized with C string \p text
- * 
- * @param text 
+ *
+ * @param text
  * @return Mtext* the M text pointer
  */
 Mtext* _getText(char const * const text){//Mallocationowner owner=getOwner(__LINE__);
@@ -902,8 +902,8 @@ Mtext* _getText(char const * const text){//Mallocationowner owner=getOwner(__LIN
 
 /**
  * @brief returns a M text pointer initialized to a single character C string initialized to \p c
- * 
- * @param c 
+ *
+ * @param c
  * @return Mtext* the M text pointer holding a single character C string initialized to \p c
  */
 Mtext* _getCharText(char c,char quote){Mallocationowner owner=getOwner(__LINE__); // _text assumed to be string(Mstring*), so we can simply copy it over with the starting quote character (" or ')
@@ -918,7 +918,7 @@ Mtext* _getCharText(char c,char quote){Mallocationowner owner=getOwner(__LINE__)
 
 /**
  * @brief returns a M string pointer initialized to the C string \p text enclosed in \c quote characters
- * 
+ *
  * @param text the C string to enquote
  * @param quote the quote character
  * @return Mstring* the M string pointer initialized to the C string \text wrapped in \c quote characters
@@ -938,7 +938,7 @@ Mstring* _getQuotedTextString(char const * const text,char quote){Mallocationown
 // MDH@07DEC2020: more often than not we're going to need an Mtext that starts with a certain quote character
 /**
  * @brief returns a M text enclosing C string \p text with single quotes
- * 
+ *
  * @param text the C string to enquote
  * @return Mtext* the M string pointer with \t text enquoted
  */
@@ -973,7 +973,7 @@ Mstring* _getQuotedTextCharString(char _char,char quote){Mallocationowner owner=
 }/* VALIDATED */
 /**
  * @brief returns a quoted M text \p _char single quoted
- * 
+ *
  * @param _char the character to enquote
  * @return Mtext* the quoted M text pointer
  */
@@ -993,7 +993,7 @@ void free_map(Mmap* _map);
 void free_expressionlistelement(Mexpressionlistelement* _expressionlistelement);
 void free_expressionlist(Mexpressionlist* _expressionlist);
 void free_functiondefinition(Mfunctiondefinition* _functiondefinition);
-// NOTE typically you're not supposed to free internal functions safe M function definitions 
+// NOTE typically you're not supposed to free internal functions safe M function definitions
 bool free_function(Mfunction* _function);
 bool free_functionmapelement(Mfunctionmapelement* _functionmapelement);
 void free_functionmap(Mfunctionmap* _functionmap);
@@ -1014,7 +1014,7 @@ Mvalue* getRealValue(Mfloat* _real){
         Mvalue* _realValue=calloc(1,sizeof(Mvalue));
         if(_realValue){_realValue->type=VT_FLOAT;_realValue->value._float=_real;return _realValue;}
     }else
-        printf("\nERROR: No real to wrap.");  
+        printf("\nERROR: No real to wrap.");
     return NULL;
 }
 
@@ -1032,7 +1032,7 @@ Mvalue* getIntegerValue(Minteger* _integer){
             return _integerValue;
         }
     }else
-        printf("\nERROR: No integer to wrap.");  
+        printf("\nERROR: No integer to wrap.");
     return NULL;
 }
 
@@ -1068,7 +1068,7 @@ Mvalue* getListValueAtIndex(Menvironment* _environment,const char* name,Mvalue* 
 /*
 // let's start with some simple assignments
 bool setValueOfIntegerVariable(Mvariable* _variable,Minteger* _integer){
-    if(_variable){        
+    if(_variable){
         Mvalue* _integerValue=getIntegerValue(_integer);
         if(_integerValue){
             free_value(_variable->_value); // free current value
@@ -1080,7 +1080,7 @@ bool setValueOfIntegerVariable(Mvariable* _variable,Minteger* _integer){
     return false;
 }
 bool setValueOfRealVariable(Mvariable* _variable,Mfloat* _real){
-    if(_variable){        
+    if(_variable){
         Mvalue* _realValue=getRealValue(_real); // wrap in value
         if(_realValue){
             free_value(_variable->_value); // release the current value
@@ -1092,7 +1092,7 @@ bool setValueOfRealVariable(Mvariable* _variable,Mfloat* _real){
     return false;
 }
 bool setValueOfStringVariable(Mvariable* _variable,Mtext* _string){
-    if(_variable){        
+    if(_variable){
         Mvalue* _stringValue=getStringValue(_string); // wrap in value
         if(_stringValue){
             free_value(_variable->_value); // free current value
@@ -1112,7 +1112,7 @@ Minteger* _getInteger(long long ll){
 
 /**
  * @brief appends the unsigned long integer \p ull to the M string pointed to by \p ms
- * 
+ *
  * @param ms the M string to append \p ull to
  * @param ull the long integer to append
  * @return Mstring* the M string pointer with \p ull appended to \p ms
@@ -1120,7 +1120,7 @@ Minteger* _getInteger(long long ll){
 Mstring* appendull(Mstring* const ms,unsigned long long ull){return string_append_ull(ms,ull);}/* VALIDATED */
 /**
  * @brief appends long integer \p ll to the M string pointed to by \p ms
- * 
+ *
  * @param ms the pointer to the M string to append \p ll to
  * @param ll the long integer to append
  * @return Mstring* the pointer to the M string with \p ll appended
@@ -1128,7 +1128,7 @@ Mstring* appendull(Mstring* const ms,unsigned long long ull){return string_appen
 Mstring* appendll(Mstring* const ms,long long ll){return string_append_ll(ms,ll);}/* VALIDATED */
 /**
  * @brief appends long double \p ld to the M string pointed to by \p ms
- * 
+ *
  * @param ms the M string to append \p ld to
  * @param ld the long double to append
  * @return Mstring* the pointer to the M string with \p ld appended to \p ms
@@ -1137,7 +1137,7 @@ Mstring* appendld(Mstring* const ms,long double ld){return string_append_ld(ms,l
 
 /**
  * @brief returns the pointer to a new M string containing the text representation of the long integer \p ll
- * 
+ *
  * @param ll the long integer to append
  * @return Mstring* the pointer to the new M string containing the text representation of long integer \p ll
  */
@@ -1153,7 +1153,7 @@ Mstring* _getLongLongText(long long ll){Mallocationowner owner=getOwner(__LINE__
 // whatever is returned by getIntegerText(),getRealText(),getStringText() needs to be freed!!!!
 /**
  * @brief returns the pointer to a new M string containing the text representation of M integer \p _integer
- * 
+ *
  * @param _integer the pointer to the M integer
  * @return Mstring* the pointer to a new M string containing the text representation of \p _integer
  */
@@ -1163,7 +1163,7 @@ Mstring* _getIntegerText(Minteger const * const _integer){Mallocationowner owner
 	Mstring* p=_s;
 	if(amVerboseDebugging())
 			p=string_append_char(p,'i');
-	// MDH@21APR2024: represent M_LL_INVALID as NAI 
+	// MDH@21APR2024: represent M_LL_INVALID as NAI
 	if(p!=NULL&&_integer!=NULL){
 		if(_integer->ll<M_LL_MIN)
 			p=string_append(p,"NAI");
@@ -1177,12 +1177,12 @@ Mstring* _getIntegerText(Minteger const * const _integer){Mallocationowner owner
 
 /**
  * @brief the timezone names
- * 
+ *
  */
 extern char** Mtimezonenames;
 /**
  * @brief returns the pointer to a new M string containing the text representation of the M time pointed to by \p _time
- * 
+ *
  * @param _time the pointer to a M time
  * @return Mstring* the pointer to a new M string containing the text representation of the M time pointed to by \p _time
  */
@@ -1227,7 +1227,7 @@ long long getInteger(Mvalue* _value){
 */
 
 // BigInteger stuff
-// MDH@16OCT2023: _getMpintText() below it too slow because it calls mp_radix_size and mp_to_radix which both iterate _mpint 
+// MDH@16OCT2023: _getMpintText() below it too slow because it calls mp_radix_size and mp_to_radix which both iterate _mpint
 //                and also divide continued by 10 putting the result in the same mp_int which can be optimized because now it keeps computing the dividend
 //                each time and copying the result back, instead of directly putting it back in the original mp_int
 //                the question is whether or not we may consume the used mpint???????? but ok, we might still make a single copy at the start which is reducable
@@ -1238,7 +1238,7 @@ static int getMpintSize(mp_int const * const _mpint){
 }
 /**
  * @brief returns the decimal text representation of \p _mpint in \p str using the current length of \p str in \p size
- * 
+ *
  * @param a
  * @param str where to place the decimal digits into
  * @param size the final length of str on return
@@ -1267,7 +1267,7 @@ static mp_err _getMpintDecimalText(mp_int const * const a,char * str,int* size){
 		// MDH: we can append the sign AFTER computing all the digits
 		bool negative=(t.sign==MP_NEG);
 		/* if it is negative output we have one less position for decimal digits */
-		if(negative){*size--;t.sign=MP_ZPOS;} // size is the number of digits we 
+		if(negative){*size--;t.sign=MP_ZPOS;} // size is the number of digits we
 		digs=*size; // the number of decimal digit positions available for the magnitude
 		mp_word remainder; // called w in the original code // MDH@14SEP2026: type changed from mp_word to mp_digit which should suffice being uint64_t but a point of concern
 		mp_digit digit;
@@ -1277,7 +1277,7 @@ static mp_err _getMpintDecimalText(mp_int const * const a,char * str,int* size){
 		//      does that mean that we can keep dividing until what's left is below 10 in each digit?
 		do{
 			// when there are a lot of decimal digits, we would be calling mp_div_d a lot, so it's best to put the division by 10 code here
-			// mp_div_d has arguments a=&t, b=10, c=&t and d=&d, and the result should be placed in err to test it next 
+			// mp_div_d has arguments a=&t, b=10, c=&t and d=&d, and the result should be placed in err to test it next
 			// in the original mp_div_d q is initialized to a, and at the end it copies q to c, we can simply continue with using t instead of q and NOT copy q back to t
 			// we can do that because t.dp[ix] is retrieved to set t.dp[ix] later on, and both do NOT interfere!!!!! except for the remaining 'digits' which I think we should zero
 			remainder=0;
@@ -1357,7 +1357,7 @@ Mtext* doubledabble_ll(long long integer){Mallocationowner owner=getOwner(__LINE
 				int bit_in,bit_out,bcd_digit,bcd_digits=1; // the number of BDC digits we have constructed (every 4 shifts we get another 1)
 				// we can now perform bits shifts possibly prepended by a number of ADD-3 operations
 				while(--bits>0){
-					// check whether we need to perform ADD-3 on any of the BCD digits 
+					// check whether we need to perform ADD-3 on any of the BCD digits
 					bcd_digit=bcd_digits;
 					while(--bcd_digit>=0){
 						c=bcd_chars[bcd_digit];
@@ -1365,7 +1365,7 @@ Mtext* doubledabble_ll(long long integer){Mallocationowner owner=getOwner(__LINE
 					}
 					// ready to shift
 					bit_in=(integer>>bits);
-					// shift in 
+					// shift in
 					while(++bcd_digit<bcd_digits){
 						c=bcd_chars[bcd_digit];
 						bit_out=(c>>3);
@@ -1388,7 +1388,7 @@ Mtext* doubledabble_ll(long long integer){Mallocationowner owner=getOwner(__LINE
 // MDH@09APR2020: certain functions only know the mp_int* and not the big integer
 /**
  * @brief returns the pointer to a new M string containing the text representation of the multiple precision integer pointed to by \p _mpint
- * 
+ *
  * @param _mpint the pointer to a multiple precision integer
  * @return Mstring* the pointer to a new M string containing the text representation of the multiple precision integer pointed to by \p _mpint
  */
@@ -1485,7 +1485,7 @@ static Mstring* _getMpintText(mp_int const * const _mpint){Mallocationowner owne
 }
 /**
  * @brief returns the pointer to a new M string containing the text representation of the M big integer \p _biginteger
- * 
+ *
  * @param _biginteger the pointer to a M big integer
  * @return Mstring* the pointer to a new M string containing the text representation of the M big integer \p _biginteger
  */
@@ -1496,19 +1496,19 @@ Mstring* _getBigintegerText(const Mbiginteger* _biginteger){//Mallocationowner o
 Mallocationowner owner_biLLextreme=(Mallocationowner){MI_EXECUTION,__LINE__,1};
 /**
  * @brief _biLLMin is to hold the M big integer containing the long integer minimum M_LL_MIN
- * 
+ *
  */
 Mbiginteger *_biLLMin=NULL;
 /**
  * @brief _biLLMax is to hold the M big integer containing the long integer maximum M_LL_MAX
- * 
+ *
  */
 Mbiginteger *_biLLMax=NULL;
 // MDH@11JUN2020: if we return something that is owned instead of something that is disowned we prevent external freeing (i.e. unwarned that is)
 /**
  * @brief returns the pointer to the constant big integer representing the long integer minimum M_LL_MIN
- * 
- * @return Mbiginteger* 
+ *
+ * @return Mbiginteger*
  */
 Mbiginteger* getBigintegerLLMin(){//Mallocationowner owner=getOwner(__LINE__);
 	if(!_biLLMin){
@@ -1520,8 +1520,8 @@ Mbiginteger* getBigintegerLLMin(){//Mallocationowner owner=getOwner(__LINE__);
 }/* VALIDATED */
 /**
  * @brief returns the pointer to the constant big integer containing the long integer maximum M_LL_MAX
- * 
- * @return Mbiginteger* 
+ *
+ * @return Mbiginteger*
  */
 Mbiginteger* getBigintegerLLMax(){
 	if(!_biLLMax){
@@ -1532,7 +1532,7 @@ Mbiginteger* getBigintegerLLMax(){
 	return _biLLMax;
 }/* VALIDATED */
 
-// MDH@01JUN2019: my own version of converting a (IEEE754 extended precision) long double to a big integer 
+// MDH@01JUN2019: my own version of converting a (IEEE754 extended precision) long double to a big integer
 /*
 #  define MP_ZERO_DIGITS(mem, digits)                   \
 do {                                                    \
@@ -1562,7 +1562,7 @@ void mp_set_u128(Mbiginteger* a,uint128_t b){
 // MDH@17JUN2019: although a typically is of type Mbiginteger, for a function that starts with mp_ we can use the primitive type mp_int instead of the alias Mbiginteger
 /**
  * @brief sets multiple precision integer pointed to by \p a to the mantisse \p mantisse and exponent \p exponent of a long double
- * 
+ *
  * @param a the multiple precision integer to set
  * @param mantisse the mantisse of the multiple precision integer
  * @param exponent the base 2 exponent of the multiple precision integer
@@ -1574,7 +1574,7 @@ static mp_err mp_set_me(mp_int* a,uint64_t mantisse,uint16_t exponent){
 	if(exp==0x7FFF)return MP_VAL; // +-inf, NaN
 	if(exp!=0){
 		mp_set_u64(a,mantisse);
-		exp-=0x403E; // same as exp-=(16383+63); // the actual exponent (as 63 out of 64 mantisse bits are 'significant', bit 63 equals 1 for normalized numbers) 
+		exp-=0x403E; // same as exp-=(16383+63); // the actual exponent (as 63 out of 64 mantisse bits are 'significant', bit 63 equals 1 for normalized numbers)
 		if(exp!=0){
 			mp_err err=(exp>0?mp_mul_2d(a,exp,a):mp_div_2d(a,-exp,a,NULL));
 			if(err!=MP_OKAY)return err;
@@ -1585,7 +1585,7 @@ static mp_err mp_set_me(mp_int* a,uint64_t mantisse,uint16_t exponent){
 	return MP_OKAY;
 }/* VALIDATED */
 /**
- * @brief sets multiple precision integer pointed to by \p a to the mantisse times 2 to the power of \p exponent 
+ * @brief sets multiple precision integer pointed to by \p a to the mantisse times 2 to the power of \p exponent
  * @details the verbose version of mp_set_me
  * @param a the multiple precision integer to set
  * @param mantisse the mantisse of the multiple precision integer
@@ -1609,10 +1609,10 @@ static mp_err mp_set_me_verbose(mp_int* a,uint64_t mantisse,uint16_t exponent){M
 			output("NOTE: Cannot convert an invalid or infinite real value to a big integer.");
 			return MP_VAL;
 		} // +-inf, NaN
-		exp-=0x403E; // same as exp-=(16383+63); // the actual exponent (as 63 out of 64 mantisse bits are 'significant', bit 63 equals 1 for normalized numbers) 
+		exp-=0x403E; // same as exp-=(16383+63); // the actual exponent (as 63 out of 64 mantisse bits are 'significant', bit 63 equals 1 for normalized numbers)
 		//////////frac=(frac<<1)>>1;/// replacing: &0x7FFFFFFFuLL; // I have to cut off bit 63
 		/////if(amVerbose())
-		output("Power of two exponent: %d.\n",exp);  
+		output("Power of two exponent: %d.\n",exp);
 		if(exp!=0){
 			mp_err err=(exp>0?mp_mul_2d(a,exp,a):mp_div_2d(a,-exp,a,NULL));
 			if(err!=MP_OKAY){q2outputError("Failed to use the exponent of a real value in the conversion to a big integer");return err;}
@@ -1638,7 +1638,7 @@ static mp_err mp_set_me_verbose(mp_int* a,uint64_t mantisse,uint16_t exponent){M
 }/* VALIDATED */
 /**
  * @brief sets the M big integer pointed to by \p a to the long double \p b
- * 
+ *
  * @param a the pointer to the M big integer
  * @param b the long double
  * @return mp_err MP_ERR on failure, MP_OKAY on success
@@ -1650,7 +1650,7 @@ mp_err mp_set_longdouble(Mbiginteger *a, long double b){
 	uint16_t exponent; // including bit 63
 	extractMantisseAndExponent(b,&mantisse,&exponent);
 	// determine the sign, and the 15-bit power of two exponent
-	////////return mp_set_me_verbose(a,mantisse,exponent); 
+	////////return mp_set_me_verbose(a,mantisse,exponent);
 	return (amVerbose()?mp_set_me_verbose(MP_INT_POINTER(a),mantisse,exponent):mp_set_me(MP_INT_POINTER(a),mantisse,exponent));
 	/*
 	if(sizeof(long double)==16){
@@ -1683,7 +1683,7 @@ mp_err mp_set_longdouble(Mbiginteger *a, long double b){
 		if((cast.ldints.mantisse>>63)==0){ // a normalized number
 			exp=(int)((unsigned)(cast.ldints.signandexponent)&0x7FFFu);
 			if(exp==0x7FFF){if(amVerbose())output("NOTE: Cannot convert an invalid or infinite real value to a big integer.");return MP_VAL;}; // +-inf, NaN
-			exp-=16383+63; // 63 out of 64 mantisse bits are 'significant', bit 63 equals 1 for normalized numbers    
+			exp-=16383+63; // 63 out of 64 mantisse bits are 'significant', bit 63 equals 1 for normalized numbers
 			frac=(cast.ldints.mantisse<<1)>>1;/// replacing: &0x7FFFFFFFuLL; // I have to cut off bit 63
 			mp_set_u64(a,frac);
 			if(amVerbose())output("Fraction part %16x used to initialize the big integer.",frac);
@@ -1722,7 +1722,7 @@ double mp_get_double(const Mbiginteger *a)
 long double M_LD_DIGIT_MULTIPLIER=0.0; // NAN is the builtin NaN value defined in math.h
 /**
  * @brief returns the long double represented by the M big integer pointed to by \p a
- * 
+ *
  * @param a the pointer to the M big integer
  * @return long double the long double represented by \p a
  */
@@ -1763,7 +1763,7 @@ long double mp_get_long_double(Mbiginteger const * const a){
 // 'shifting' a double means either doubling or halving a number of times
 /**
  * @brief returns the long double \p ld shifted by long integer \p shift
- * 
+ *
  * @param ld the long double to shift
  * @param shift the number of shift positions
  * @return long double the shifted long double
@@ -1783,8 +1783,8 @@ long double ldShift(long double ld,long long shift){
 
 /**
  * @brief returns the sign of long double \p ld
- * 
- * @param ld 
+ *
+ * @param ld
  * @return long long M_LL_INVALID if \p ld is NaN or infinity, M_POSITIVE if \p ld is positive, and M_NEGATIVE if \p ld is negative
  */
 long long getLongDoubleSign(long double ld){
@@ -1796,13 +1796,13 @@ long long getLongDoubleSign(long double ld){
 
 /**
  * @brief returns the long integer from the truncated value of long double \p ld
- * 
- * @param ld 
+ *
+ * @param ld
  * @return long long the long integer represented by long double \p ld but M_LL_INVALID if \p ld is NaN or infinity or out of the M integer range
  */
 long long double2long(long double ld){
 	if(ldIsNaN(ld)||ldIsInf(ld))return M_LL_INVALID;
-	// TODO perhaps there are some other 
+	// TODO perhaps there are some other
 	if(ldIsZero(ld))return 0;
 	long double tld=truncl(ld); // extract the integer part i.e. floor towards zero (which is called truncate)
 	if(tld<M_LL_MIN||tld>M_LL_MAX)return M_LL_INVALID; // out of range
@@ -1813,7 +1813,7 @@ long long double2long(long double ld){
 /**
  * @brief returns the pointer to a new M string containing the text representation of M float pointed to by \p _float
  * @details preprends r in verbose debugging mode to indicate the number type
- * @param _float 
+ * @param _float
  * @return Mstring* the pointer to a new M string containing the text representation of M float pointed to by \p _float on success, NULL on failure
  */
 Mstring* _getFloatText(Mfloat const * const _float){Mallocationowner owner=getOwner(__LINE__);
@@ -1838,8 +1838,8 @@ Mstring* _getFloatText(Mfloat const * const _float){Mallocationowner owner=getOw
 
 /**
  * @brief returns the hexadecimal value (0-15) of hexadecimal character \p c
- * 
- * @param c 
+ *
+ * @param c
  * @return char the hexadecimal value that hexadecimal character \p c represents
  */
 char hexdigit(char c){
@@ -1852,9 +1852,9 @@ char hexdigit(char c){
 // MDH@01MAY2024: convenient to have a _getStringOfText(Chars that we may call directly on a C string
 /**
  * @brief returns a new M string containing the (dequoted) text pointed to by \p chars
- * 
+ *
  * @param chars the C string to decode
- * @param dequoted 
+ * @param dequoted
  * @return Mstring* the decoded C string
  */
 Mstring* _getStringOfChars(char const * const chars,char quoteChar){Mallocationowner owner=getOwner(__LINE__);
@@ -1930,8 +1930,8 @@ static unsigned char HEX_CHARS[]="0123456789ABCDEF";
 
 /**
  * @brief returns the escaped string representation of Mstring* \p str
- * 
- * @param str 
+ *
+ * @param str
  * @return Mstring* the escaped string representation of Mstring* \p str
  */
 Mstring* _getPrintableString(Mstring const * const str,char quoteChar,char quoteTypeChar){Mallocationowner owner=getOwner(__LINE__);
@@ -1982,9 +1982,9 @@ Mstring* _getPrintableString(Mstring const * const str,char quoteChar,char quote
 
 /**
  * @brief returns the escaped text representation of \p _text
- * 
- * @param _text 
- * @return Mstring* 
+ *
+ * @param _text
+ * @return Mstring*
  */
 Mstring* _getEscapedStringOfText(Mtext const * const _text,bool dequoted){Mallocationowner owner=getOwner(__LINE__);
 	Mstring* _escapedString=(_text!=NULL?owned_string(__string(),owner):NULL);
@@ -2010,7 +2010,7 @@ Mstring* _getEscapedStringOfText(Mtext const * const _text,bool dequoted){Malloc
 					if(c=='\'')p=string_append_char(p,c);
 				}
 			}
-			if(_text->presuffix=='B')p=string_append_char(p,'"');else 
+			if(_text->presuffix=='B')p=string_append_char(p,'"');else
 			if(_text->presuffix=='b')p=string_append_char(p,'\'');else p=string_append_char(p,_text->presuffix);
 			if(NULL==p){FREE_STRING(_escapedString,owner);return NULL;}
 		//}
@@ -2019,7 +2019,7 @@ Mstring* _getEscapedStringOfText(Mtext const * const _text,bool dequoted){Malloc
 }
 /**
  * @brief returns the pointer to a new M string containing the (dequoted) text pointed to by \p _text
- * 
+ *
  * @param _text the M text to be store in the new M string (dequoted or not)
  * @param dequoted the flag indicating whether or not to dequote \p _text
  * @return Mstring* the (dequoted) text represented by the M text pointed to by \p _text, NULL on failure e.g. when \p _text is NULL
@@ -2101,7 +2101,7 @@ Mstring* _getStringOfText(Mtext const * const _text,bool dequoted){if(NULL==_tex
 // we can solve that by returning a new undefined value text instance every time
 /**
  * @brief returns the pointer to a new M string wrapping M_UNDEFINED_VALUE_TEXT
- * 
+ *
  * @return Mstring* the pointer to a new M string holding the M_UNDEFINED_VALUE_TEXT
  */
 Mstring* _getUndefinedValueText(){//Mallocationowner owner=getOwner(__LINE__);
@@ -2114,10 +2114,10 @@ Mstring* _getUndefinedValueText(){//Mallocationowner owner=getOwner(__LINE__);
 
 /**
  * @brief outputs the M big integer pointed to by \p _biginteger, with prefix \p prefix and suffix \p postfix
- * 
- * @param prefix 
- * @param biginteger 
- * @param postfix 
+ *
+ * @param prefix
+ * @param biginteger
+ * @param postfix
  * @return size_t the number of characters written
  */
 size_t outputBiginteger(char const * const prefix,Mbiginteger const * const biginteger,char const * const postfix){Mallocationowner owner=getOwner(__LINE__);
@@ -2136,10 +2136,10 @@ size_t outputBiginteger(char const * const prefix,Mbiginteger const * const bigi
 }/* VALIDATED */
 /**
  * @brief outputs big integer \p biginteger prefixed by \p prefix and postfixed by \p postfix
- * 
- * @param prefix 
- * @param biginteger 
- * @param postfix 
+ *
+ * @param prefix
+ * @param biginteger
+ * @param postfix
  * @return size_t the number of characters output
  */
 size_t q2outputBiginteger(char const * const prefix,Mbiginteger const * const biginteger,char const * const postfix){Mallocationowner owner=getOwner(__LINE__);
@@ -2159,10 +2159,10 @@ size_t q2outputBiginteger(char const * const prefix,Mbiginteger const * const bi
 
 /**
  * @brief outputs the M decimal pointed to by \p _decimal prefixed by the C string pointed to by \p prefix and suffixed by the C string pointed to by \p postfix
- * 
- * @param prefix 
- * @param decimal 
- * @param postfix 
+ *
+ * @param prefix
+ * @param decimal
+ * @param postfix
  * @return size_t the number of characters written
  */
 size_t outputDecimal(char const * const prefix,Mdecimal const * const decimal,char const * const postfix){Mallocationowner owner=getOwner(__LINE__);
@@ -2181,10 +2181,10 @@ size_t outputDecimal(char const * const prefix,Mdecimal const * const decimal,ch
 }/* VALIDATED */
 /**
  * @brief outputs the M decimal pointed to by \p decimal prefixed by the C string pointed to by \p prefix and suffixed by the C string pointed to by \p postfix
- * 
- * @param prefix 
- * @param decimal 
- * @param postfix 
+ *
+ * @param prefix
+ * @param decimal
+ * @param postfix
  * @return size_t the number of characters written
  */
 size_t q2outputDecimal(char const * const prefix,Mdecimal const * const decimal,char const * const postfix){Mallocationowner owner=getOwner(__LINE__);
@@ -2206,7 +2206,7 @@ size_t q2outputDecimal(char const * const prefix,Mdecimal const * const decimal,
 /**
  * @brief returns the long integer value of the M big integer pointed to by \p _biginteger
  * @details if something goes wrong e.g. when \p _biginteger is NULL or out of long integer range, M_LL_INVALID is returned
- * @param _biginteger 
+ * @param _biginteger
  * @return long long the long integer represented by the M big integer pointed to by \p _biginteger
  */
 long long biginteger2long(Mbiginteger const * const _biginteger){
@@ -2215,10 +2215,10 @@ long long biginteger2long(Mbiginteger const * const _biginteger){
 }/* VALIDATED */
 /**
  * @brief returns true if the C string pointed to by \p str represents zero, false otherwise
- * 
+ *
  * @param str the C string pointer
- * @return true 
- * @return false 
+ * @return true
+ * @return false
  */
 bool strIsZero(char const * const str){
 	size_t l=strlen(str);
@@ -2237,13 +2237,13 @@ bool isDecimalZero(Mdecimal* _decimal){
 	bool result=(_decimal->mpd?mpd_iszero(_decimal->mpd)==MP_YES:false); // TODO apparently 0 means true, something else means false
 	//////output(" %s.\n",(result?"YES":"NO"));
 	return result;
-}// VALIDATED 
+}// VALIDATED
 */
 
 // MDH@28SEP2020: file access
 /**
  * @brief returns the pointer to M file \p _file disowned from its current owner \p owner_file
- * 
+ *
  * @param _file the pointer to a M file
  * @param owner_file the current owner
  * @return Mfile* the disowned \p _file
@@ -2264,8 +2264,8 @@ Mfile* disowned_file(Mfile* _file,Mallocationowner owner_file){
 }
 /**
  * @brief sets the ownership of the M file pointed to by \p _file to \p owner_file
- * 
- * @param _file 
+ *
+ * @param _file
  * @param owner_file the new owner of \p _file
  * @return Mfile* the owned \p _file
  */
@@ -2321,7 +2321,7 @@ Mstring* _getFilePermissionsText(mode_t perms){Mallocationowner owner=getOwner(_
 /**
  * @brief updates the stats stored of \p file stored in file->stat calling the C stat() function
  * @details stores 0 in file->staterrno on success, or the error number (from errno) on failure
- * @param file 
+ * @param file
  */
 void fUpdateStats(Mfile * const file,bool report){Mallocationowner owner=getOwner(__LINE__);
 	if(file!=NULL&&file->_name!=NULL){
@@ -2346,13 +2346,13 @@ void fUpdateStats(Mfile * const file,bool report){Mallocationowner owner=getOwne
 				output(" (%o)\n",file->stat.st_mode);
 
 				output("  link       : '%4d'\n",file->stat.st_nlink);
-				
+
 				if((pwd=getpwuid(file->stat.st_uid))!=NULL)output("  user       : %-8.8s\n",pwd->pw_name);else output("  user       : %-8d\n",file->stat.st_uid);
-				
+
 				if((grp=getgrgid(file->stat.st_gid))!=NULL)output("  group      : %-8.8s\n",grp->gr_name);else output("  group      : %-8d\n",file->stat.st_gid);
-				
+
 				output("  size       : %llu\n",file->stat.st_size);
-				
+
 				tm=localtime(&file->stat.st_mtime);strftime(datestring,sizeof(datestring),nl_langinfo(D_T_FMT),tm);
 				output("  modified   : %s\n",datestring);
 			////}
@@ -2378,7 +2378,7 @@ void fUpdateStats(Mfile * const file,bool report){Mallocationowner owner=getOwne
  *          - \p _file->_name is NULL
  *          - \p _file->_f is NULL
  *          - Failing to close \p _file->_f using fclose
- * @param _file 
+ * @param _file
  * @return true on success
  * @return false on failure
  */
@@ -2404,8 +2404,8 @@ bool closeFile(Mfile* const _file,bool report){
 }
 /**
  * @brief frees \p _fileposition
- * 
- * @param _fileposition 
+ *
+ * @param _fileposition
  */
 static void free_fileposition(Mfileposition*  _fileposition){
 	assert(_fileposition!=NULL);
@@ -2415,7 +2415,7 @@ static void free_fileposition(Mfileposition*  _fileposition){
 /**
  * @brief frees the M file pointed to by _file
  * @details always attempts to close the M file pointed to by \p _file first
- * @param _file 
+ * @param _file
  */
 void free_file(Mfile* _file){
 	if(_file!=NULL){
@@ -2435,7 +2435,7 @@ void free_file(Mfile* _file){
 // opening a file might mean that afterwards the file exists, and we then should update _file->_stat accordingly!!!
 /**
  * @brief opens the M file pointed to by \p _file in mode \p mode
- * 
+ *
  * @param _file the pointer to the M file
  * @param mode the mode in which to open the M file
  */
@@ -2487,9 +2487,9 @@ void openFile(Mfile* _file,Mallocationowner owner_file,char* mode,bool report){
 // MDH@08DEC2020: and not times
 /**
  * @brief sets the ownership of the M time pointed to by \p _time to \p owner_time
- * 
- * @param _time 
- * @param owner_time 
+ *
+ * @param _time
+ * @param owner_time
  * @return Mtime* the owned \p _time
  */
 Mtime* owned_time(Mtime* _time,Mallocationowner owner_time){
@@ -2498,9 +2498,9 @@ Mtime* owned_time(Mtime* _time,Mallocationowner owner_time){
 }
 /**
  * @brief disowns the M time pointed to by \p _time from its current owner \p owner_time
- * 
- * @param _time 
- * @param owner_time 
+ *
+ * @param _time
+ * @param owner_time
  * @return Mtime* the disowned \p _time
  */
 Mtime* disowned_time(Mtime* _time,Mallocationowner owner_time){
@@ -2511,7 +2511,7 @@ Mtime* disowned_time(Mtime* _time,Mallocationowner owner_time){
 /**
  * @brief returns a pointer to a new M time
  * @details the M time is zero initialized (0 UTC)
- * 
+ *
  * @return Mtime* the pointer to a new M time
  */
 Mtime* __time(){Mallocationowner owner=getOwner(__LINE__);
@@ -2526,7 +2526,7 @@ Mtime* __time(){Mallocationowner owner=getOwner(__LINE__);
  * @param t the time integer
  * @param tzsec the timezone offset in seconds
  * @param tznindex the timezone index
- * @return Mtime* 
+ * @return Mtime*
  */
 Mtime* _getTime(char const * const source,time_t t,int16_t tzsec,int16_t tznindex){Mallocationowner owner=getOwner(__LINE__);
 	Mtime* _time=owned_time(__time(),owner);
@@ -2538,8 +2538,8 @@ Mtime* _getTime(char const * const source,time_t t,int16_t tzsec,int16_t tzninde
 }
 /**
  * @brief frees the M time pointed to by \p _time
- * 
- * @param _time 
+ *
+ * @param _time
  */
 void free_time(Mtime* _time){
 	if(_time!=NULL){
@@ -2549,7 +2549,7 @@ void free_time(Mtime* _time){
 /**
  * @brief returns the long integer representing the UTC seconds of the represented M time pointed to by \p _time
  * @details returns M_LL_INVALID if \p _time is NULL
- * @param _time 
+ * @param _time
  * @return long long the time stored in the M time corrected by its timezone offset
  */
 long long getTimeLongLong(Mtime* _time){

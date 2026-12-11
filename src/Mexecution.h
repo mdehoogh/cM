@@ -1,14 +1,14 @@
 /**
  * MDH@01MAY2019:
- * - we need rules of 'engagement': 
+ * - we need rules of 'engagement':
  *   . all dynamic memory management of structure pointers defined here has to be done inside Mexecution.c, so only raw data should be provided to the methods
  *   . external parties can use the structures but should not change them
  *   . if M needs a list to store stuff in it should request value of that type, than it can use that to populate the list, but NEVER ever change the list itself i.e. treat a value as immutable
  *     this way free_value() can always free the integer, real, string, list or map it contains
- * 
+ *
  * MDH@29APR2019:
  * - every struct that allocates dynamic memory needs to have an explicit free function, otherwise you could free a pointer to it without freeing internal pointers
- * 
+ *
  * MDH@25APR2019:
  * - all M<something>* fields will be called _<something> so _ is like short for pointer to M<something>
  *
@@ -17,7 +17,7 @@
  *   A variable is an identifier and an associated (literal) value!
  *   Because any value can also be a list, it might be a good idea to store a single value as a list of one element
  *   Functions have an associated identifier (different from the names of variables) that can be executed on a list of argument values
- *   The pointer to the name of the variable/function does not need to be 
+ *   The pointer to the name of the variable/function does not need to be
  */
 
 #include <math.h>
@@ -29,7 +29,7 @@
 // MDH@14SEP2026: M.tommath.h changed to tommath.h (so it's the same naming as we use for mpdecimal.h)
 #include "tommath.h"
 // MDH@14SEP2026: additional defines that somehow where removed from tommath 1.1.0 that I was using in M 0.1.x
-// type mp_word now missing in tommath.h so we define it here as mp_digit which is uint64_t (see src/tommath.h) 
+// type mp_word now missing in tommath.h so we define it here as mp_digit which is uint64_t (see src/tommath.h)
 /*
 #define mp_word mp_digit
 //#define mp_root_n(a,b,c) (MP_DEPRECATED_PRAGMA("mp_n_root has been deprecated, use mp_n_root_n instead") mp_n_root(a,b,c))
@@ -57,7 +57,7 @@ typedef enum {
 // MDH@13JUN2024: VT_BYTES added (which uses the Mstring* in Mvalue)
 typedef enum Mvaluetype {/*VT_UNKNOWN=-1,*/VT_UNDEFINED=0,VT_TOKEN,VT_INTEGER,VT_BIGINTEGER,VT_DECIMAL,VT_RATIONAL,VT_FLOAT,VT_TEXT,VT_BYTES,VT_ARRAY,VT_LIST/*,VT_MATRIX*/,VT_MAP/*VT_USERFUNCTION*/,VT_REFERENCE,VT_FUNCTION,VT_ENVIRONMENT,VT_FILE,VT_TIME}Mvaluetype;
 
-// MDH@02NOV2020: if we can somehow define the value type to use when applying a binary operator to two values of a certain type 
+// MDH@02NOV2020: if we can somehow define the value type to use when applying a binary operator to two values of a certain type
 //                this is in particularly applicable to numeric data in which we can predict the type of the outcome based on the type of the two values
 //                NOT IMPLEMENTED YET
 
@@ -83,9 +83,16 @@ typedef struct Mfloat{
     long double ld; // double precision floating point binary number (for now)
 }Mfloat;
 
-// MDH@09APR2020: keeping track of the allocations means we know need a pointer to an mp_int (which is internally allocated by libtommath)
+// MDH@09APR2020: keeping track of the allocations means we now need a pointer to an mp_int (which is internally allocated by libtommath)
 //                TODO it's probably prudent to in the future ALWAYS use Mbiginteger as a separate struct because mp_int is also of variable length (dynamically)
 //                     which should be managed by REALLOC somehow...
+// MDH@11DEC2026: sticking to using Mbiginteger always!!
+typedef struct Mbiginteger{
+    // t_count allocationIndex;
+    mp_int* _bi;
+}Mbiginteger;
+#define MP_INT_POINTER(biginteger) (biginteger)->_bi
+/* replacing:
 #ifndef __PRODUCTION__
 typedef struct Mbiginteger{
     // t_count allocationIndex;
@@ -93,10 +100,11 @@ typedef struct Mbiginteger{
 }Mbiginteger;
 #define MP_INT_POINTER(biginteger) (biginteger)->_bi
 #else
-    // MDH@17JUN2019: use Mbiginteger the same as we would Mbiginteger, one-to-one correspondence with the structure used in libtommath 
+    // MDH@17JUN2019: use Mbiginteger the same as we would Mbiginteger, one-to-one correspondence with the structure used in libtommath
 typedef mp_int Mbiginteger;
 #define MP_INT_POINTER(biginteger) biginteger
 #endif
+*/
 
 typedef struct Mrational{
 // #ifndef __PRODUCTION__
@@ -179,7 +187,7 @@ void free_mapelement(Mmapelement* _mapelement);
 void free_expressionlistelement(Mexpressionlistelement* _expressionlistelement);
 void free_expressionlist(Mexpressionlist* _expressionlist);
 void free_functiondefinition(Mfunctiondefinition* _functiondefinition);
-// NOTE typically you're not supposed to free internal functions safe M function definitions 
+// NOTE typically you're not supposed to free internal functions safe M function definitions
 bool free_function(Mfunction* _function);
 bool free_functionmapelement(Mfunctionmapelement* _functionmapelement);
 void free_functionmap(Mfunctionmap* _functionmap);
@@ -196,7 +204,7 @@ Mtext* get_string(Mstring* s);
 */
 
 // anybody can ask for a specific type of value (wrapping certain contents) and the pointer in it should be considered immutable i.e. Mvalue itself should be considered immutable
-// NOTE this doesn't mean that 
+// NOTE this doesn't mean that
 /* moved over to initializing these in M.c where all the global constants go
 const long long M_LL_INVALID=LLONG_MIN; // the invalid long long defaults to LLONG_MIN
 // it's preferable if the allowed range of integer (long long) values, does not include LLONG_MIN

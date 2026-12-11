@@ -384,7 +384,7 @@ obviously when defining the function body there will be no commands to execute
  * @param _argumentMap
  * @return Menvironment*
  */
-Menvironment* _getFunctionExecutionEnvironment(Mfunction* _function,char* functionName,Mmap* _argumentMap){Mallocationowner owner=getOwner(__LINE__);
+Menvironment* _getFunctionExecutionEnvironment(Mfunction* _function,char* functionName,Mmap* _argumentMap){DECLARE_OWNER(__LINE__);
 	// 1. create an environment in which to execute the expression list of the given function initialized with the argument map provided with the current argument variable values
 	if(amVerbose())
 		outputMap("Function execution argument map: ",_argumentMap,".\n");
@@ -743,7 +743,7 @@ long long getDP(){
  * @param value
  * @return Mvalue* the decimal context information of the decimal wrapped in \p value
  */
-Mvalue* Mgetdc(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mgetdc(Mvalue* value){DECLARE_OWNER(__LINE__);
 	if(value!=NULL&&value->type==VT_DECIMAL){
 		Mdecimalcontext* decimalcontext=getDecimalcontext(value->value._decimal->prec);
 		mpd_context_t* mpd_context=(decimalcontext!=NULL?decimalcontext->mpd_context:NULL);
@@ -949,7 +949,7 @@ Mvalue* Mwhilefunction(Mvalue* _conditionTokenValue,Mvalue* _whilebodyTokenValue
  * @param _doTokenValue
  * @return Mvalue*
  */
-Mvalue* Mdofunction(Mvalue* _doTokenValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mdofunction(Mvalue* _doTokenValue){DECLARE_OWNER(__LINE__);
 	Mvalue* _result=NULL;
 	if(_doTokenValue!=NULL&&_doTokenValue->type==VT_LIST){
 		Mlist* doList=_doTokenValue->value._list;
@@ -1045,7 +1045,7 @@ Mvalue* Mdofunction(Mvalue* _doTokenValue){Mallocationowner owner=getOwner(__LIN
  * @param _resultTokenValue the result clause
  * @return Mvalue* the result of executing a for with loop
  */
-Mvalue* Mforwithfunction(Mvalue* _initializationTokenValue,Mvalue* _conditionTokenValue,Mvalue* _incrementTokenValue,Mvalue* _bodyTokenValue,Mvalue* _resultTokenValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mforwithfunction(Mvalue* _initializationTokenValue,Mvalue* _conditionTokenValue,Mvalue* _incrementTokenValue,Mvalue* _bodyTokenValue,Mvalue* _resultTokenValue){DECLARE_OWNER(__LINE__);
 	bool report=(amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL));
 	Mvalue* _result=NULL;
 	if( (NULL==_initializationTokenValue||_initializationTokenValue->type==VT_TOKEN)&&
@@ -1199,7 +1199,7 @@ Mvalue* Mforwithfunction(Mvalue* _initializationTokenValue,Mvalue* _conditionTok
  * @param _forTokenlistValue
  * @return Mvalue*
  */
-Mvalue* Mfor(Mvalue* _forTokenlistValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfor(Mvalue* _forTokenlistValue){DECLARE_OWNER(__LINE__);
 	bool report=(amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL));
 	Mvalue* _result=NULL;
 	if(_forTokenlistValue!=NULL&&_forTokenlistValue->type==VT_LIST&&_forTokenlistValue->value._list!=NULL){
@@ -1294,7 +1294,7 @@ Mvalue* Mfor(Mvalue* _forTokenlistValue){Mallocationowner owner=getOwner(__LINE_
  * @param newVariablesValue
  * @return Mvalue* M_TRUE on success, M_FALSE on failure, or M_LL_INVALID if no environment available
  */
-Mvalue* Mcreate(Mvalue* newVariablesValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mcreate(Mvalue* newVariablesValue){DECLARE_OWNER(__LINE__);
 	long long result=M_LL_INVALID;
 	Menvironment* environment=getExecutionEnvironment();
 	if(environment!=NULL){
@@ -1478,7 +1478,7 @@ static long long pushInitializedEnvironment(Menvironment * const _withEnvironmen
  * @param localsValue
  * @return Mvalue*
  */
-Mvalue* Mifblock(Mvalue* testValue,Mvalue* localsValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mifblock(Mvalue* testValue,Mvalue* localsValue){DECLARE_OWNER(__LINE__);
 	long long result=M_LL_INVALID;
 	if(testValue!=NULL){
 		result=M_FALSE;
@@ -1789,7 +1789,7 @@ Mlocalvariables *_lastLocalvariables=NULL;Mallocationowner owner_localvariables=
  * @return true
  * @return false
  */
-static bool pushLocalvariables(Mvalue* localvariablesMapValue,uint64_t envid){Mallocationowner owner=getOwner(__LINE__);
+static bool pushLocalvariables(Mvalue* localvariablesMapValue,uint64_t envid){DECLARE_OWNER(__LINE__);
 	if(NULL==localvariablesMapValue){
 		logToOutputFile("WARNING: No local variables map value!\n");
 	}else{
@@ -2156,7 +2156,7 @@ bool characterContinuesToken(Mtoken const * const token,char inputChar,char inpu
  * @param endOfInput whether or not the character is entered at the end of input
  * @return Mtoken*
  */
-Mtoken* commandCharacterAppended(Mcommand* command/*,Mallocationowner owner_command*/,char inputChar,char *inputCharacterType,bool endOfInput){Mallocationowner owner=getOwner(__LINE__);
+Mtoken* commandCharacterAppended(Mcommand* command/*,Mallocationowner owner_command*/,char inputChar,char *inputCharacterType,bool endOfInput){DECLARE_OWNER(__LINE__);
 	// determine the token type associated with the newly inputted character
 	// MDH@28MAR2019: if we're in a binary token type with the repeatable flag set AND the user has repeated the previous first token character the inputCharacterType should become R to get the right transition
 	Mtoken* lastCommandToken=(command!=NULL?command->_lastToken:NULL);
@@ -2565,7 +2565,7 @@ Mtoken* commandCharacterAppended(Mcommand* command/*,Mallocationowner owner_comm
  */
 static Mstring* getSubcommandText(Mtoken const * const firstSubcommandToken,Mtoken const * const lastSubcommandToken,Mstring const * const defaultSubcommandText){
 	if(defaultSubcommandText!=NULL)return defaultSubcommandText; // TODO is this correct??????
-	Mallocationowner owner=getOwner(__LINE__);
+	DECLARE_OWNER(__LINE__);
 	Mstring* _subcommandText=owned_string(_getString(string(firstSubcommandToken->text)),owner);
 	if(!_subcommandText)return NULL;
 	Mtoken* subcommandToken=firstSubcommandToken->next;
@@ -2588,7 +2588,7 @@ static Mstring* getSubcommandText(Mtoken const * const firstSubcommandToken,Mtok
  * @param source
  * @return Mvalue*
  */
-static Mvalue* getSubcommandValue(Mtoken const * const firstSubcommandToken,Mtoken * const lastSubcommandToken,TokenType expressionTypeToIgnore,TokenType endTokenTypes[],uint8_t endTokenTypeCount,Mstring const * const commandText,char* source){Mallocationowner owner=getOwner(__LINE__);
+static Mvalue* getSubcommandValue(Mtoken const * const firstSubcommandToken,Mtoken * const lastSubcommandToken,TokenType expressionTypeToIgnore,TokenType endTokenTypes[],uint8_t endTokenTypeCount,Mstring const * const commandText,char* source){DECLARE_OWNER(__LINE__);
 	Mvalue* _subcommandValue=NULL;
 	if(firstSubcommandToken!=NULL&&lastSubcommandToken!=NULL){
 		Mstring* _commandText=NULL;
@@ -2646,7 +2646,7 @@ static Mvalue* getSubcommandValue(Mtoken const * const firstSubcommandToken,Mtok
  * @param commandText
  * @return Mcommand*
  */
-Mcommand* _getTextCommand(char const * commandText){Mallocationowner owner=getOwner(__LINE__);
+Mcommand* _getTextCommand(char const * commandText){DECLARE_OWNER(__LINE__);
 	Mcommand* _command=NULL;
 	char commandCharacter=(commandText!=NULL?*commandText:'\0');
 	if(commandCharacter){ // commandText should not be NULL and the first character in it should not be '\0'
@@ -2691,7 +2691,7 @@ Mcommand* _getTextCommand(char const * commandText){Mallocationowner owner=getOw
  * @param value
  * @return Mvalue*
  */
-Mvalue* Mevalfunction(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mevalfunction(Mvalue* value){DECLARE_OWNER(__LINE__);
 	Mvalue* _evalValue=NULL;
 	Mstring* _evalValueText=owned_string(_getValueText(value,true,true),owner);
 	if(_evalValueText!=NULL){
@@ -3258,7 +3258,7 @@ static bool tokenPropertiesPropagated(Mtoken const * const prevToken,bool onInpu
  * @param newTokenType
  * @return Mtoken* a new token following \p prevToken of type \p newTokenType
  */
-static Mtoken* _getNewToken(Mtoken* prevToken,TokenType newTokenType,bool onInput,bool* const error){Mallocationowner owner=getOwner(__LINE__);
+static Mtoken* _getNewToken(Mtoken* prevToken,TokenType newTokenType,bool onInput,bool* const error){DECLARE_OWNER(__LINE__);
 	*error=false; // MDH@08DEC2024: no error yet
 	Mtoken* _token=owned_token(__token(),owner);
 	if(_token!=NULL){
@@ -3329,7 +3329,7 @@ static Mtoken* _getNewToken(Mtoken* prevToken,TokenType newTokenType,bool onInpu
  * @param tokenType
  * @return a new command token following \p lastCommandToken of type \p tokenType
  */
-Mtoken* _getNewCommandToken(Mtoken* lastCommandToken,TokenType tokenType,bool onInput){Mallocationowner owner=getOwner(__LINE__);
+Mtoken* _getNewCommandToken(Mtoken* lastCommandToken,TokenType tokenType,bool onInput){DECLARE_OWNER(__LINE__);
 	// MDH@01OCT2019: because the current token is NOT removed from the command, we should NOT delete its associated feed forward text
 	//				but we should remove any identifier continuation
 	// MDH@02OCT2019 no need for this anymore here: if(endOfInput)deleteIdentifierContinuation(); // remove whatever feed forward text that was associated with the now finished last command token as it will no longer be applicabld
@@ -3367,7 +3367,7 @@ Mtoken* _getNewCommandToken(Mtoken* lastCommandToken,TokenType tokenType,bool on
  * @param offsetToken precedes the first token to create (if any)
  * @return Mcommand* returns a new M command with or without first token as determined by \p withFirstToken
  */
-Mcommand* _getNewCommand(bool withFirstToken,Mtoken const * const offsetToken){Mallocationowner owner=getOwner(__LINE__);
+Mcommand* _getNewCommand(bool withFirstToken,Mtoken const * const offsetToken){DECLARE_OWNER(__LINE__);
 	Mcommand* _command=(Mcommand*)CALLOC_1(sizeof(Mcommand),'K',owner);
 	if(_command!=NULL){
 		// if(amDebugging())(*inputInfoFunction)("New command created.");
@@ -3414,7 +3414,7 @@ Mcommand* _getNewCommand(bool withFirstToken,Mtoken const * const offsetToken){M
  * @param b
  * @return the big integer sum of big integers \p a and \p b
  */
-Mbiginteger* _Iadd(Mbiginteger* a,Mbiginteger* b/*,bool freeonfailure*/){Mallocationowner owner=getOwner(__LINE__);
+Mbiginteger* _Iadd(Mbiginteger* a,Mbiginteger* b/*,bool freeonfailure*/){DECLARE_OWNER(__LINE__);
 	// ASSERT do NOT call with either a or b NULL
 	Mbiginteger* _sum=NULL;
 	if(a!=NULL&&b!=NULL){
@@ -3435,7 +3435,7 @@ Mbiginteger* _Iadd(Mbiginteger* a,Mbiginteger* b/*,bool freeonfailure*/){Malloca
  * @param b
  * @return the big integer product of big integers \p a and \p b
  */
-Mbiginteger* _Imultiply(Mbiginteger* a,Mbiginteger* b/*,bool freeonfailure*/){Mallocationowner owner=getOwner(__LINE__);
+Mbiginteger* _Imultiply(Mbiginteger* a,Mbiginteger* b/*,bool freeonfailure*/){DECLARE_OWNER(__LINE__);
 	Mbiginteger* _product=NULL;
 	if(a!=NULL&&b!=NULL){
 		if(!isBigintegerOne(a)&&!isBigintegerOne(b)){
@@ -3457,7 +3457,7 @@ Mbiginteger* _Imultiply(Mbiginteger* a,Mbiginteger* b/*,bool freeonfailure*/){Ma
  * @param b
  * @return Mbiginteger* the big integer product of big integers \p a and \p b
  */
-Mbiginteger* _Imul(Mbiginteger* a,Mbiginteger* b){Mallocationowner owner=getOwner(__LINE__);
+Mbiginteger* _Imul(Mbiginteger* a,Mbiginteger* b){DECLARE_OWNER(__LINE__);
 	if(NULL==a&&NULL==b)return NULL;
 	if(NULL==a)return _getBigintegerCopy(b);
 	if(NULL==b)return _getBigintegerCopy(a);
@@ -3653,7 +3653,7 @@ Mdecimal* _dsub(Mdecimal* _decimal1,Mdecimal* _decimal2){
  * @param computesinetableValue
  * @return Mvalue*
  */
-Mvalue* Mpi(Mvalue* value,Mvalue* computesinetableValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mpi(Mvalue* value,Mvalue* computesinetableValue){DECLARE_OWNER(__LINE__);
 	// _value should be a positive integer defining the required precision
 	if(amVerboseDebugging())output("Computing pi using decimals.\n");
 	// MDH@18JUN2020: if a list of values
@@ -3725,7 +3725,7 @@ print("Pi = PI(353,5022,5020)")
  * @param value
  * @return Mvalue* a rational approximation of PI in maximally \p value iterations
  */
-Mvalue* pi_ql(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* pi_ql(Mvalue* value){DECLARE_OWNER(__LINE__);
 	Mrational* _rational=NULL;
 	if(value!=NULL&&value->type==VT_INTEGER){
 		long long maxiter=value->value._integer->ll;
@@ -3835,7 +3835,7 @@ Mvalue* pi_ql(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
  * @param value
  * @return Mvalue*
  */
-Mvalue* pi_q(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* pi_q(Mvalue* value){DECLARE_OWNER(__LINE__);
 	if(value!=NULL&&value->type==VT_INTEGER){
 		long long iter=value->value._integer->ll;
 		if(iter>=0){
@@ -3961,7 +3961,7 @@ Mvalue* getResult(Mvalue* indexValue){
  * @param value
  * @return Mvalue* the map representation of an M list wrapped in \p value
  */
-Mvalue* l2m(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* l2m(Mvalue* value){DECLARE_OWNER(__LINE__);
 	Mvalue* _mapValue=NULL;
 	if(value!=NULL&&value->type==VT_LIST){
 		Mmap* _map=owned_map(_getMapOfType(value->type),owner); // a strong map
@@ -3980,7 +3980,7 @@ Mvalue* l2m(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
  * @param value
  * @return Mvalue* the map list representation of the M list wrapped in \p value
  */
-Mvalue* l2ml(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* l2ml(Mvalue* value){DECLARE_OWNER(__LINE__);
 	Mvalue* _maplistValue=NULL;
 	if(value!=NULL&&value->type==VT_LIST){
 		Mlist* _maplist=owned_list(_getListOfType(VT_LIST),owner); // this will give me a strong list
@@ -4000,7 +4000,7 @@ Mvalue* l2ml(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
  * @param value
  * @return Mvalue* the list representation of the M map list wrapped in \p value
  */
-Mvalue* ml2l(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* ml2l(Mvalue* value){DECLARE_OWNER(__LINE__);
 	Mlist* _list=(value!=NULL&&value->type==VT_LIST?(Mlist*)CALLOC_1(sizeof(Mlist),'L',owner):NULL);
 	if(NULL==_list)return NULL;
 	_list->valuetype=value->type;
@@ -4014,7 +4014,7 @@ Mvalue* ml2l(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
  * @param value
  * @return Mvalue* the map representation of the M map list wrapped in \p value
  */
-Mvalue* ml2m(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* ml2m(Mvalue* value){DECLARE_OWNER(__LINE__);
 	Mmap* _map=(value!=NULL&&value->type==VT_LIST?(Mmap*)CALLOC_1(sizeof(Mmap),'M',owner):NULL);
 	if(NULL==_map)return NULL;
 	_map->valuetype=value->type;
@@ -4029,7 +4029,7 @@ Mvalue* ml2m(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
  * @param value
  * @return Mvalue* the map list representation of the M map wrapped in \p value
  */
-Mvalue* m2ml(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* m2ml(Mvalue* value){DECLARE_OWNER(__LINE__);
 	Mlist* _list=(value!=NULL&&value->type==VT_MAP?(Mlist*)CALLOC_1(sizeof(Mlist),'L',owner):NULL);
 	if(NULL==_list)return NULL;
 	_list->valuetype=value->type; // TODO is this right?
@@ -4043,7 +4043,7 @@ Mvalue* m2ml(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
  * @param value
  * @return Mvalue* the list representation of the M map wrapped in \p value
  */
-Mvalue* m2l(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* m2l(Mvalue* value){DECLARE_OWNER(__LINE__);
 	Mlist* _list=(value!=NULL&&value->type==VT_MAP?CALLOC_1(sizeof(Mlist),'L',owner):NULL);
 	if(NULL==_list)return NULL;
 	_list->valuetype=value->type;
@@ -4113,7 +4113,7 @@ typedef union {
  * @param littleEndianOrder when true the octets are returned in little endian order, big endian order otherwise
  * @return Mvalue* the octets representing the long long \p ll wrapped in a M list
  */
-Mvalue* getIntegerDecimalListValue(long long ll,bool littleEndianOrder){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* getIntegerDecimalListValue(long long ll,bool littleEndianOrder){DECLARE_OWNER(__LINE__);
 	Mlist* _dlist=owned_list(_getListOfType(VT_INTEGER),owner);
 	if(NULL==_dlist)return NULL;
 	longlongunion llu;
@@ -4131,7 +4131,7 @@ const char* const REAL_OCTET_INDEX_IDS[]={"1","2","3","4","5","6","7","8","9","1
  * @param littleEndianOrder when true returns the octets in little endian order, when false in big endian order
  * @return Mvalue* the M map wrapper containing the octets by (1-based) index of \p ld
  */
-Mvalue* getLongDoubleDecimalMapValue(long double ld,bool littleEndianOrder){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* getLongDoubleDecimalMapValue(long double ld,bool littleEndianOrder){DECLARE_OWNER(__LINE__);
 	Mmap* _dmap=owned_map(_getMapOfType(VT_UNDEFINED),owner); // not just for storing integers!!!
 	if(NULL==_dmap)return NULL;
 	longdoubleunion lld;
@@ -4163,7 +4163,7 @@ Mvalue* getLongDoubleDecimalMapValue(long double ld,bool littleEndianOrder){Mall
  * @param ll
  * @return char* the text represention of long long \p ll
  */
-char* _getIntegerCharacters(long long ll){//Mallocationowner owner=getOwner(__LINE__);
+char* _getIntegerCharacters(long long ll){//DECLARE_OWNER(__LINE__);
 	char str[41];sprintf(str,"%lld",ll);return _strdup(str); // MDH@25NOV2020: for 128-bits 40 characters should do (39 if not signed)
 }
 /**
@@ -4173,7 +4173,7 @@ char* _getIntegerCharacters(long long ll){//Mallocationowner owner=getOwner(__LI
  * @param ascendingindex
  * @return Mvalue*
  */
-Mvalue* getStringDecimalMapValue(Mstring* str,bool ascendingindex){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* getStringDecimalMapValue(Mstring* str,bool ascendingindex){DECLARE_OWNER(__LINE__);
 	if(NULL==str)return NULL;
 	Mmap* _dmap=owned_map(_getMapOfType(VT_INTEGER),owner);
 	if(NULL==_dmap)return NULL;
@@ -4209,7 +4209,7 @@ Mvalue* getStringDecimalMapValue(Mstring* str,bool ascendingindex){Mallocationow
  * @param ascendingindex the order in which to return the octet of the characters in \p text
  * @return Mvalue* a map with the integer representation of each character in the text wrapped in \p text
  */
-Mvalue* getTextDecimalMapValue(Mtext* text,bool ascendingindex){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* getTextDecimalMapValue(Mtext* text,bool ascendingindex){DECLARE_OWNER(__LINE__);
 	if(NULL==text)return NULL;
 	Mmap* _dmap=owned_map(_getMapOfType(VT_INTEGER),owner);
 	if(NULL==_dmap)return NULL;
@@ -4246,7 +4246,7 @@ Mvalue* getTextDecimalMapValue(Mtext* text,bool ascendingindex){Mallocationowner
  * @param littleEndianOrder when true, the octets are returned in little endian order, when false in big endian order
  * @return Mvalue* the M list wrapper containing at most 10 octets represented in long double \p ld in little or big endian order
  */
-Mvalue* getLongDoubleDecimalListValue(long double ld,bool littleEndianOrder){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* getLongDoubleDecimalListValue(long double ld,bool littleEndianOrder){DECLARE_OWNER(__LINE__);
 	Mlist* _dlist=owned_list(_getListOfType(VT_INTEGER),owner);
 	if(NULL==_dlist)return NULL;
 	longdoubleunion lld;
@@ -4266,7 +4266,7 @@ Mvalue* getLongDoubleDecimalListValue(long double ld,bool littleEndianOrder){Mal
  * @param value
  * @return Mvalue* a M list wrapper representating whatever is wrapped in \p value
  */
-Mvalue* Ml(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Ml(Mvalue* value){DECLARE_OWNER(__LINE__);
 	///if(value!=NULL){
 		if(value!=NULL&&value->type==VT_LIST)return value;
 		// we'll be needing a return list
@@ -4339,7 +4339,7 @@ Mvalue* Ml(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
  * @param value
  * @return Mvalue* a M map wrapper representing whatever is wrapped in \p value
  */
-Mvalue* Mm(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mm(Mvalue* value){DECLARE_OWNER(__LINE__);
 	if(value!=NULL){
 		if(value->type==VT_MAP)return value;
 		Mmap* _map=owned_map(__map("Mm"),owner);
@@ -4402,7 +4402,7 @@ Mvalue* Mm(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
  * @param value
  * @return Mvalue*
  */
-Mvalue* Ma(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Ma(Mvalue* value){DECLARE_OWNER(__LINE__);
 	if(value!=NULL){
 		//q2outputValue("Casting '",value,"' to an array.\n");
 		if(value->type==VT_ARRAY)return value;
@@ -4488,7 +4488,7 @@ Mvalue* Ma(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
  * @param precision
  * @return Mvalue* the wrapped M decimal represented by \p value with \p precision number of decimal digits
  */
-Mvalue* Md(Mvalue* value,Mvalue* precisionValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Md(Mvalue* value,Mvalue* precisionValue){DECLARE_OWNER(__LINE__);
 	Mvalue* dValue=value;
 	// MDH@15APR2025: can't apply Md to a single argument, because it also expects a second argument
 	if(value!=NULL&&value->type!=VT_DECIMAL){
@@ -4568,7 +4568,7 @@ Mvalue* Mo(Mvalue* value){ // little-endian representation list to return
  * @param value
  * @return Mvalue* the wrapped M list with big endian order octets of \p value
  */
-Mvalue* MO(Mvalue* value){Mallocationowner owner=getOwner(__LINE__); // big endian decimal representation list to return
+Mvalue* MO(Mvalue* value){DECLARE_OWNER(__LINE__); // big endian decimal representation list to return
 	if(value!=NULL){
 		switch(value->type){
 			case VT_ARRAY:return _getValueOfArray(appliedToArray(value->value._array,MO,VT_UNDEFINED));
@@ -4591,7 +4591,7 @@ Mvalue* MO(Mvalue* value){Mallocationowner owner=getOwner(__LINE__); // big endi
  * @param value
  * @return Mvalue* the wrapped M integer representation of \p value
  */
-Mvalue* Mi(Mvalue* value){//Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mi(Mvalue* value){//DECLARE_OWNER(__LINE__);
 	if(value==NULL)return NULL;
 	if(value->type==VT_ARRAY)return _getValueOfArray(appliedToArray(value->value._array,Mi,VT_UNDEFINED));
 	if(value->type==VT_LIST)return _getValueOfList(appliedToList(value->value._list,Mi,VT_UNDEFINED));
@@ -4608,7 +4608,7 @@ Mvalue* Mi(Mvalue* value){//Mallocationowner owner=getOwner(__LINE__);
  * @param value
  * @return Mvalue* the wrapped M big integer representation of \p value
  */
-Mvalue* Mb(Mvalue* value){//Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mb(Mvalue* value){//DECLARE_OWNER(__LINE__);
 	if(value==NULL)return NULL;
 	if(value->type==VT_ARRAY)return _getValueOfArray(appliedToArray(value->value._array,Mb,VT_UNDEFINED));
 	if(value->type==VT_LIST)return _getValueOfList(appliedToList(value->value._list,Mb,VT_UNDEFINED));
@@ -4728,7 +4728,7 @@ long double getReal(Mfloat* real){return(real!=NULL?real->ld:M_LD_NAN);}
  * @param delta the assumed inpurity added
  * @return Mrational* the purified M rational of \p pureRational with assumed delta \p delta
  */
-Mrational* _getPurifiedRational(Mrational* pureRational,long double delta){Mallocationowner owner=getOwner(__LINE__);
+Mrational* _getPurifiedRational(Mrational* pureRational,long double delta){DECLARE_OWNER(__LINE__);
 	Mrational* _purifiedRational=NULL;
 	if(pureRational!=NULL){
 		// convert delta into a rational
@@ -4751,7 +4751,7 @@ Mrational* _getPurifiedRational(Mrational* pureRational,long double delta){Mallo
  * @param value
  * @return Mvalue* the wrapped rational equivalent of \p value
  */
-Mvalue* MQ(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* MQ(Mvalue* value){DECLARE_OWNER(__LINE__);
 	if(NULL==value)return NULL;
 	if(value->type==VT_RATIONAL)return value; // if the value holds a rational itself, return just that
 	if(value->type==VT_ARRAY)return _getValueOfArray(appliedToArray(value->value._array,MQ,VT_UNDEFINED));
@@ -4774,7 +4774,7 @@ Mvalue* MQ(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
  * @param value
  * @return Mvalue* the wrapped (purified) rational equivalent of \p value
  */
-Mvalue* Mq(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mq(Mvalue* value){DECLARE_OWNER(__LINE__);
 	if(NULL==value)return NULL;
 	if(value->type==VT_ARRAY)return _getValueOfArray(appliedToArray(value->value._array,Mq,VT_UNDEFINED));
 	if(value->type==VT_LIST)return _getValueOfList(appliedToList(value->value._list,Mq,VT_UNDEFINED));
@@ -4846,7 +4846,7 @@ Mvalue* Mf(Mvalue* value){
  * @param format a wrapped integer determining whether to left-align or right-align the text representation
  * @return Mvalue* the wrapped M text equivalent of \p value
  */
-Mvalue* Mt(Mvalue* value,Mvalue* format){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mt(Mvalue* value,Mvalue* format){DECLARE_OWNER(__LINE__);
 	Mvalue* _result=NULL;
 	if(value!=NULL&&(format==NULL||format->type==VT_INTEGER)){
 		// MDH@10DEC2020: this is a bit of an issue with time values in that _getValueText technically returns the epoch time text representation
@@ -4937,7 +4937,7 @@ Mvalue* Msum(Mvalue* value){
  * @param maintainsValuetype whether or not to maintain the list value type
  * @return Mvalue* the wrapped M list with M function \p function applied to the elements of \p _list
  */
-Mvalue* _functionAppliedToList(Mlist* _list,OneArgumentFunction function,bool maintainsValuetype){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _functionAppliedToList(Mlist* _list,OneArgumentFunction function,bool maintainsValuetype){DECLARE_OWNER(__LINE__);
 	// scalars are to be added to each element of the original list
 	// lists are to be added to the elements at the same position, so listwise
 	Mlist* _result=NULL;
@@ -4957,7 +4957,7 @@ Mvalue* _functionAppliedToList(Mlist* _list,OneArgumentFunction function,bool ma
  * @param maintainsValuetype
  * @return Mvalue* the wrapped M array with M function \p function applied to the elements of \p _array
  */
-Mvalue* _functionAppliedToArray(Marray* _array,OneArgumentFunction function,bool maintainsValuetype){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _functionAppliedToArray(Marray* _array,OneArgumentFunction function,bool maintainsValuetype){DECLARE_OWNER(__LINE__);
 	// scalars are to be added to each element of the original list
 	// lists are to be added to the elements at the same position, so listwise
 	Marray* _result=NULL;
@@ -4993,7 +4993,7 @@ Mvalue* _functionAppliedToArray(Marray* _array,OneArgumentFunction function,bool
  * @param maintainsValuetype whether or not to maintain the value type
  * @return Mvalue* the wrapped M map with function \p function applied to all values in \p _map
  */
-Mvalue* _functionAppliedToMap(Mmap* _map,OneArgumentFunction function,bool maintainsValuetype){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _functionAppliedToMap(Mmap* _map,OneArgumentFunction function,bool maintainsValuetype){DECLARE_OWNER(__LINE__);
 	Mmap* _result=NULL;
 	if(_map!=NULL&&function!=NULL){
 		_result=owned_map(__map("_functionAppliedToMap"),owner); // this could pose a problem as the function may not return the same value type as the elements in the list (i.e. if it doesn't we're in trouble!!!!)
@@ -5020,7 +5020,7 @@ Mvalue* _functionAppliedToMap(Mmap* _map,OneArgumentFunction function,bool maint
  * @param value
  * @return Mvalue* the reciprocal of \p value
  */
-Mvalue* Mreciprocal(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mreciprocal(Mvalue* value){DECLARE_OWNER(__LINE__);
 	Mvalue* _reciprocalValue=NULL;
 	if(value!=NULL)
 	switch(value->type){
@@ -5055,7 +5055,7 @@ Mvalue* Mreciprocal(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
  * @param separator
  * @return Mstring* the M string wrapping the text representation of all elements of \p list separated by \p separator
  */
-static Mstring* _getConcatenated(Mlist* list,char* separator){Mallocationowner owner=getOwner(__LINE__);
+static Mstring* _getConcatenated(Mlist* list,char* separator){DECLARE_OWNER(__LINE__);
 	Mstring* _concatenated=owned_string(__string(),owner);
 	if(_concatenated!=NULL){
 		Mlistelement* listelement=list->_first;
@@ -5087,7 +5087,7 @@ static Mstring* _getConcatenated(Mlist* list,char* separator){Mallocationowner o
  * @param value2
  * @return Mvalue* the wrapped M text representation of wrapped M list \p value1 using \p value2 as separator
  */
-Mvalue* Mconcat(Mvalue* value1,Mvalue* value2){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mconcat(Mvalue* value1,Mvalue* value2){DECLARE_OWNER(__LINE__);
 	Mvalue* _concatValue=NULL;
 	// the first value would be the list of things to concatenate, the second value the separator text (if any)
 	if(value1!=NULL){
@@ -5115,7 +5115,7 @@ Mvalue* Mconcat(Mvalue* value1,Mvalue* value2){Mallocationowner owner=getOwner(_
  * @param value
  * @return Mvalue* the Fibonacci number at integer index \p value
  */
-Mvalue* Mfibonacci(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfibonacci(Mvalue* value){DECLARE_OWNER(__LINE__);
 	// are we allowing big integers?
 	if(NULL==value)return NULL;
 	if(value->type==VT_ARRAY)return _functionAppliedToArray(value->value._array,Mfibonacci,false);
@@ -5289,7 +5289,7 @@ Mtoken* expressionToken=NULL; // the current evaluation token
  * @param _token
  * @return Mtoken* a copy of \p _token ready for evaluation
  */
-Mtoken* _getEvaluatableTokenCopy(Mtoken* _token){Mallocationowner owner=getOwner(__LINE__);
+Mtoken* _getEvaluatableTokenCopy(Mtoken* _token){DECLARE_OWNER(__LINE__);
 	Mtoken* _tokenCopy=(_token!=NULL?owned_token(__token(),owner):NULL);
 	if(_tokenCopy!=NULL){
 		if(amVerbose()){
@@ -5318,7 +5318,7 @@ Mtoken* _getEvaluatableTokenCopy(Mtoken* _token){Mallocationowner owner=getOwner
  * @param weak whether or not the result list should be flagged as weak
  * @return Mvalue* the evaluated list from the current expression being evaluated
  */
-static Mvalue* getValueOfList(TokenType endTokenType,uint32_t maximumNumberOfElements,uint32_t numberOfElementsToNotEvaluate,bool weak){Mallocationowner owner=getOwner(__LINE__);
+static Mvalue* getValueOfList(TokenType endTokenType,uint32_t maximumNumberOfElements,uint32_t numberOfElementsToNotEvaluate,bool weak){DECLARE_OWNER(__LINE__);
 	Mtoken* expressionToken=getEnvironmentExpressionToken(); // does NOT need to be freed, so no _ in front of it!
 	if(amVerboseDebugging())
 		output("Composing a list of %u elements with %u unevaluatable elements starting with '%s'.\n",maximumNumberOfElements,numberOfElementsToNotEvaluate,string(expressionToken->text));
@@ -5449,7 +5449,7 @@ static Mvalue* getValueOfArray(){
  *
  * @return Mvalue* the evaluated value of a map in the expression being evaluated
  */
-static Mvalue* getValueOfMap(){Mallocationowner owner=getOwner(__LINE__);
+static Mvalue* getValueOfMap(){DECLARE_OWNER(__LINE__);
 	Mtoken* expressionToken=getEnvironmentExpressionToken(); // MDH@17JUL2019: one of five functions that use and advance the current expression token
 	Mmap* _map=(Mmap*)CALLOC_1(sizeof(Mmap),'M',owner);
 	/* MDH@27MAY2020 replacing:
@@ -5505,7 +5505,7 @@ static Mvalue* getValueOfMap(){Mallocationowner owner=getOwner(__LINE__);
  * @param _argumentMap
  * @return Mvalue* the evaluated value of a function call in the expression being evaluated
  */
-static Mvalue* getValueOfFunctionCall(Mfunction* _function,char* functionName,Mmap* _argumentMap){Mallocationowner owner=getOwner(__LINE__);
+static Mvalue* getValueOfFunctionCall(Mfunction* _function,char* functionName,Mmap* _argumentMap){DECLARE_OWNER(__LINE__);
 	////////Mvalue* _resultValue=NULL;
 	switch(_function->type){
 		case FT_USER:
@@ -5656,7 +5656,7 @@ static Mvalue* getValueOfFunctionCall(Mfunction* _function,char* functionName,Mm
  * @param functionName
  * @return FunctionBodyRequest* a new function body request of the function with name \p functionName
  */
-FunctionBodyRequest* __functionbodyrequest(char const * const functionName){Mallocationowner owner=getOwner(__LINE__);
+FunctionBodyRequest* __functionbodyrequest(char const * const functionName){DECLARE_OWNER(__LINE__);
 	FunctionBodyRequest* _functionBodyRequest=NULL;
 	if(functionName!=NULL&&strlen(functionName)>0){
 		_functionBodyRequest=CALLOC_1(sizeof(FunctionBodyRequest),'9',owner);
@@ -5761,7 +5761,7 @@ Mallocationowner getCurrentFunctionBodyInputOwner(){return owner_currentFunction
  * @return true on success
  * @return false on failure
  */
-bool createFunctionBodyInput(FunctionBodyRequest const * const _functionBodyRequest){Mallocationowner owner=getOwner(__LINE__);
+bool createFunctionBodyInput(FunctionBodyRequest const * const _functionBodyRequest){DECLARE_OWNER(__LINE__);
 	// ASSERT don't call with _firstFunctionBodyRequest equal to NULL
 	///////////if(!_firstFunctionBodyRequest)return false;
 	// MDH@21OCT2020 BUG FIX: somehow OWNED did't work is that because CALLOC_1 doesn't return a disowned thingie (yes I guess so)????? because it's a module variable it's better to immediately own it correctly
@@ -5870,7 +5870,7 @@ bool endFunctionBodyInput(){
  * @param _value the Mvalue to wrap
  * @return the created M value reference
  */
-Mvaluereference* _getValuereference(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+Mvaluereference* _getValuereference(Mvalue* _value){DECLARE_OWNER(__LINE__);
 	if(amVerboseDebugging())
 		q2outputValue("Wrapping value '",_value,"'.\n");
 	Mvaluereference* _valuereference=(Mvaluereference*)CALLOC_1(sizeof(Mvaluereference),'5',owner);
@@ -5919,7 +5919,7 @@ void outputValuereference(char* prefix,Mvaluereference* _valuereference,char* su
  * @param _valuereference
  * @return Mvalue* the M value referenced by M value reference \p _valuereference
  */
-Mvalue* getReferencedValue(Mvaluereference* _valuereference){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* getReferencedValue(Mvaluereference* _valuereference){DECLARE_OWNER(__LINE__);
 	bool report=(amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL));
 	// _itemid now represents the entire list of index/attribute name combinations
 	Mvalue* referencedValue=NULL; // starting out with the actual value in the reference
@@ -6317,7 +6317,7 @@ Mvalue* getReferencedValue(Mvaluereference* _valuereference){Mallocationowner ow
  * @return true on success
  * @return false on failure
  */
-bool setReferencedValue(Mvaluereference * const _valuereference,Mallocationowner owner_valuereference,Mvalue* _newValue){Mallocationowner owner=getOwner(__LINE__);
+bool setReferencedValue(Mvaluereference * const _valuereference,Mallocationowner owner_valuereference,Mvalue* _newValue){DECLARE_OWNER(__LINE__);
 	bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL);
 	bool result=false;
 	if(_valuereference!=NULL&&_valuereference->_name!=NULL){
@@ -6908,7 +6908,7 @@ void outputLastTokenChar(Mtoken* _token){
  * @param endTokenTypeCount
  * @return Mvaluereference* the next value reference from the current expression being evaluated
  */
-Mvaluereference* _getValueReference(char* info,TokenType endTokenTypes[],uint8_t endTokenTypeCount){Mallocationowner owner=getOwner(__LINE__);
+Mvaluereference* _getValueReference(char* info,TokenType endTokenTypes[],uint8_t endTokenTypeCount){DECLARE_OWNER(__LINE__);
 
 	Mtoken* expressionToken=getEnvironmentExpressionToken();
 
@@ -7532,7 +7532,7 @@ Mvaluereference* _getValueReference(char* info,TokenType endTokenTypes[],uint8_t
  * @return Mvalue* the 1 value in the given value type \p valuetype
  */
 /*
-Mvalue* _getValueOneOfType(Mvaluetype valuetype){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _getValueOneOfType(Mvaluetype valuetype){DECLARE_OWNER(__LINE__);
 	switch(valuetype){
 		case VT_TIME:
 		case VT_INTEGER: return _getIntegerValue(1);
@@ -7610,7 +7610,7 @@ long double getFloatValuePower(Mvalue* _baseValue,long double power){
  * @param mpd_context
  * @return Mdecimal* the decimal power of decimal base \p base and decimal exponent \p exponent
  */
-Mdecimal* _getDecimalPower(mpd_t* base,mpd_t* exponent,mpd_context_t* mpd_context){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _getDecimalPower(mpd_t* base,mpd_t* exponent,mpd_context_t* mpd_context){DECLARE_OWNER(__LINE__);
 	Mdecimal* _decimalPower=NULL;
 	if(base!=NULL&&exponent!=NULL&&mpd_context!=NULL){
 		_decimalPower=owned_decimal(__decimal(mpd_context,0,0),owner);
@@ -7634,7 +7634,7 @@ Mdecimal* _getDecimalPower(mpd_t* base,mpd_t* exponent,mpd_context_t* mpd_contex
  * @param exponentBiginteger
  * @return Mbiginteger* the big integer power of big integer base \p baseBiginteger and big integer exponent \p exponentBiginteger
  */
-Mbiginteger* _getBigintegerPowerWithPositiveBigintegerExponent(Mbiginteger* baseBiginteger,Mbiginteger* exponentBiginteger){Mallocationowner owner=getOwner(__LINE__);
+Mbiginteger* _getBigintegerPowerWithPositiveBigintegerExponent(Mbiginteger* baseBiginteger,Mbiginteger* exponentBiginteger){DECLARE_OWNER(__LINE__);
 	// ASSERT assuming exponentBiginteger is positive (so never zero!!!)
 	Mbiginteger* _resultBiginteger=NULL;
 	if(baseBiginteger!=NULL&&exponentBiginteger!=NULL){
@@ -7676,7 +7676,7 @@ Mbiginteger* _getBigintegerPowerWithPositiveBigintegerExponent(Mbiginteger* base
  * @param exponentBiginteger
  * @return Mvalue* the wrapped big integer power of big integer base \p baseBiginteger and big integer exponent \p exponentBiginteger
  */
-Mvalue* _getBigintegerBigintegerPowerValue(Mbiginteger* baseBiginteger,Mbiginteger* exponentBiginteger){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _getBigintegerBigintegerPowerValue(Mbiginteger* baseBiginteger,Mbiginteger* exponentBiginteger){DECLARE_OWNER(__LINE__);
 	Mbiginteger* _bigintegerPower=NULL;
 	bool neg=false;
 	if(baseBiginteger!=NULL&&exponentBiginteger!=NULL){
@@ -7702,7 +7702,7 @@ Mvalue* _getBigintegerBigintegerPowerValue(Mbiginteger* baseBiginteger,Mbiginteg
  * @param exponentBiginteger
  * @return Mrational* the rational power of rational base \p baseRational and big integer exponent \p exponentBiginteger
  */
-Mrational* _getRationalBigintegerPower(Mrational* baseRational,Mbiginteger* exponentBiginteger){Mallocationowner owner=getOwner(__LINE__);
+Mrational* _getRationalBigintegerPower(Mrational* baseRational,Mbiginteger* exponentBiginteger){DECLARE_OWNER(__LINE__);
 	// the result is the rational of the power of the numerator and the power of the denominator
 	// if the exponent is negative we simply exchange the numerator and the denominator!!
 	Mrational* _rationalPower=NULL;
@@ -7747,7 +7747,7 @@ mpd_context_t* getContextOfDecimals(Mdecimal* d1,Mdecimal* d2){// TODO check own
  * @param exponentBiginteger
  * @return Mvalue* the wrapped power of base \p baseValue and exponent \p exponentBiginteger
  */
-Mvalue* _getBigintegerPowerValue(Mvalue* baseValue,Mbiginteger* exponentBiginteger){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _getBigintegerPowerValue(Mvalue* baseValue,Mbiginteger* exponentBiginteger){DECLARE_OWNER(__LINE__);
 	// the general idea is to recursively half the exponent until we end up with having to compute the square which is easy to do
 	// but perhaps we should delegate further to functions that deal with specific base value types
 	if(baseValue!=NULL)
@@ -7795,7 +7795,7 @@ Mvalue* _getBigintegerPowerValue(Mvalue* baseValue,Mbiginteger* exponentBiginteg
  * @param exponentBiginteger
  * @return Mdecimal* the decimal power of base decimal \p baseDecimal and big integer exponent \p exponentBiginteger
  */
-Mdecimal* _getDecimalPowerWithPositiveBigintegerExponent(Mdecimal* baseDecimal,Mbiginteger* exponentBiginteger){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _getDecimalPowerWithPositiveBigintegerExponent(Mdecimal* baseDecimal,Mbiginteger* exponentBiginteger){DECLARE_OWNER(__LINE__);
 	// ASSERT assuming exponentBiginteger is positive (so never zero!!!)
 	Mdecimal* _resultDecimal=NULL;
 	if(baseDecimal!=NULL&&exponentBiginteger!=NULL){
@@ -7851,7 +7851,7 @@ Mdecimal* _getDecimalPowerWithPositiveBigintegerExponent(Mdecimal* baseDecimal,M
  * @param powerBiginteger the power of base big integer \p baseBiginteger and exponent big integer \p exponentBiginteger
  * @return mp_err the result error code
  */
-mp_err computeBigintegerPower(Mbiginteger const * const baseBiginteger,Mbiginteger const * const exponentBiginteger,Mbiginteger * const powerBiginteger){Mallocationowner owner=getOwner(__LINE__);
+mp_err computeBigintegerPower(Mbiginteger const * const baseBiginteger,Mbiginteger const * const exponentBiginteger,Mbiginteger * const powerBiginteger){DECLARE_OWNER(__LINE__);
 	mp_err result=(baseBiginteger!=NULL&&exponentBiginteger!=NULL&&powerBiginteger!=NULL?MP_OKAY:MP_ERR);
 	if(result==MP_OKAY){
 		if(!isBigintegerOne(baseBiginteger)&&!isBigintegerZero(exponentBiginteger)){
@@ -7889,7 +7889,7 @@ mp_err computeBigintegerPower(Mbiginteger const * const baseBiginteger,Mbiginteg
  * @param rootDegreeBiginteger
  * @return Mrational* the \p rootDegreeBiginteger root of rational \p rootArgumentRational
  */
-Mrational* _getRationalBigintegerRootRational(Mrational* rootArgumentRational,Mbiginteger* rootDegreeBiginteger){Mallocationowner owner=getOwner(__LINE__);
+Mrational* _getRationalBigintegerRootRational(Mrational* rootArgumentRational,Mbiginteger* rootDegreeBiginteger){DECLARE_OWNER(__LINE__);
 	// ASSERT root degree big integer must NOT be negative, and use a single mp_digit (otherwise computing the function value computation is too hard)
 	Mrational* _rationalBigintegerRootRational=NULL;
 	if(rootArgumentRational!=NULL&&rootDegreeBiginteger!=NULL){
@@ -8196,7 +8196,7 @@ Mrational* _getRationalBigintegerRootRational(Mrational* rootArgumentRational,Mb
  * @param rootDegreeBiginteger
  * @return Mvalue* the \p rootDegreeBiginteger root of \p rootArgumentValue
  */
-Mvalue* _getBigintegerRootValue(Mvalue* rootArgumentValue,Mbiginteger* rootDegreeBiginteger){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _getBigintegerRootValue(Mvalue* rootArgumentValue,Mbiginteger* rootDegreeBiginteger){DECLARE_OWNER(__LINE__);
 	Mvalue* _bigintegerRootValue=NULL;
 	if(rootArgumentValue!=NULL&&rootDegreeBiginteger!=NULL){
 		if(amVerbose())
@@ -8380,7 +8380,7 @@ Mvalue* _getBigintegerRootValue(Mvalue* rootArgumentValue,Mbiginteger* rootDegre
  * @param _value2
  * @return Mvalue* the power of base \p _value1 and exponent \p _value2
  */
-Mvalue* Mpower(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mpower(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1||NULL==_value2)return NULL;
 	if(_value1->type==VT_ARRAY)return _appliedToArray(_value1->value._array,_value2,Mpower,true);
 	if(_value2->type==VT_ARRAY)return _appliedToArray2(_value1,_value2->value._array,Mpower,true);
@@ -8665,7 +8665,7 @@ Mvalue* epower(Mvalue* _value1,Mvalue* _value2){
  * @param _value2
  * @return Mvalue* the integer quotient of \p _value1 and \p _value2
  */
-Mvalue* integerdivide(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* integerdivide(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1||NULL==_value2)return NULL;
 	if(_value1->type==VT_ARRAY)return _appliedToArray(_value1->value._array,_value2,integerdivide,false);
 	if(_value1->type==VT_LIST)return _appliedToList(_value1->value._list,_value2,integerdivide,false);
@@ -8810,7 +8810,7 @@ Mvalue* integerdivide(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=ge
  * @param _value2
  * @return Mvalue* \p _value1 modulo \p _value2
  */
-Mvalue* divideremainder(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* divideremainder(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1||NULL==_value2)return NULL;
 	if(_value1->type==VT_ARRAY)return _appliedToArray(_value1->value._array,_value2,divideremainder,false);
 	if(_value1->type==VT_LIST)return _appliedToList(_value1->value._list,_value2,divideremainder,false);
@@ -8955,7 +8955,7 @@ static long long not(long long boolean){return(boolean==M_LL_INVALID?M_LL_INVALI
  * @param _value2
  * @return Mvalue* the bitwise xor of \p _value1 and \p _value2
  */
-Mvalue* bitwisexor(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* bitwisexor(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1||NULL==_value2)return NULL;
 	if(_value1->type==VT_ARRAY)return _appliedToArray(_value1->value._array,_value2,bitwisexor,false);
 	if(_value1->type==VT_LIST)return _appliedToList(_value1->value._list,_value2,bitwisexor,false);
@@ -8989,7 +8989,7 @@ Mvalue* bitwisexor(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOw
  * @param _value2
  * @return Mvalue* the bitwise and of \p _value1 or \p _value2
  */
-Mvalue* bitwiseand(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* bitwiseand(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1||NULL==_value2)return NULL;
 	if(_value1->type==VT_ARRAY)return _appliedToArray(_value1->value._array,_value2,bitwiseand,false);
 	if(_value1->type==VT_LIST)return _appliedToList(_value1->value._list,_value2,bitwiseand,false);
@@ -9022,7 +9022,7 @@ Mvalue* bitwiseand(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOw
  * @param _value2
  * @return Mvalue* the bitwise or of \p _value1 and \p _value2
  */
-Mvalue* bitwiseor(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* bitwiseor(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1||NULL==_value2)return NULL;
 	if(_value1->type==VT_ARRAY)return _appliedToArray(_value1->value._array,_value2,bitwiseor,false);
 	if(_value1->type==VT_LIST)return _appliedToList(_value1->value._list,_value2,bitwiseor,false);
@@ -9058,7 +9058,7 @@ Mvalue* bitwiseor(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwn
  * @param _value2
  * @return Mvalue* the logical or of \p _value1 and \p _value2
  */
-Mvalue* logicaland(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* logicaland(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1||NULL==_value2)return NULL;
 	if(_value1->type==VT_ARRAY)return _appliedToArray(_value1->value._array,_value2,logicaland,false);
 	if(_value1->type==VT_LIST)return _appliedToList(_value1->value._list,_value2,logicaland,false);
@@ -9081,7 +9081,7 @@ Mvalue* logicaland(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOw
 	}
 	return NULL;
 }
-Mvalue* logicalor(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* logicalor(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1||NULL==_value2)return NULL;
 	if(_value1->type==VT_ARRAY)return _appliedToArray(_value1->value._array,_value2,logicalor,false);
 	if(_value1->type==VT_LIST)return _appliedToList(_value1->value._list,_value2,logicalor,false);
@@ -9126,7 +9126,7 @@ long long integerShift(long long integer,long long shift){
  * @param _value2
  * @return Mvalue* p _value1 shifted left by \p _value2
  */
-Mvalue* Mshiftleft(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mshiftleft(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1||NULL==_value2)return NULL;
 	if(_value1->type==VT_ARRAY)return _appliedToArray(_value1->value._array,_value2,Mshiftleft,false);
 	if(_value1->type==VT_LIST)return _appliedToList(_value1->value._list,_value2,Mshiftleft,false);
@@ -9302,7 +9302,7 @@ Mvalue* Mshiftleft(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOw
  * @param _value2
  * @return Mvalue* \p _value1 shifted right \p _value2
  */
-Mvalue* Mshiftright(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mshiftright(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1||NULL==_value2)return NULL;
 	if(_value1->type==VT_ARRAY)return _appliedToArray(_value1->value._array,_value2,Mshiftright,false);
 	if(_value1->type==VT_LIST)return _appliedToList(_value1->value._list,_value2,Mshiftright,false);
@@ -9511,7 +9511,7 @@ Mvalue* Msmallerthan(Mvalue* _value1,Mvalue* _value2){
  * @param _value2
  * @return long long M_TRUE if \p _value1 is larger than \p _value2 , M_FALSE otherwise
  */
-static long long largerthan(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+static long long largerthan(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1&&NULL==_value2)return M_FALSE; // both NULL, so not larger than
 	if(NULL==_value1||NULL==_value2)return(_value1!=NULL?M_TRUE:M_FALSE); // if at least one of them is NULL the result is M_TRUE if _value1 is __not__ NULL (and _value2 is NULL therefore), otherwise both are NULL and they are equal
 	// MDH@02NOV2020: comparing texts
@@ -9599,7 +9599,7 @@ Mvalue* Mlargerthan(Mvalue* _value1,Mvalue* _value2){
  * @param _value2
  * @return long long M_TRUE if \p _value1 is larger than or equal to \p _value2 , M_FALSE otherwise
  */
-long long largerthanorequalto(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+long long largerthanorequalto(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1&&NULL==_value2)return M_TRUE; // both NULL
 	if(NULL==_value1||NULL==_value2)return(_value1!=NULL?M_FALSE:M_TRUE); // if _value1 is NULL, it is smaller, so false, otherwise _value2 is NULL and yes _value1 is larger
 	// MDH@02NOV2020: comparing texts
@@ -9686,7 +9686,7 @@ Mvalue* Mlargerthanorequalto(Mvalue* _value1,Mvalue* _value2){
  * @param _value2
  * @return long long M_TRUE if \p _value1 is not equal to \p _value2 , M_FALSE otherwise
  */
-static long long unequalto(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+static long long unequalto(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1&&NULL==_value2)return M_FALSE; // both NULL, so not unequal
 	if(NULL==_value1||NULL==_value2)return M_TRUE; // not both NULL, so unequal
 	// MDH@02NOV2020: comparing texts
@@ -9777,7 +9777,7 @@ Mvalue* Munequalto(Mvalue* _value1,Mvalue* _value2){
  * @param _value2
  * @return long long M_TRUE if \p _value1 is equal to \p _value2 , M_FALSE otherwise
  */
-static long long equalto(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+static long long equalto(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1&&NULL==_value2)return M_TRUE; // both NULL, so equal
 	if(NULL==_value1||NULL==_value2)return M_FALSE; // either NULL but not both, definitely not equal
 	// MDH@02NOV2020: comparing texts
@@ -9879,7 +9879,7 @@ Mvalue* Mequalto(Mvalue* _value1,Mvalue* _value2){
  * @param _value2
  * @return long long M_TRUE if \p _value1 is smaller than or equal to \p _value2 , M_FALSE otherwise
  */
-static long long smallerthanorequalto(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+static long long smallerthanorequalto(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1&&NULL==_value2)return M_FALSE; // MDH@30MAR2023: OOPS forgotten earlier
 	if(NULL==_value1||NULL==_value2)return(_value1!=NULL?M_FALSE:M_TRUE); // if at least one of them is NULL, if _value1 is, the result should be false, true otherwise
 	// MDH@02NOV2020: comparing texts
@@ -9958,7 +9958,7 @@ static long long smallerthanorequalto(Mvalue* _value1,Mvalue* _value2){Mallocati
  * @param _value2
  * @return Mvalue* M_TRUEs when \p _value1 is smaller than or equal to \p _value2 , M_FALSEs otherwise
  */
-Mvalue* Msmallerthanorequalto(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Msmallerthanorequalto(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(_value1!=NULL&&_value1->type==VT_ARRAY)return _appliedToArray(_value1->value._array,_value2,Msmallerthanorequalto,false);
 	if(_value1!=NULL&&_value1->type==VT_LIST)return _appliedToList(_value1->value._list,_value2,Msmallerthanorequalto,false);
 	if(_value2!=NULL&&_value2->type==VT_ARRAY)return _appliedToArray2(_value1,_value2->value._array,Msmallerthanorequalto,false);
@@ -9977,7 +9977,7 @@ Mvalue* Msmallerthanorequalto(Mvalue* _value1,Mvalue* _value2){Mallocationowner 
  * @param up the direction set to true when \p firstRangeValue <= \p lastRangeValue , false otherwise
  * @return Mlist* he range of values starting with \p firstRangeValue and ending with \p lastRangeValue
  */
-static Mlist* _getScalarRangeList(Mvalue* firstRangeValue,Mvalue* lastRangeValue, bool *up){Mallocationowner owner=getOwner(__LINE__);
+static Mlist* _getScalarRangeList(Mvalue* firstRangeValue,Mvalue* lastRangeValue, bool *up){DECLARE_OWNER(__LINE__);
 	Mlist* _scalarRangeList=(firstRangeValue!=NULL&&lastRangeValue!=NULL?owned_list(_getListOfType(VT_INTEGER),owner):NULL);
 	if(_scalarRangeList!=NULL){
 		long long direction=smallerthanorequalto(firstRangeValue,lastRangeValue);
@@ -10033,7 +10033,7 @@ static Mlist* _getScalarRangeList(Mvalue* firstRangeValue,Mvalue* lastRangeValue
  * @param up the returned direction, true when \p firstRangeValue <= \p lastRangeValue , false otherwise
  * @return Marray* the range of integer values starting at \p firstRangeValue and ending with \p lastRangeValue
  */
-static Marray* _getScalarRangeArray(Mvalue* firstRangeValue,Mvalue* lastRangeValue, bool *up){Mallocationowner owner=getOwner(__LINE__);
+static Marray* _getScalarRangeArray(Mvalue* firstRangeValue,Mvalue* lastRangeValue, bool *up){DECLARE_OWNER(__LINE__);
 	bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL);
 	Marray* _scalarRangeArray=NULL; // can't create the array until we know how many values will be in it
 	if(firstRangeValue!=NULL&&lastRangeValue!=NULL){
@@ -10105,7 +10105,7 @@ static Marray* _getScalarRangeArray(Mvalue* firstRangeValue,Mvalue* lastRangeVal
  * @param _value3 the increment value
  * @return Mvalue* the list containing the integers between \p _value1 and \p _value2 inclusive with increments of \p _value3
 */
-Mvalue* Mrange(Mvalue* fromValue,Mvalue* toValue,Mvalue* stepValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mrange(Mvalue* fromValue,Mvalue* toValue,Mvalue* stepValue){DECLARE_OWNER(__LINE__);
 	// at least a fromValue decimal value is required
 	Mvalue *stepDecimalValue=Md(stepValue,NULL);
 	if(NULL==stepDecimalValue&&stepValue!=NULL){q2outputError("Increment not numeric");return NULL;}
@@ -10164,7 +10164,7 @@ Mvalue* Mrange(Mvalue* fromValue,Mvalue* toValue,Mvalue* stepValue){Mallocationo
  * @param _value3 the increment value
  * @return Mvalue* the list containing the decimals between \p _value1 and \p _value2 inclusive with increments of \p _value3
  */
-Mvalue* Mdrange(Mvalue* fromValue,Mvalue* toValue,Mvalue* stepValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mdrange(Mvalue* fromValue,Mvalue* toValue,Mvalue* stepValue){DECLARE_OWNER(__LINE__);
 	// at least a fromValue decimal value is required
 	Mvalue *stepDecimalValue=Md(stepValue,NULL);
 	if(NULL==stepDecimalValue&&stepValue!=NULL){q2outputError("Increment not numeric");return NULL;}
@@ -10227,7 +10227,7 @@ Mvalue* Mdrange(Mvalue* fromValue,Mvalue* toValue,Mvalue* stepValue){Mallocation
  * @param _value2
  * @return Mvalue* the range of integer values from \p _value1 to \p _value2
  */
-Mvalue* Mirange(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mirange(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1||NULL==_value2)return NULL;
 	if(_value1->type==VT_MAP||_value2->type==VT_MAP)return NULL; // neither operand can be a map for sure
 	if(_value1->type==VT_REFERENCE||_value2->type==VT_REFERENCE)return NULL; // neither operand can be a reference for sure
@@ -10439,7 +10439,7 @@ char getOperatorPrecedence(Mstring* operator){
  * @param source
  * @return Mformulaelement* a new formula element
  */
-Mformulaelement* __formulaelement(char* source){Mallocationowner owner=getOwner(__LINE__);
+Mformulaelement* __formulaelement(char* source){DECLARE_OWNER(__LINE__);
 	// output("BEFORE FORMULA ELEMENT ALLOCATION MARKS:\n");outputAllocationTypeMarks();
 	Mformulaelement* _formulaelement=CALLOC_1(sizeof(Mformulaelement),'4',owner);
 	/*
@@ -10527,7 +10527,7 @@ char* getSignificantTokenText(Mtoken* token){
  * @param endTokenTypeCount
  * @return Mvalue* the result of the evaluation of the expression being evaluated
  */
-Mvalue* getValueOfExpression(const char* info,char resulttype,TokenType endTokenTypes[],uint8_t endTokenTypeCount){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* getValueOfExpression(const char* info,char resulttype,TokenType endTokenTypes[],uint8_t endTokenTypeCount){DECLARE_OWNER(__LINE__);
 
 	Mvalue* _expressionValue=NULL;
 
@@ -10891,7 +10891,7 @@ Mvalue* getValueOfExpression(const char* info,char resulttype,TokenType endToken
  * @param _localMapValue
  * @return Mvalue* a new (wrapped) environment initialized with variables defined in \p _localMapValue
  */
-Mvalue* Mwith(Mvalue* _localMapValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mwith(Mvalue* _localMapValue){DECLARE_OWNER(__LINE__);
 	bool report=(amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL));
 	long long result=M_LL_INVALID;
 	if(NULL==_localMapValue||_localMapValue->type==VT_MAP){
@@ -10973,7 +10973,7 @@ Mvalue* Mwith(Mvalue* _localMapValue){Mallocationowner owner=getOwner(__LINE__);
  * @param _returnValue the value to return instead of the with environment variable map
  * @return Mvalue* the return value
  */
-Mvalue* Mendwith(Mvalue* _returnValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mendwith(Mvalue* _returnValue){DECLARE_OWNER(__LINE__);
 	// let's make endwith return a copy of the variable map of the environment we're going to pop!!!
 	// TODO we should check whether there's a with environment active!!!!!!!!
 	if(NULL==getEnvironmentParent(getExecutionEnvironment())){
@@ -11022,7 +11022,7 @@ Mvalue* Mend(Mvalue* _returnValue){
  * @param _bodyValue
  * @return Mvalue* the new anonymous function wrapper
  */
-Mvalue* Manonymousfunction(Mvalue* _parameterMapValue,Mvalue* _localMapValue,Mvalue* _bodyValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Manonymousfunction(Mvalue* _parameterMapValue,Mvalue* _localMapValue,Mvalue* _bodyValue){DECLARE_OWNER(__LINE__);
 	bool report=amVerboseDebugging();
 	Mvalue* _functionValue=NULL;
 	// MDH@29OCT2020: to meet the user a little more we simply allow skipping maps so that the first argument that is a list is assumed to be the body
@@ -11206,7 +11206,7 @@ Mvalue* Manonymousfunction(Mvalue* _parameterMapValue,Mvalue* _localMapValue,Mva
  * @param _bodyTokenValue
  * @return Mvalue* a new function with name \p _nameValue , parameter map \p _parameterMapValue and body \p _bodyTokenValue
  */
-Mvalue* Mdefinefunction(Mvalue* _nameValue,Mvalue* _parameterMapValue,Mvalue* _bodyTokenValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mdefinefunction(Mvalue* _nameValue,Mvalue* _parameterMapValue,Mvalue* _bodyTokenValue){DECLARE_OWNER(__LINE__);
 	// the user specifies the body as a text (to prevent evaluation during defining the function)
 	// but perhaps it could also be a list of tokens????? i.e. already tokenized (that is not evaluated)
 	// of course, tokenizing is a problem later on, but this means that we need to prevent evaluation of the second argument before calling this function on it
@@ -11260,7 +11260,7 @@ Mvalue* Mdefinefunction(Mvalue* _nameValue,Mvalue* _parameterMapValue,Mvalue* _b
  * @param iterator
  * @return Mmap* the sample statistics map using values provided by M iterator \p iterator
  */
-static Mmap* _getSampleStatisticsMap(Miterator* iterator){Mallocationowner owner=getOwner(__LINE__);
+static Mmap* _getSampleStatisticsMap(Miterator* iterator){DECLARE_OWNER(__LINE__);
 	Mmap* _statisticsMap=(iterator!=NULL?owned_map(_getMapOfType(VT_UNDEFINED),owner):NULL);
 	if(_statisticsMap!=NULL){
 		if(amVerbose())output("Computing float sample statistics.\n");
@@ -11392,7 +11392,7 @@ Mvalue* Mcorr(Mvalue* _sequence1Value,Mvalue* _sequence2Value){
  * @param iterator
  * @return Mmap* the statistics map using the sample values from \p iterator
  */
-static Mmap* _getStatsMap(Miterator* iterator){Mallocationowner owner=getOwner(__LINE__);
+static Mmap* _getStatsMap(Miterator* iterator){DECLARE_OWNER(__LINE__);
 	Mmap* _statsMap=NULL;
 	if(iterator!=NULL){
 		// MDH@04JAN2021: the valuetype of the iterator is the valuetype of the array or the list
@@ -11508,7 +11508,7 @@ static Mmap* _getStatsMap(Miterator* iterator){Mallocationowner owner=getOwner(_
  * @param sequenceValue
  * @return Mvalue* the wrapped statistics map of the sample values in sequence \p sequenceValue
  */
-Mvalue* Mstats(Mvalue* sequenceValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mstats(Mvalue* sequenceValue){DECLARE_OWNER(__LINE__);
 	Mmap* _statsMap=NULL;
 	if(sequenceValue!=NULL){
 		Miterator iterator={};
@@ -11584,7 +11584,7 @@ Mvalue* Moutputtable(Mvalue* tableValue){
  * @param _initialAccumulatedValue
  * @return Mvalue* the result of reducing M list \p _listValue
  */
-Mvalue* Mlreduce(Mvalue* _listValue,Mvalue* _functionValue,Mvalue* _initialAccumulatedValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mlreduce(Mvalue* _listValue,Mvalue* _functionValue,Mvalue* _initialAccumulatedValue){DECLARE_OWNER(__LINE__);
 	bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL);
 	Mvalue* _accumulatedValue=_initialAccumulatedValue;
 	// it's up to the user to supply an initial accumulated value like a default
@@ -11637,7 +11637,7 @@ Mvalue* Mlreduce(Mvalue* _listValue,Mvalue* _functionValue,Mvalue* _initialAccum
  * @param _functionValue
  * @return Mvalue* the wrapped list with mapped elements of \p _listValue applying \p _functionValue to each element
  */
-Mvalue* Mlmap(Mvalue* _listValue,Mvalue* _functionValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mlmap(Mvalue* _listValue,Mvalue* _functionValue){DECLARE_OWNER(__LINE__);
 	bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL);
 	Mvalue* _mapValue=NULL;
 	// it's up to the user to supply an initial accumulated value like a default
@@ -11693,7 +11693,7 @@ Mvalue* Mlmap(Mvalue* _listValue,Mvalue* _functionValue){Mallocationowner owner=
  * @param _functionValue
  * @return Mvalue* a wrapped list of filtered elements of \p _listValue using boolean function wrapped in \p _functionValue
  */
-Mvalue* Mlfilter(Mvalue* _listValue,Mvalue* _functionValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mlfilter(Mvalue* _listValue,Mvalue* _functionValue){DECLARE_OWNER(__LINE__);
 	bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL);
 	Mvalue* _filterValue=NULL;
 	// it's up to the user to supply an initial accumulated value like a default
@@ -11764,7 +11764,7 @@ Mvalue* Mlfilter(Mvalue* _listValue,Mvalue* _functionValue){Mallocationowner own
  * @param _functionValue
  * @return Mvalue* the wrapped M list applying \p _functionValue to each element of the list wrapped in \p _listValue
  */
-Mvalue* Mlforeach(Mvalue* _listValue,Mvalue* _functionValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mlforeach(Mvalue* _listValue,Mvalue* _functionValue){DECLARE_OWNER(__LINE__);
 	bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL);
 	long long foreachCount=M_LL_INVALID; // counting the number of times the function was applied
 	// similar to map but returning the number of elements the function was applied to
@@ -11914,7 +11914,7 @@ static unsigned long long apartition(Mvalue** const values,unsigned long long l,
  * @param _array
  * @return long long returning M_TRUE on success, or M_FALSE or M_LL_INVALID on failure
  */
-static long long aquicksort(Marray* _array){Mallocationowner owner=getOwner(__LINE__);
+static long long aquicksort(Marray* _array){DECLARE_OWNER(__LINE__);
 	bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL);
 	long long result=M_LL_INVALID;
 	sortstatistics.pointertests++;
@@ -12090,7 +12090,7 @@ static Mlistelement* lpartition(Mlist* const list,Mlistelement* const lmin1,Mlis
  * @param _list
  * @return long long M_TRUE on success, M_FALSE or M_LL_INVALID on failure
  */
-static long long lquicksort(Mlist* _list){Mallocationowner owner=getOwner(__LINE__);
+static long long lquicksort(Mlist* _list){DECLARE_OWNER(__LINE__);
 	bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL);
 	long long result=M_LL_INVALID;
 	sortstatistics.pointertests++;
@@ -12215,7 +12215,7 @@ typedef struct Mindexrange{
 // helper functions
 /*
 // abinarymerge is called from aharmonicabinarysort trying to speed up merging by using binary search to find the insert position
-static bool abinarymerge(Mvalue** const values,unsigned long long l,unsigned long long m,unsigned long long r,bool report){Mallocationowner owner=getOwner(__LINE__);
+static bool abinarymerge(Mvalue** const values,unsigned long long l,unsigned long long m,unsigned long long r,bool report){DECLARE_OWNER(__LINE__);
 	// bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL);
 	bool result=false;
 	return result;
@@ -12247,7 +12247,7 @@ static void outputValues(char const * const prefix,char const * const info,Mvalu
  * @return true on success
  * @return false on failure
  */
-static bool amerge(Mvalue** const values,unsigned long long l,unsigned long long m,unsigned long long r,bool report){Mallocationowner owner=getOwner(__LINE__);
+static bool amerge(Mvalue** const values,unsigned long long l,unsigned long long m,unsigned long long r,bool report){DECLARE_OWNER(__LINE__);
 	// bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL);
 	if(report)
 		output("Merging ordered arrays of indices [%llu,%llu] and [%llu,%llu].\n",l,m,m+1,r);
@@ -12372,7 +12372,7 @@ static bool amerge(Mvalue** const values,unsigned long long l,unsigned long long
  * @return true on success
  * @return false on failure
  */
-static bool ainsertmerge(Mvalue** const values,unsigned long long l,unsigned long long m,unsigned long long r,bool report){Mallocationowner owner=getOwner(__LINE__);
+static bool ainsertmerge(Mvalue** const values,unsigned long long l,unsigned long long m,unsigned long long r,bool report){DECLARE_OWNER(__LINE__);
 	// bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL);
 	if(report)
 		output("Insert merging ordered arrays of indices [%llu,%llu] and [%llu,%llu].\n",l,m,m+1,r);
@@ -12473,7 +12473,7 @@ static bool ainsertmerge(Mvalue** const values,unsigned long long l,unsigned lon
  * @return true on success
  * @return false on failure
  */
-static bool abinaryinsertmerge(Mvalue** const values,unsigned long long l,unsigned long long m,unsigned long long r,bool report){Mallocationowner owner=getOwner(__LINE__);
+static bool abinaryinsertmerge(Mvalue** const values,unsigned long long l,unsigned long long m,unsigned long long r,bool report){DECLARE_OWNER(__LINE__);
 	// bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL);
 	// report=true;
 	if(report)
@@ -12818,7 +12818,7 @@ typedef bool (*ArrayMergeFunction)(Mvalue** const values,unsigned long long l,un
  * @param arrayMergeFunction
  * @return long long
  */
-static long long aharmonicasort(Marray* _array,ArrayMergeFunction arrayMergeFunction){Mallocationowner owner=getOwner(__LINE__);
+static long long aharmonicasort(Marray* _array,ArrayMergeFunction arrayMergeFunction){DECLARE_OWNER(__LINE__);
 	bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL);
 	bool result=M_LL_INVALID;
 	if(_array!=NULL&&_array->elements!=NULL&&_array->elements->values!=NULL){
@@ -12962,7 +12962,7 @@ static long long aharmonicasort(Marray* _array,ArrayMergeFunction arrayMergeFunc
  * @param _list
  * @return long long returns M_TRUE on success, or M_FALSE or M_LL_INVALID on failure
  */
-static long long lharmonicasort(Mlist* _list){Mallocationowner owner=getOwner(__LINE__);
+static long long lharmonicasort(Mlist* _list){DECLARE_OWNER(__LINE__);
 	bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL);
 	long long result=(_list!=NULL?M_TRUE:M_LL_INVALID);
 	if(result==M_TRUE){
@@ -13223,7 +13223,7 @@ static Mlistelement* binarysearch(Mlistelement** listelements,unsigned long long
  * @param stackmultiplier
  * @return long long M_TRUE on success, or M_FALSE or M_LL_INVALID on failure
  */
-static long long lharmonicabinarysort(Mlist* const _list,long long stackmultiplier){Mallocationowner owner=getOwner(__LINE__);
+static long long lharmonicabinarysort(Mlist* const _list,long long stackmultiplier){DECLARE_OWNER(__LINE__);
 	bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL);
 	long long result=(_list!=NULL?M_TRUE:M_LL_INVALID);
 	if(result==M_TRUE){
@@ -14114,7 +14114,7 @@ static void linsertionSort(Mlist* _list,Mlistelement* first,Mlistelement* last){
  * @param _list
  * @return long long M_TRUE on success, M_FALSE or M_LL_INVALID on failure
  */
-static long long ltimsort(Mlist* _list){Mallocationowner owner=getOwner(__LINE__);
+static long long ltimsort(Mlist* _list){DECLARE_OWNER(__LINE__);
 	bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL);
 	long long result=M_LL_INVALID;
 	sortstatistics.pointertests++;
@@ -14330,7 +14330,7 @@ Mvalue* Msort(Mvalue* _tosortValue,Mvalue* _sortMethodValue){
  * @param _sortMethodValue
  * @return Mvalue* \p _tosortValue sorted using sort method \p _sortMethodValue
  */
-Mvalue* Msorted(Mvalue* _tosortValue,Mvalue* _sortMethodValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Msorted(Mvalue* _tosortValue,Mvalue* _sortMethodValue){DECLARE_OWNER(__LINE__);
 	bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL);
 	Mvalue* sortedValue=NULL;
 	if(_tosortValue!=NULL){
@@ -14418,7 +14418,7 @@ Mvalue* Msorted(Mvalue* _tosortValue,Mvalue* _sortMethodValue){Mallocationowner 
  * @param _functionValue
  * @return Mvalue* the (wrapped) grouped list elements
  */
-Mvalue* Mlgroup(Mvalue* _listValue,Mvalue* _functionValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mlgroup(Mvalue* _listValue,Mvalue* _functionValue){DECLARE_OWNER(__LINE__);
 	bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_SHELL);
 	if((NULL==_listValue||_listValue->type==VT_LIST)&&(NULL==_functionValue||_functionValue->type==VT_FUNCTION)){
 		Mlist* list=(_listValue!=NULL?_listValue->value._list:NULL);
@@ -14538,7 +14538,7 @@ Mvalue* Mlgroup(Mvalue* _listValue,Mvalue* _functionValue){Mallocationowner owne
  * @param _listValue
  * @return Mvalue* the list of run points in \p _listValue
  */
-Mvalue* Mrunpoints(Mvalue* _listValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mrunpoints(Mvalue* _listValue){DECLARE_OWNER(__LINE__);
 	if(_listValue!=NULL){
 		if(_listValue->type==VT_LIST){
 			Mlist* list=_listValue->value._list;
@@ -14689,12 +14689,16 @@ bool settingApplied(char settingCharacter){
  *
  * @return Mvalue*
  */
-Mvalue* Mmemstats(){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mmemstats(){DECLARE_OWNER(__LINE__);
 	Mmap* _allocationStatsMap=owned_map(__map(__FUNCTION__),owner);
 	if(NULL==_allocationStatsMap)return NULL;
+	unsigned long long allocationHistoryCounts[257] = {0}, valueTypeCounts[256] = {0};
+	Mallocationsize* allocationTypeSizes[256] = {NULL};
+	/* replacing:
 	unsigned long long allocationHistoryCounts[257],valueTypeCounts[256];
-	unsigned long long offered,refused,consumed,unmanaged,allocationCount,allocationsCounted;
 	Mallocationsize* allocationTypeSizes[256]; // the histogram of size counts for each of the data types
+	*/
+	unsigned long long offered,refused,consumed,unmanaged,allocationCount,allocationsCounted;
 	unsigned long long memoryErrors=obtainAllocationStats(allocationHistoryCounts,valueTypeCounts,allocationTypeSizes,getValueSizeFunction,getAllocCountFunction,&offered,&refused,&consumed,&unmanaged,&allocationCount,&allocationsCounted);
 	//D output("Allocations counted: %llu.\n",allocationsCounted); // DEBUGGING
 	if(memoryErrors)
@@ -14927,7 +14931,7 @@ static Mrational* invertibleMatrixProbabilities[128]={NULL};Mallocationowner own
  * @param max a positive integer smaller than 128
  * @return Mrational* the probability that a 3x3 matrix with integer values between negative \p max and \p max are invertible
  */
-static Mrational* symmetricinvertibleprobability(unsigned char max,bool no_reuse,bool no_store,bool no_slow,bool force_slow){Mallocationowner owner=getOwner(__LINE__);
+static Mrational* symmetricinvertibleprobability(unsigned char max,bool no_reuse,bool no_store,bool no_slow,bool force_slow){DECLARE_OWNER(__LINE__);
 	assert(max>0&&max<128);
 	q2output("Determining the fraction of not invertible 3x3 matrices with integers in [-%d,%ld] using symmetry properties.\n",max,max);
 	q2output("Usage flags: no reuse: %s, no store: %s, no slow: %s, force slow: %s.\n",(no_reuse?"YES":"NO"),(no_store?"YES":"NO"),(no_slow?"YES":"NO"),(force_slow?"YES":"NO"));
@@ -15954,7 +15958,7 @@ static void updateMults(unsigned char max){
 static void updateInitializedMults(){
 	while(invertibleMatrixProbabilities[lastInitializedInvertibleProbability]!=NULL)lastInitializedInvertibleProbability++;
 }
-static Mrational* symmetricinvertibleprobability(unsigned char max){Mallocationowner owner=getOwner(__LINE__);
+static Mrational* symmetricinvertibleprobability(unsigned char max){DECLARE_OWNER(__LINE__);
 	assert(max>0&&max<128);
 	// if we already know it, we can return it as from the stored rationals (as a copy that is)
 	if(max<lastInitializedInvertibleProbability)
@@ -16282,7 +16286,7 @@ static Mrational* symmetricinvertibleprobability(unsigned char max){Mallocationo
  * @brief
  *
  */
-Mvalue* Msymmetricinvertibleprobability(Mvalue* maxValue,Mvalue* flagsValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Msymmetricinvertibleprobability(Mvalue* maxValue,Mvalue* flagsValue){DECLARE_OWNER(__LINE__);
 	Mvalue* resultValue=NULL;
 	if(maxValue!=NULL){
 		if(maxValue->type==VT_ARRAY)
@@ -16318,7 +16322,7 @@ Mvalue* Msymmetricinvertibleprobability(Mvalue* maxValue,Mvalue* flagsValue){Mal
  * @param maxValue the largest integer value
  * @return Mvalue* the probability of being invertible
  */
-Mvalue* Minvertibleprobability(Mvalue* minValue,Mvalue* maxValue,Mvalue* methodValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Minvertibleprobability(Mvalue* minValue,Mvalue* maxValue,Mvalue* methodValue){DECLARE_OWNER(__LINE__);
 	Mvalue* resultValue=NULL;
 	long long min=(minValue!=NULL?getValueInteger(minValue):M_LL_INVALID);
 	long long max=(maxValue!=NULL?getValueInteger(maxValue):M_LL_INVALID);
@@ -16502,7 +16506,7 @@ bool shellInitialized(char const * const settingCharacters,char const * const lo
 	UpdateLastTokenAutocompletionTextFunction _updateLastTokenAutocompletionTextFunction,
 	OutputCommandInfoFunction _outputCommandInfoFunction,
 	GetValueSizeFunction _getValueSizeFunction,
-	GetAllocCountFunction _getAllocCountFunction){Mallocationowner owner=getOwner(__LINE__);
+	GetAllocCountFunction _getAllocCountFunction){DECLARE_OWNER(__LINE__);
 
 	//reportNumberOfAllocations("shellInitialized 1");
 
@@ -17300,7 +17304,7 @@ static Mblock* owned_block(Mblock const * const _block,Mallocationowner owner_bl
  *
  * @return Mblock* the newly allocated block
  */
-static Mblock* _getNewBlock(){Mallocationowner owner=getOwner(__LINE__);
+static Mblock* _getNewBlock(){DECLARE_OWNER(__LINE__);
 	Mblock* _block=CALLOC_1(sizeof(Mblock),'B',owner);
 	return(_block!=NULL?disowned_block(_block,owner):NULL);
 }
@@ -17337,7 +17341,7 @@ Mblock* getCurrentBlock(){return _lastBlock;} // exposes the last block TODO per
  *
  * @return Mstring*
  */
-Mstring* _getBlockName(){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getBlockName(){DECLARE_OWNER(__LINE__);
 	Mblock* block=_firstBlock->next;
 	if(block!=NULL){
 		Mstring* _blockName=owned_string(__string(),owner);
@@ -17540,7 +17544,7 @@ bool addBlockCommand(Mcommand const * const command){
  * @return true
  * @return false
  */
-bool startBlock(Mcommand const * const command,Mtoken const * const placeholderToken,Mallocationowner ownerToken){Mallocationowner owner=getOwner(__LINE__);
+bool startBlock(Mcommand const * const command,Mtoken const * const placeholderToken,Mallocationowner ownerToken){DECLARE_OWNER(__LINE__);
 	// command is allowed to be NULL which means do not replace the incompleteCommand!!
 	if(NULL==_lastBlock)return false; // MDH@27OCT2025: more convenient to immediately return false if _lastBlock is not set
 	// we have to add a new execution environment

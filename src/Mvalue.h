@@ -51,13 +51,13 @@ typedef struct Mvaluereference{
 }Mvaluereference;
 
 void free_valuereference(Mvaluereference* _valuereference/*,Mallocationowner owner*/);
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 Mvaluereference* owned_valuereference(Mvaluereference* _valuereference,Mallocationowner owner_valuereference);
 Mvaluereference* disowned_valuereference(Mvaluereference* _valuereference,Mallocationowner owner_valuereference);
 #define FREE_VALUEREFERENCE(_valuereference,owner_valuereference) free_valuereference(disowned_valuereference(_valuereference,owner_valuereference))
-#else
-#define FREE_VALUEREFERENCE(_valuereference,owner_valuereference) free_valuereference(_valuereference)
-#endif
+//#else
+//#define FREE_VALUEREFERENCE(_valuereference,owner_valuereference) free_valuereference(_valuereference)
+//#endif
 size_t outputValueReference(char const * const prefix,Mvaluereference* valuereference,char const * const suffix);
 
 // a variable is a named value of a certain value type
@@ -78,15 +78,15 @@ typedef struct Mreference{
 
 Mreference* _getReference(Mvariable* variable);
 void free_reference(Mreference* _reference);
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 Mreference* owned_reference(Mreference* reference,Mallocationowner owner);
 Mreference* disowned_reference(Mreference* reference,Mallocationowner owner);
 #define FREE_REFERENCE(_reference,owner_reference) free_reference(disowned_reference(_reference,owner_reference))
 #define __REFERENCE(_variable,owner_reference) owned_reference(_getReference(_variable),owner_reference)
-#else
-#define FREE_REFERENCE(_reference,owner_reference) free_reference(_reference)
-#define __REFERENCE(_variable,owner_reference) _getReference(_variable)
-#endif
+//#else
+//#define FREE_REFERENCE(_reference,owner_reference) free_reference(_reference)
+//#define __REFERENCE(_variable,owner_reference) _getReference(_variable)
+//#endif
 
 
 typedef struct Mlistelement{
@@ -130,19 +130,19 @@ long long isArrayUndefined(Marray* array);
 Marray* __array(char* source/*,Mallocationowner owner_list*/);
 Marray* _getArray(char* source,unsigned long long numberOfElements,Mvalue const * fillValue);
 void free_array(Marray* _array/*,Mallocationowner owner*/);
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 Marray* owned_array(Marray * const _array,Mallocationowner owner_array);
 Marray* disowned_array(Marray * const _array,Mallocationowner owner_array);
 #define OWNED_ARRAY(_array,owner_array) owned_array((_array),(owner_array))
 #define __ARRAY(source,owner_array) owned_array(__array(source),owner_array)
 #define DISOWNED_ARRAY(_array,owner_array) disowned_array((_array),(owner_array))
 #define FREE_ARRAY(_array,owner_array) free_array(disowned_array(_array,owner_array))
-#else
-#define OWNED_ARRAY(_array,owner_array) _array
-#define __ARRAY(source,owner_array) __array(source)
-#define DISOWNED_ARRAY(_array,owner_array) _array
-#define FREE_ARRAY(_array,owner_array) free_array(_array)
-#endif
+//#else
+//#define OWNED_ARRAY(_array,owner_array) _array
+//#define __ARRAY(source,owner_array) __array(source)
+//#define DISOWNED_ARRAY(_array,owner_array) _array
+//#define FREE_ARRAY(_array,owner_array) free_array(_array)
+//#endif
 Marray* _getArrayCopy(Marray const * const array);
 void outputArray(char const * const prefix,Marray const * const array,char const * const suffix);
 void q2outputArray(char const * const prefix,Marray const * const array,char const * const suffix);
@@ -152,19 +152,19 @@ Mstring* _getArrayText(Marray const * const _array,long long showAtStart,long lo
 
 Mlist* __list(char* source/*,Mallocationowner owner_list*/);
 void free_list(Mlist* _list/*,Mallocationowner owner*/);
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 Mlist* owned_list(Mlist * const _list,Mallocationowner owner_list);
 Mlist* disowned_list(Mlist * const _list,Mallocationowner owner_list);
 #define OWNED_LIST(_list,owner_list) owned_list(_list,owner_list)
 #define __LIST(source,owner_list) owned_list(__list(source),owner_list)
 #define DISOWNED_LIST(_list,owner_list) disowned_list(_list,owner_list)
 #define FREE_LIST(_list,owner_list) free_list(disowned_list(_list,owner_list))
-#else
-#define OWNED_LIST(_list,owner_list) _list
-#define __LIST(source,owner_list) __list(source)
-#define DISOWNED_LIST(_list,owner_list) _list
-#define FREE_LIST(_list,owner_list) free_list(_list)
-#endif
+//#else
+//#define OWNED_LIST(_list,owner_list) _list
+//#define __LIST(source,owner_list) __list(source)
+//#define DISOWNED_LIST(_list,owner_list) _list
+//#define FREE_LIST(_list,owner_list) free_list(_list)
+//#endif
 
 Mlist* _getListOfType(Mvaluetype valuetype);
 Mlist* listMadeWeak(Mlist * const list);
@@ -213,13 +213,13 @@ typedef struct Mmapelement{
 
 Mmapelement* __mapelement(char const * const source);
 long long free_mapelement(Mmapelement* _mapelement,bool weak);
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 Mmapelement* owned_mapelement(Mmapelement * const _mapelement,Mallocationowner owner_mapelement);
 Mmapelement* disowned_mapelement(Mmapelement * const _mapelement,Mallocationowner owner_mapelement);
 #define FREE_MAPELEMENT(_mapelement,weak,owner_mapelement) free_mapelement(disowned_mapelement(_mapelement,owner_mapelement),weak)
-#else
-#define FREE_MAPELEMENT(_mapelement,weak,owner_mapelement) free_mapelement(_mapelement,weak)
-#endif
+//#else
+//#define FREE_MAPELEMENT(_mapelement,weak,owner_mapelement) free_mapelement(_mapelement,weak)
+//#endif
 
 typedef struct Mmap{
 	Mchars* _creator; // MDH@01NOV2020: replacing: char *_creator;
@@ -234,13 +234,13 @@ typedef struct Mmap{
 
 Mmap* __map(char const * const source); // MDH@01NOV2020
 void free_map(Mmap* _map);
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 Mmap* owned_map(Mmap* _map,Mallocationowner owner_map);
 Mmap* disowned_map(Mmap* _map,Mallocationowner owner_map);
 #define FREE_MAP(_map,owner_map) free_map(disowned_map(_map,owner_map))
-#else
-#define FREE_MAP(_map,owner_map) free_map(_map)
-#endif
+//#else
+//#define FREE_MAP(_map,owner_map) free_map(_map)
+//#endif
 
 Mmap* _getMap(char *name);
 Mmap* _getMapCopy(Mmap const * const map);
@@ -398,25 +398,25 @@ size_t getNumberOfRemovedValues(bool showInfo);
 unsigned long long getNumberOfValues();
 
 void free_variable(Mvariable* _variable,bool weak);
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 Mvariable* disowned_variable(Mvariable* _variable,Mallocationowner owner_variable);
 Mvariable* owned_variable(Mvariable* _variable,Mallocationowner owner_variable);
 #define FREE_VARIABLE(_variable,weak,owner_variable) free_variable(disowned_variable(_variable,owner_variable),weak)
-#else
-#define FREE_VARIABLE(_variable,weak,owner_variable) free_variable(_variable,weak)
-#endif
+//#else
+//#define FREE_VARIABLE(_variable,weak,owner_variable) free_variable(_variable,weak)
+//#endif
 
 Mvariable* _getVariable(Mchars const * const _name,Mvaluetype valuetype,long long unlockCode);
 
 long long free_listelement(Mlistelement* _listelement,bool weak/*,Mallocationowner owner*/); // returning the number of successive list elements freed
 
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 Mlistelement* owned_listelement(Mlistelement * const _listelement,Mallocationowner owner_listelement);
 Mlistelement* disowned_listelement(Mlistelement * const _listelement,Mallocationowner owner_listelement);
 #define FREE_LISTELEMENT(_listelement,weak,owner_listelement) free_listelement(disowned_listelement(_listelement,owner_listelement),weak)
-#else
-#define FREE_LISTELEMENT(_listelement,weak,owner_listelement) free_listelement(_listelement,weak)
-#endif
+//#else
+//#define FREE_LISTELEMENT(_listelement,weak,owner_listelement) free_listelement(_listelement,weak)
+//#endif
 
 // MDH@22JUL2023: we can define a generic M function like this
 typedef Mvalue* (*Function(void)); // to be accepted by registering any function passing in the names of the arguments, and their default values to the registerFunction function
@@ -458,13 +458,13 @@ typedef struct Muserfunction{
 }Muserfunction;
 
 void free_userfunction(Muserfunction* _userfunction);
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 Muserfunction* disowned_userfunction(Muserfunction * const _userfunction,Mallocationowner owner_userfunction);
 Muserfunction* owned_userfunction(Muserfunction * const _userfunction,Mallocationowner owner_userfunction);
 #define FREE_USERFUNCTION(_userfunction,owner_userfunction) free_userfunction(disowned_userfunction(_userfunction,owner_userfunction))
-#else
-#define FREE_USERFUNCTION(_userfunction,owner_userfunction) free_userfunction(_userfunction)
-#endif
+//#else
+//#define FREE_USERFUNCTION(_userfunction,owner_userfunction) free_userfunction(_userfunction)
+//#endif
 
 typedef enum Mfunctiontype{FT_USER,FT_INTERNAL_NO_ARGUMENTS,FT_INTERNAL_ONE_ARGUMENT,FT_INTERNAL_TWO_ARGUMENTS,FT_INTERNAL_THREE_ARGUMENTS,FT_INTERNAL_FOUR_ARGUMENTS,FT_INTERNAL_FIVE_ARGUMENTS}Mfunctiontype;
 
@@ -485,17 +485,17 @@ typedef struct Mfunction{
     Mmap* _parameterMap; // a map of values defines the parameters and their default values (implicitly defining the expected types)
     Mvalue* _definitionEnvironmentValue; // MDH@03FEB2020 replacing: struct Menvironment* _definitionEnvironment;
     Mfunctiontype type; // whether internal or external
-    Mfunctionunion functionunion; // where either the internal function to call with the arguments is placed or 
+    Mfunctionunion functionunion; // where either the internal function to call with the arguments is placed or
 }Mfunction;
 
 void free_function(Mfunction* _function);
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 Mfunction* owned_function(Mfunction* _function,Mallocationowner owner_function);
 Mfunction* disowned_function(Mfunction* _function,Mallocationowner owner_function);
 #define FREE_FUNCTION(_function,owner_function) free_function(disowned_function(_function,owner_function))
-#else
-#define FREE_FUNCTION(_function,owner_function) free_function(_function)
-#endif
+//#else
+//#define FREE_FUNCTION(_function,owner_function) free_function(_function)
+//#endif
 
 Mvalue* _getValueOfFunction(Mfunction* _function/*,Mallocationowner owner_function*/);
 
@@ -560,15 +560,15 @@ Menvironment* _getEnvironment(Mmap* _variableMap); // MDH@25FEB2021: initialize 
 Menvironment* _getNewEnvironment(); // MDH@25OCT2020: create environment with a nameless variable
 
 void free_environment(Menvironment* _environment/*,Mallocationowner owner_environment*/);
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 Menvironment* owned_environment(Menvironment* _environment,Mallocationowner owner_environment);
 Menvironment* disowned_environment(Menvironment* _environment,Mallocationowner owner_environment);
 #define FREE_ENVIRONMENT(_environment,owner_environment) free_environment(disowned_environment(_environment,owner_environment))
 #define __ENVIRONMENT(owner_environment) owned_environment(__environment(),owner_environment)
-#else
-#define FREE_ENVIRONMENT(_environment,owner_environment) free_environment(_environment)
-#define __ENVIRONMENT(owner_environment) __environment()
-#endif
+//#else
+//#define FREE_ENVIRONMENT(_environment,owner_environment) free_environment(_environment)
+//#define __ENVIRONMENT(owner_environment) __environment()
+//#endif
 
 Mstring* _getEnvironmentName(Menvironment const * _environment); // for use in prompting
 Menvironment* getEnvironmentParent(Menvironment const * const _environment);
@@ -615,9 +615,9 @@ Mvalue* Mexists(Mvalue* filenameValue);
 Mvalue* Mfopen(Mvalue* fileValue,Mvalue* openmodeSpecValue);
 Mvalue* Mopen(Mvalue* filenameValue,Mvalue* openmodeSpecValue);
 Mvalue* Mfclose(Mvalue* fileValue);
-Mvalue* Mfread(Mvalue* fileValue,Mvalue* numberOfBytesValue); // reads at most count_value 
-Mvalue* Mfreadline(Mvalue* fileValue); // reads all bytes until a new line character is encountered 
-Mvalue* Mfreadlines(Mvalue* fileValue,Mvalue* numberOfLinesValue,Mvalue* listValue); // reads all bytes until a new line character is encountered 
+Mvalue* Mfread(Mvalue* fileValue,Mvalue* numberOfBytesValue); // reads at most count_value
+Mvalue* Mfreadline(Mvalue* fileValue); // reads all bytes until a new line character is encountered
+Mvalue* Mfreadlines(Mvalue* fileValue,Mvalue* numberOfLinesValue,Mvalue* listValue); // reads all bytes until a new line character is encountered
 Mvalue* Mfwrite(Mvalue* fileValue,Mvalue* writeValue);
 Mvalue* Mfwriteline(Mvalue* fileValue,Mvalue* lineTextValue);
 Mvalue* Mfwritelines(Mvalue const * const fileValue,Mvalue const * const linesToWriteValue);

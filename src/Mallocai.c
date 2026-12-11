@@ -6,7 +6,7 @@
 #include <time.h>
 #include <limits.h>
 
-#include "Malloc.h"
+#include "Mallocai.h"
 
 extern unsigned long long M_MODULE_DEBUGGING;
 extern char const * const M_MESSAGE_PREFIX;
@@ -381,6 +381,7 @@ static uint8_t replaceAllocationAtIndex(Malloc const * const _alloc,allocationin
 	}
 	return 0;
 }
+#endif
 
 /**
  * @brief the (module local) names of the modules in the same order as the abbreviations stored in MODULES
@@ -398,6 +399,7 @@ char const * const getModuleName(uint16_t module){
 	return(module>MI_MAIN?"?":MODULE_NAMES[module]);
 }
 
+#ifndef __PRODUCTION__
 /**
  * @brief registers the local allocation \p alloc
  *
@@ -936,7 +938,7 @@ unsigned long long obtainAllocationStats(
 
 // MDH@22MAY2020: assuming that the moduleId is below 1024, and the functionId below 1024^2
 //Mallocationowner getOwner(uint16_t moduleId,uint32_t functionId){return(Mallocationowner){0,moduleId,0,functionId};}
-#endif
+
 // we need a local something to store the allocation types in
 // MDH@18MAY2020: we are not just going to store the allocation type (a char) but also the id of the owner (i.e. every allocation will be owned)
 // MDH@14JAN2023: since we're no longer storing type and owner but the direct pointer itself we no longer need this type
@@ -949,6 +951,8 @@ typedef struct{
 */
 
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_ALLOC,id};}
+
+#endif
 
 static char const * const DISOWNED_FLAG_TEXTS[]={"","-"};
 /**
@@ -1329,6 +1333,7 @@ static long long addAllocation(Mallocationtypeowner allocationowner/*,signed cha
 	return allocations.l++; // returning the position where the allocation is stored, and incrementing the length of the allocations unless we replace allocations.l by allocations.lastIndex
 	*/
 }
+#endif
 
 /**
  * @brief increments the occupied field of the current allocation mark of allocation type \p allocationTypeIndex by \p increment
@@ -1437,6 +1442,7 @@ if(type!=0&&size>0&&count>0){
 	return allocationIndex;
 }
 
+#ifndef __PRODUCTION__
 // MDH@03MAY2020: now a fixed-size (always new) allocation
 // MDH@26MAY2020: now also accepts variable-size allocations (when type is negative), wait a minute I think registerAllocation is still to be called for fixed size allocations (with type>0), and registerReallocation() for variable-sized (re)allocations
 //				wait a minute, registerReallocation does NOT require an owner (so should only be called from Mrealloc whereas registerAllocation() should be used for fixed AND variable-sized allocations!!)
@@ -1636,7 +1642,6 @@ static long long getAllocationTypeSize(unsigned long long allocationTypeIndex,un
 	return size;
 	// replacing: return(_allocationTypes[allocationTypeIndex].occupied-_allocationTypes[allocationTypeIndex].freed); // MDH@04MAY2020: assuming occupied and freed are kept up to date all the time
 }
-#endif
 
 /**
  * @brief outputs all allocation type marks
@@ -1814,7 +1819,6 @@ size_t nulledAllocationsRemoved(bool verbose,bool veryverbose){
 }
 */
 
-#ifndef __PRODUCTION__
 /**
  * @brief returns the number of allocations
  *
@@ -1871,6 +1875,7 @@ void reportAllocations(char* title,char* prefix){
 		printf("%sNo allocations!\n",prefix);
 }
 */
+#endif
 
 /**
  * @brief returns a (dynamically allocated) copy pointer of all allocation types
@@ -1882,6 +1887,7 @@ Mallocationtype* _getAllocationTypes(){
 	return(allocationTypesSize>0?memcpy(unmanaged_malloc(allocationTypesSize),_allocationTypes,allocationTypesSize):NULL);
 }
 
+#ifndef __PRODUCTION__
 // MDH@19NOV2019:
 /**
  * @brief resets allocation management, to be called once
@@ -1902,6 +1908,7 @@ bool resetAllocationManagement(){
 	q2outputMessage(M_INFO_PREFIX,"Resetting dynamic memory allocation management.");
 	return allocationRecordingInitialized();
 }
+#endif
 
 static size_t oldNumberOfAllocationTypeMarks=0;
 // MDH@25NOV2019: markAllocationTypes() remembers the current allocation type counts in the 4th and 5th element
@@ -2119,6 +2126,8 @@ static void* Mvalloc(size_t size,unsigned char allocationType,Mallocationowner o
 }
 */
 
+#ifndef __PRODUCTION__
+
 // MDH@11DEC2026: ascertain that Mmalloc, Mcalloc, Mfree and Mrealloc are not available in production mode
 // MDH@08APR2020: if ptr starts with an allocation_index size_t field we can store the result of addallocation into it
 //				so we have to ascertain that in the non-production version every structure that we allocate this way starts with
@@ -2136,17 +2145,17 @@ void* Mmalloc(size_t size,long long count,signed char type,Mallocationowner owne
 	if(size>0&&count>0&&type!=0){
 		OUTPUT_INFO("\n*************************** Allocating %zd * %lld bytes of dynamic memory of type '%c' ***************************\n",size,count,type);
 // MDH@09APR2020: addallocation() is now addallocationtype()
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 		ptr=malloc((size*count)+sizeof(Malloc));
-#else
-		ptr=malloc(size*count);
-#endif
+//#else
+//		ptr=malloc(size*count);
+//#endif
 	}
 	if(NULL==ptr)return NULL;
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 	if(!attachAllocationInfo(ptr,type,owner,size,count))
 		q2outputMessage(M_BUG_PREFIX,"Failed to register %lld %s-sized allocation%s of type '%c'.\n",count,(type>0?"fixed":"variable"),abs(type),(count>1?"s":""));
-#endif
+//#endif
 	OUTPUT_INFO("%p created by Mmalloc() owned by %s:%u(%s%u%s%s).\n",ptr
 		,MODULE_NAMES[owner.module],owner.id,GLOBAL_FLAG_TEXTS[owner.global],owner.level,DISOWNED_FLAG_TEXTS[owner.disowned],FREED_FLAG_TEXTS[owner.freed]
 		);
@@ -2166,17 +2175,17 @@ void* Mcalloc(size_t size,long long count,signed char type,Mallocationowner owne
 	void* ptr=NULL;
 	if(size>0&&count>0&&type!=0){
 		OUTPUT_INFO("\n*************************** Allocating %zd * %lld initialized bytes of dynamic memory of type '%c' ***************************\n",size,count,type);
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 		ptr=calloc(1,(size*count)+sizeof(Malloc)); // MDH@20APR2020: calloc doesn't care about the items!!!!!
-#else
-		ptr=calloc(count,size);
-#endif
+//#else
+//		ptr=calloc(count,size);
+//#endif
 	}
 	if(NULL==ptr)return NULL;
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 	if(!attachAllocationInfo(ptr,type,owner,size,count))
 		q2outputMessage(M_BUG_PREFIX,"Failed to register %lld %s-size allocation%s of type '%c'.",count,(type>0?"fixed":"variable"),abs(type),(count>1?"s":""));
-#endif
+//#endif
 	OUTPUT_INFO("%p created by Mcalloc() owned by %s:%u(%s%u%s%s).\n",ptr
 		,MODULE_NAMES[owner.module],owner.id,GLOBAL_FLAG_TEXTS[owner.global],owner.level,DISOWNED_FLAG_TEXTS[owner.disowned],FREED_FLAG_TEXTS[owner.freed]
 		);
@@ -2427,36 +2436,8 @@ Mallocationowner Msubowner(Mallocationowner owner,uint8_t level){
 	///subowner.local=0; // assume not registered as local yet!!!
 	return subowner;
 }
-/*
-void* Mownedby(void* ptr,Mallocationowner owner){
-	if(!ptr)return NULL;
-	Malloc* _alloc=(Malloc*)(((char*)ptr)-sizeof(Malloc));
-	if(_alloc->allocationIndex>0){
-		if(owner.id>0&&owner.disowned==0){
-			Mallocationowner* _owner=&(allocations._owners[_alloc->allocationIndex].owner);
-			*_owner=owner; // MDH@02JUN2020 TODO should work!
-			if(owner.level==255)return NULL; // MDH@22MAY2020: shouldn't happen though!!!
-			_owner->level++; // this is easiest (could've called Msubowned but )
-		}else
-			q2outputMessage(M_BUG_PREFIX,"Can't set subownership of an undefined or disowned or unowned memory location.");
-	}else
-		q2outputMessage(M_BUG_PREFIX,"Failed to register a memory allocation a subowned: it is not registered.");
-	return ptr;
-}
-*/
-// int32_t Mowner(void* ptr,size_t size){
-//	 if(ptr&&size>0){
-//		 Malloc* _alloc=(Malloc*)(((char*)ptr)+size);
-//		 return _alloc->ownerId;
-//	 }
-//	 return 0;
-// }
 
-/* Mvfree is a rewrite of the original Mrealloc (for all memory (de)allocation of variable-sized allocations) with from_count>0 and to_count=0
-void Mvfree(){
-
-}
-*/
+// MDH@11DEC2026: Mfree() and Mrealloc() now only available in non production mode
 // MDH@20APR2020: unfortunately we need to know the size of what was allocated which is easy for fixed size allocation but problematic for variable size records
 //				unless we assume that Mfree is always called on fixed size allocations which require that a single item is allocated each time, so we don't need nitems on Mmalloc and Mcalloc
 // MDH@17JAN2023: Since there's now only one allocation owner record (pointed to in allocations), no need to compare them anymore!!!! but still to NULL the pointer (present in allocations!!!!!) by allocationIndex
@@ -2524,7 +2505,7 @@ void Mfree(void const * const ptr,long long count,signed char allocationType,boo
 			q2outputMessage(M_BUG_PREFIX,"\tMemory of unknown type '%c' to be freed!",allocationType);
 	}
 	// MDH@14APR2020 NOTE: the following is about removing the allocation
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 	if(_alloc->allocationType!=allocationType){
 			q2outputMessage(M_BUG_PREFIX,"\tAllocation type of dynamic memory '%c' (=%i) freed of size %zd does not match provided allocation type '%c' (=%i).",_alloc->allocationType,_alloc->allocationType,size,allocationType,allocationType);
 			dump(ptr,count*size,size);
@@ -2532,10 +2513,10 @@ void Mfree(void const * const ptr,long long count,signed char allocationType,boo
 			return;
 	}
 	// if(_alloc->allocationIndex<=0)q2outputMessage(M_BUG_PREFIX,"No allocation index registered for allocation of type '%c'.\n",allocationType);
-#endif
+//#endif
 	/// MDH@31JAN2025: if(!allocations._owners)q2outputMessage(M_ERROR_PREFIX,"Allocation owners not recorded!\n");
 	if(allocations.l==0)q2outputMessage(M_WARNING_PREFIX,"Nothing allocated to free.\n");
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 	// MDH@04JUN2020: we can check ownership here BUT when a subowned allocation is freed by the superowner, which might have changed ownership the subowned allocation can still be freed as long as the levels match
 	if(allocationIndex!=UNAVAILABLE_ALLOCATION_INDEX){
 		// MDH@14JAN2023: the same thing here, we can only comare _alloc with what's stored as owner reference
@@ -2571,20 +2552,20 @@ void Mfree(void const * const ptr,long long count,signed char allocationType,boo
 		q2outputMessage(M_BUG_PREFIX,"\tRetrieved allocation position %llu out of range [0,%llu).",allocationIndex,allocations.l);
 		dump(ptr,size*count,size);
 	}
-#else
-	long long pos=allocations.l-1;
-	while(pos>0){
-		if(allocations._chars[pos]==allocationType){allocations._chars[pos]=' ';break;}
-		pos--;
-	}
-#endif
+//#else
+//	long long pos=allocations.l-1;
+//	while(pos>0){
+//		if(allocations._chars[pos]==allocationType){allocations._chars[pos]=' ';break;}
+//		pos--;
+//	}
+//#endif
 	if(report)
 		output("Freeing '%p'...",_alloc);
 	// MDH@17JAN2023: we need to remove the reference in allocations
 	free(_alloc);///// TODO perhaps NOT do this as _alloc is still used below!!!!! _alloc=NULL;
 	if(report)
 		output(" done!\n");
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 	// MDH@07JUN2020: if we get here we know free was sucessful and we should definitely mark the thing as freed
 	// we may safely assume that _alloc was freed but its good that to set the freed flag so we know that the pointer was freed actually but still know the type
 	// technically it might also be a good idea to have an additional flag that we can use to
@@ -2602,7 +2583,7 @@ void Mfree(void const * const ptr,long long count,signed char allocationType,boo
 	}
 	if(report)
 		printf("Allocation marked as free!\n");
-#endif
+//#endif
 	//////OUTPUT_INFO("!");
 	// undo the allocation of the given type
 	/* MDH@14APR2020 removing:
@@ -2639,7 +2620,7 @@ void* Mrealloc(void* ptr,long long from_count,long long to_count,size_t size,sig
 			/// newptr=((char*)newptr)-sizeof(Malloc);
 			size_t freed=size*from_count,occupied=size*to_count;
 			Malloc* _alloc=(Malloc*)(((char*)ptr)-sizeof(Malloc)); // MDH@18JAN2023replacing: (Malloc*)allocptr; // pointer to Malloc allocation registration appendix
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 			// MDH@05JUN2020 realloc takes care of this: Malloc newAllocation=*_alloc; // MDH@05JUN2020: copy the entire record over
 			// we need to get the allocation type and index out BEFORE memory is reallocated!!!!!
 			// MDH@18JAN2023: ignoring allocationType when it is 0
@@ -2733,9 +2714,9 @@ void* Mrealloc(void* ptr,long long from_count,long long to_count,size_t size,sig
 					*/
 				}else
 					q2outputMessage(M_BUG_PREFIX,"Failed to register the (re)allocation of a variable-size allocation of type '%c' (=%i) from %lld to %lld.\n",allocationType,allocationType,freed,occupied);
-#else
-				newptr=realloc(newptr,occupied); // we have to reallocate nitems each of the given size
-#endif
+//#else
+//				newptr=realloc(newptr,occupied); // we have to reallocate nitems each of the given size
+//#endif
 			}else
 				q2outputMessage(M_ERROR_PREFIX,"Reallocation failed!");
 		}else
@@ -2744,7 +2725,38 @@ void* Mrealloc(void* ptr,long long from_count,long long to_count,size_t size,sig
 		q2outputMessage(M_BUG_PREFIX,"%s.","Number of bytes to reallocate non-positive");
 	return newptr;
 }
+
 #endif
+/*
+void* Mownedby(void* ptr,Mallocationowner owner){
+	if(!ptr)return NULL;
+	Malloc* _alloc=(Malloc*)(((char*)ptr)-sizeof(Malloc));
+	if(_alloc->allocationIndex>0){
+		if(owner.id>0&&owner.disowned==0){
+			Mallocationowner* _owner=&(allocations._owners[_alloc->allocationIndex].owner);
+			*_owner=owner; // MDH@02JUN2020 TODO should work!
+			if(owner.level==255)return NULL; // MDH@22MAY2020: shouldn't happen though!!!
+			_owner->level++; // this is easiest (could've called Msubowned but )
+		}else
+			q2outputMessage(M_BUG_PREFIX,"Can't set subownership of an undefined or disowned or unowned memory location.");
+	}else
+		q2outputMessage(M_BUG_PREFIX,"Failed to register a memory allocation a subowned: it is not registered.");
+	return ptr;
+}
+*/
+// int32_t Mowner(void* ptr,size_t size){
+//	 if(ptr&&size>0){
+//		 Malloc* _alloc=(Malloc*)(((char*)ptr)+size);
+//		 return _alloc->ownerId;
+//	 }
+//	 return 0;
+// }
+
+/* Mvfree is a rewrite of the original Mrealloc (for all memory (de)allocation of variable-sized allocations) with from_count>0 and to_count=0
+void Mvfree(){
+
+}
+*/
 
 /* replacing the original Mrealloc
 void* Mrealloc(void* ptr,long long from_count,long long to_count,size_t size,signed char allocationType,Mallocationowner owner){
@@ -2843,6 +2855,7 @@ void* Mrealloc(void* ptr,long long from_count,long long to_count,size_t size,sig
 }
 */
 
+#ifndef __PRODUCTION__
 // MDH@07MAY2020: passing in the number of allocation marks requested (<0=one, 0=all, otherwise the number given, returning what is actually returned)
 /**
  * @brief return the sizes of all \p *_numberOfAllocationTypes requested allocation types in \p types for all requested number of allocation marks \p *_numberOfAllocationMarks
@@ -2937,7 +2950,7 @@ bool allocationRecordingInitialized(){Mallocationowner owner=getOwner(__LINE__);
 	}
 	numberOfAllocationMarks=0;numberOfAllocationMarkTypes=0;
 
-#ifndef __PRODUCTION__
+//#ifndef __PRODUCTION__
 
 	// MDH@22JAN2025: allocations is now replaced by using index allocations
 	allocationsInitialized();
@@ -2970,7 +2983,7 @@ bool allocationRecordingInitialized(){Mallocationowner owner=getOwner(__LINE__);
 	}
 
 		// MDH@14APR2020: if(numberofallocationtypes>0)_allocationcounts=calloc(5,sizeof(size_t)); // start out with two size_t items one to store the count and one to store the size!!
-#endif
+//#endif
 	// MDH@12MAY2020: I suppose that if we have allocation types we can create them
 	// assuming we have a single (global) allocation type (i.e. *)
 	if(NULL==_allocationMarkTimestamps){
@@ -3021,6 +3034,7 @@ bool allocationRecordingInitialized(){Mallocationowner owner=getOwner(__LINE__);
 static bool isTheSameOwner(Mallocationowner owner1,Mallocationowner owner2){
 	return (owner1.module==owner2.module&&owner1.id==owner2.id);
 }
+
 /**
  * @brief outputs a summary of the local allocations
  *
@@ -3095,3 +3109,4 @@ void outputLocalAllocations(){
 		q2outputWarning("No local allocations registered!");
 	q2newline(true);
 }
+#endif

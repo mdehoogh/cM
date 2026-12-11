@@ -17,7 +17,8 @@ typedef struct{
     unsigned long long count; // how many we have of this 'size'
 }Mallocationsize;
 
-size_t getAllocationRecordSize();
+/* MDH@11DEC2026: duplicate declaration
+size_t getAllocationRecordSize(); */
 
 typedef size_t GetValueSizeFunction(int8_t type,void* value,bool showValue);
 typedef unsigned long long GetAllocCountFunction(int8_t type,void* value,bool showValue);
@@ -77,7 +78,8 @@ long long addAllocation(Mallocationtypeowner allocationtypeowner); //signed char
 */
 // long long registerAllocation(char allocationType,size_t size,long long count);
 
-bool allocationRecordingInitialized();
+/* MDH@11DEC2026: duplicate declaration
+bool allocationRecordingInitialized(); */
 /*
 long long allocationmark();
 long long unmarkallocation(long long mark);
@@ -90,12 +92,13 @@ long long getNumberOfAllocationTypes();
 long long* _getAllocationCounts();
 Mallocationtype* _getAllocationTypes();
 
-bool resetAllocationManagement();
+/* MDH@11DEC2026: duplicate declaration
+bool resetAllocationManagement();*/
 
-size_t nulledAllocationsRemoved(bool verbose,bool veryverbose);
+/* MDH@11DEC2026: duplicate declaration
 size_t getNumberOfAllocations();
 void reportNumberOfAllocations(char const * const prefix);
-void reportAllocations(char* title,char* prefix);
+void reportAllocations(char* title,char* prefix);*/
 
 long long getAllocationTypeOccupied(signed char allocationType,unsigned long long history);
 long long getAllocationTypeFreed(signed char allocationType,unsigned long long history);
@@ -166,7 +169,7 @@ void* Mdisowned(void* ptr,Mallocationowner owner);
 
 #else
 
-#define DECLARE_OWNER(id) ((void)0)
+#define DECLARE_OWNER(id) Mallocationowner owner = {0}; (void)owner
 
 // --- PRODUCTION MODE (zero-overhead standaard C geheugenbeheer) ---
 // (void)(owner) en (void)(type) voorkomen 'unused variable' warnings bij -Wall -Wextra!
@@ -178,6 +181,17 @@ void* Mdisowned(void* ptr,Mallocationowner owner);
 #define DISOWNED(ptr,owner) ((void)(owner),(ptr))
 #define OWNED(ptr,owner) ((void)(owner),(ptr))
 #define SUBOWNED(ptr,level) ((void)(level),(ptr))
+
+// quick fix for those calls to these functions (in M.c instead of actually calling the above functions)
+// Vang ook rechtstreekse aanroepen van Mmalloc/Mfree/Mowned/Msubowner in M.c op!
+#define Mmalloc(size,count,type,owner) MALLOC(size,count,type,owner)
+#define Mcalloc(size,count,type,owner) CALLOC(size,count,type,owner)
+#define Mrealloc(ptr,from_count,to_count,size,type) REALLOC(ptr,from_count,to_count,size,type)
+#define Mfree(ptr,count,type,report) ((void)(report),FREE(ptr,count,type))
+#define Mowned(ptr,owner) OWNED(ptr,owner)
+#define Mdisowned(ptr,owner) DISOWNED(ptr,owner)
+#define Msubowned(ptr,level) SUBOWNED(ptr,level)
+#define Msubowner(owner,level) ((void)(level),(owner))
 
 // Zero-overhead inline stubs voor eventuele overgebleven stats/init calls
 static inline size_t getAllocationRecordSize(){return 0;}
@@ -191,7 +205,32 @@ static inline void outputLocalAllocations(){}
 static inline bool Misowned(void* ptr){(void)ptr;return true;}
 static inline bool Misownedby(void* ptr,Mallocationowner owner){(void)ptr;(void)owner;return true;}
 static inline bool Misdisowned(void* ptr){(void)ptr;return true;}
-
+static inline size_t nulledAllocationsRemoved(bool verbose,bool veryverbose){(void)verbose;(void)veryverbose;return 0;}
+static inline long long* _getAllocationTypeSizes(char const * const types,unsigned long long *_numberOfAllocationTypes,long long *_numberOfAllocationMarks){
+    (void)types;
+    if(_numberOfAllocationTypes)*_numberOfAllocationTypes=0;
+    if(_numberOfAllocationMarks)*_numberOfAllocationMarks=0;
+    return NULL;
+}
+static inline unsigned long long obtainAllocationStats(
+    unsigned long long occupations[257], unsigned long long valuetypecounts[256],
+    Mallocationsize* valuetypesizes[256], GetValueSizeFunction getValueSizeFunction,
+    GetAllocCountFunction getAllocCountFunction, unsigned long long *offered,
+    unsigned long long *refused, unsigned long long *consumed,
+    unsigned long long *allocated_unmanaged, unsigned long long *allocationCount,
+    unsigned long long *allocationsCounted){
+    (void)getValueSizeFunction; (void)getAllocCountFunction;
+    if(occupations)memset(occupations,0,257*sizeof(unsigned long long));
+    if(valuetypecounts)memset(valuetypecounts,0,256*sizeof(unsigned long long));
+    if(valuetypesizes)memset(valuetypesizes,0,256*sizeof(Mallocationsize*));
+    if(offered)*offered=0;
+    if(refused)*refused=0;
+    if(consumed)*consumed=0;
+    if(allocated_unmanaged)*allocated_unmanaged=0;
+    if(allocationCount)*allocationCount=0;
+    if(allocationsCounted)*allocationsCounted=0;
+    return 0;
+}
 #endif
 
 // Deze shortcuts werken nu in BEIDE modi identiek!
@@ -273,7 +312,7 @@ typedef struct{
 }Mallocationtypesize;
 
 // for requesting some or all allocation type sizes
-long long * _getAllocationTypeSizes(char const * const types,unsigned long long *_numberOfAllocationTypes,long long *_numberOfAllocationMarks);
+//long long * _getAllocationTypeSizes(char const * const types,unsigned long long *_numberOfAllocationTypes,long long *_numberOfAllocationMarks);
 
 void outputAllocationTypeMarks(char* linePrefix);
 

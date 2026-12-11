@@ -250,7 +250,7 @@ static void outputCommandInfo(Mcommand* command){
  * @brief writes the current time stamp to file \p _file
  * @param _file
  */
-void writeTimestamp(FILE* _file){if(NULL==_file)return;Mallocationowner owner=getOwner(__LINE__);
+void writeTimestamp(FILE* _file){if(NULL==_file)return;DECLARE_OWNER(__LINE__);
 	Mstring* _timestamp=owned_string(_getTimestamp(NULL),owner);
 	if(NULL==_timestamp)return;
 	output("Session timestamp: %s.\n",string(_timestamp));
@@ -352,7 +352,7 @@ char* _getFormattedText(uint8_t maxlength,char* fmt,...){
  * @param _functionmap
  * @return Mstring* a new M string containing the text representaion of M function map \p _functionMap
  */
-Mstring* _getFunctionMapText(Mfunctionmap* _functionmap){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getFunctionMapText(Mfunctionmap* _functionmap){DECLARE_OWNER(__LINE__);
 	Mstring* _s=owned_string(__string(),owner);
 	if(_s!=NULL){
 		Mstring* p=string_append_char(_s,'[');
@@ -403,7 +403,7 @@ Mstring* _getFunctionMapText(Mfunctionmap* _functionmap){Mallocationowner owner=
  * @brief outputs the function map of the current execution M environment
  *
  */
-void outputFunctions(){Mallocationowner owner=getOwner(__LINE__);
+void outputFunctions(){DECLARE_OWNER(__LINE__);
 	Mstring* _functionsText=owned_string(_getFunctionMapText(getExecutionEnvironment()->_functionMap),owner);
 	if(!_functionsText){q2outputError("Failed to create the output. Possible cause: out of memory.");return;}
 	output("\nFunctions: %s.\n",string(_functionsText));
@@ -413,7 +413,7 @@ void outputFunctions(){Mallocationowner owner=getOwner(__LINE__);
  * @brief outputs the variables of the current execution M environment
  *
  */
-void outputVariables(){Mallocationowner owner=getOwner(__LINE__);
+void outputVariables(){DECLARE_OWNER(__LINE__);
 	// much easier now that we get the text of any Mvalue (like the variable map of an environment!)
 	// MDH@24OCT2019: now using _getVariableMapText() instead of _getMapText() because the former is environment aware and can show the symbols with the same value (if any)
 	Mstring* _variablesText=owned_string(_getVariableMapText(getExecutionEnvironment(),false,false,true,false),owner); // do NOT show the hidden variables!!!
@@ -524,7 +524,7 @@ static size_t getNumberOfCommandLines(){return(_userinputline!=NULL?_userinputli
  * @param offset
  * @return Muserinputline* a new user input line starting at offset \p offset in the current user input command
  */
-static Muserinputline* __userinputline(size_t offset){Mallocationowner owner=getOwner(__LINE__);
+static Muserinputline* __userinputline(size_t offset){DECLARE_OWNER(__LINE__);
 	Muserinputline* _newUserinputline=CALLOC_1(sizeof(Muserinputline),'6',owner);
 	if(_newUserinputline!=NULL){
 		_newUserinputline->_prev=_userinputline;
@@ -837,7 +837,7 @@ Mtokenautocompletiontext *_firstTokenautocompletiontext=NULL,*_lastConsumedAutoC
  * @param sep
  * @return Mstring* the auto completion M string text separating the successive token auto completion C strings with character \p sep
  */
-Mstring* _getAutoCompletionText(char sep){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getAutoCompletionText(char sep){DECLARE_OWNER(__LINE__);
 	// constructs the total feed forward text
 	Mstring* autoCompletionText=owned_string(__string(),owner);
 	if(autoCompletionText!=NULL){
@@ -990,7 +990,7 @@ static void updateTheFirstCommandClosingCharacter(){
  *
  * @return char* the C string with the auto completion text associated with the last user input command token
  */
-static char* _getLastTokenAutoCompletionText(){// Mallocationowner owner=getOwner(__LINE__);
+static char* _getLastTokenAutoCompletionText(){// DECLARE_OWNER(__LINE__);
 	// MDH@20DEC2022: changed from "" to " ", as this is a bit dangerous since this way we get a 1-character string
 	char *tokenAutoCompletionText=" "; // on the stack (zero-terminated string)
 	if(amMatchingparentheses())
@@ -1097,7 +1097,7 @@ Mtokenautocompletiontext* getTokenAutoCompletionText(Mtoken* token){
  * @param _chars
  * @return char* \p _chars
  */
-char* setLastTokenAutoCompletionText(char const * const _chars){Mallocationowner owner=getOwner(__LINE__);
+char* setLastTokenAutoCompletionText(char const * const _chars){DECLARE_OWNER(__LINE__);
 	// do not prepend empty feed forward texts!!!
 	if(_chars!=NULL){
 		// MDH@01OCT2019: BUG FIX it would be wrong to NOT update the last token feed forward text when no text is specified as we were doing
@@ -1309,7 +1309,7 @@ char firstAutoCompletionCharacterRemoved(){
 // MDH@30SEP2019: now we should unconsume this character if it was last consumed
 // MDH@04SEP2019: immediate feed forward characters should ALWAYS be prepended explicitly and so true is to be passed in for \p new
 //				NOTE currently there are only two calls, one to prepend an immediate feed forward character (which should always be flagged as new), and left arrow prepending which is marked as false
-Mtokenautocompletiontext*  getAutoCompletionTextOfCharacterPrepended(char c,bool new){Mallocationowner owner=getOwner(__LINE__);
+Mtokenautocompletiontext*  getAutoCompletionTextOfCharacterPrepended(char c,bool new){DECLARE_OWNER(__LINE__);
 	Mtokenautocompletiontext* result=NULL;
 	if(c){
 		// possible recently consumed...
@@ -1530,7 +1530,7 @@ size_t getCommandLength(){return getUserInputLength()+getTotalNumberOfSuggestedC
  * @brief outputs the current timestamp
  *
  */
-void outputTimestamp(){Mallocationowner owner=getOwner(__LINE__);
+void outputTimestamp(){DECLARE_OWNER(__LINE__);
 	Mstring* _promptTimestamp=owned_string(_getTimestamp(NULL),owner); // should return a disowned timestamp, so we do not need to obtain ownership that we need to detach on calling free_string
 	if(NULL==_promptTimestamp)return;
 	outputToFile(NULL,string(_promptTimestamp),">\n"); // pass it along to echoToOutputFile to show in front of < that indicates the start of an output fragment
@@ -1565,7 +1565,7 @@ Mstring* prompt=NULL;Mallocationowner owner_prompt=(Mallocationowner){MI_MAIN,__
  * @param defaultPromptCommandCount
  * @return size_t
  */
-size_t getNewPromptCommandIndex(char const * const environmentName,size_t defaultPromptCommandCount){Mallocationowner owner=getOwner(__LINE__);
+size_t getNewPromptCommandIndex(char const * const environmentName,size_t defaultPromptCommandCount){DECLARE_OWNER(__LINE__);
 	// when inside a block of commands show the block name
 	// MDH@19JUL2019: when dealing with a function body being entered, we show a different prompt
 	if(getCurrentFunctionBodyInput()!=NULL&&environmentName!=NULL)
@@ -1577,7 +1577,7 @@ size_t getNewPromptCommandIndex(char const * const environmentName,size_t defaul
  * @brief shows the prompt and sets the global prompt length \p promptLength accordingly
  *
  */
-void showPrompt(){Mallocationowner owner=getOwner(__LINE__);
+void showPrompt(){DECLARE_OWNER(__LINE__);
 	assert(prompt);
 	resetOutputColor();
 	numberOfBehindPromptCharactersWritten=0; // MDH@27SEP2019: so far no characters were written behind the prompt
@@ -1788,7 +1788,7 @@ void initializeNumberOfLineCharacters(){
  * @brief outputs the total memory usage
  *
  */
-void outputTotalMemoryUsage(){//Mallocationowner owner=getOwner(__LINE__);
+void outputTotalMemoryUsage(){//DECLARE_OWNER(__LINE__);
 	//D q2output("Output total memory usage!\n");
 	resetOutputColor(); // MDH@30JUN2020: apparently sometimes required
 	if(!amVerbose()){
@@ -1817,7 +1817,7 @@ void outputTotalMemoryUsage(){//Mallocationowner owner=getOwner(__LINE__);
  * @param incrementalNumberOfAllocationMarks
  * @return long long the number of allocation marks
  */
-long long outputIncrementalMemoryUsage(long long incrementalNumberOfAllocationMarks){Mallocationowner owner=getOwner(__LINE__);
+long long outputIncrementalMemoryUsage(long long incrementalNumberOfAllocationMarks){DECLARE_OWNER(__LINE__);
 	unsigned long long numberOfAllocationTypeSizes=0; // i.e. only interested in the overall types
 	long long numberOfAllocationMarks=incrementalNumberOfAllocationMarks+1; // request at least one more allocation mark than increments we need
 	// MDH@22MAY2020 TODO unfortunately _getAllationTypeSizes is NOT under allocation managed control
@@ -2017,7 +2017,7 @@ static void outputCommandLineText(char* text,Mcursormovement* _cursormovement,ch
  * @param _token
  * @param _cursormovement the resulting cursor movement
  */
-static void outputToken(Mtoken const * const _token,Mcursormovement* _cursormovement){Mallocationowner owner=getOwner(__LINE__);
+static void outputToken(Mtoken const * const _token,Mcursormovement* _cursormovement){DECLARE_OWNER(__LINE__);
 	if(NULL==_token)return;
 	// MDH@24SEP2020: the following ASSERT still holds except that _cursormovement->position should actually hold the same value
 	// ASSERT assuming _token->position actually contains the number of command characters on the current command line in front of this token
@@ -2169,7 +2169,7 @@ void inputInfoCommand(Mcommand* command){
  * @param inputChar
  * @param inputCharType
  */
-void outputStatus(char inputChar,char inputCharType){Mallocationowner owner=getOwner(__LINE__);
+void outputStatus(char inputChar,char inputCharType){DECLARE_OWNER(__LINE__);
 	////////printf("[%u,%u]",getUserInputLength(),getCommandLength());
 	Mstring* _separatedBehindCursorText=owned_string(_getAutoCompletionText('|'),owner);if(!_separatedBehindCursorText)return;
 	/////////debugWrite("Status: Cursor position=%u - command length=%u - behind cursor text='%s'.",getUserInputLength(),getCommandLength(),string(feedforwardText));
@@ -2181,7 +2181,7 @@ void outputStatus(char inputChar,char inputCharType){Mallocationowner owner=getO
  * @brief outputs debug info on the current user input command and feed forward text
  *
  */
-void outputDebugInfo(){Mallocationowner owner=getOwner(__LINE__);
+void outputDebugInfo(){DECLARE_OWNER(__LINE__);
 	////////printf("[%u,%u]",getUserInputLength(),getCommandLength());
 	Mstring* _separatedBehindCursorText=owned_string(_getAutoCompletionText('|'),owner);
 	if(NULL==_separatedBehindCursorText)return;
@@ -2252,7 +2252,7 @@ size_t commandBlocks=0;
  * @return true on success
  * @return false on failure
  */
-bool registerCommand(Mcommand* command,Mallocationowner owner_command){if(NULL==command)return false;Mallocationowner owner=getOwner(__LINE__);
+bool registerCommand(Mcommand* command,Mallocationowner owner_command){if(NULL==command)return false;DECLARE_OWNER(__LINE__);
 	if(NULL==getCurrentFunctionBodyInput()){ // a top-level (non function body) command
 		Menvironment* environment=getExecutionEnvironment();
 		if(environment==NULL){q2outputBug("Environment vanished registering a command");return false;}
@@ -2461,7 +2461,7 @@ bool removeLastUserInputCommandToken(){
  * @brief updates the user input command identifier continuation
  *
  */
-void updateUserInputCommandIdentifierContinuation(){Mallocationowner owner=getOwner(__LINE__);
+void updateUserInputCommandIdentifierContinuation(){DECLARE_OWNER(__LINE__);
 	// MDH@30OCT2019: simplified updating the identifier continuation a bit so wee do not need to be afraid that it won't work AND we no longer need the userInputCommandIdentifierContinuationNeedsUpdating flag!!!!
 	//				BUT right after a delete we should be allowed to set the flag so the continuation will be deleted and nothing more
 	//				OK, to make delete work, I have to check the NeedsUpdating flag which should be set to true when the token is set
@@ -2606,7 +2606,7 @@ void updateUserInputCommandIdentifierContinuation(){Mallocationowner owner=getOw
  * @param color whether or not to show the command in color
  * @return Mstring* a new M string holding the current user input command text
  */
-Mstring* _getCommandText(bool color){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getCommandText(bool color){DECLARE_OWNER(__LINE__);
 	Mstring* _commandText=owned_string(__string(),owner);
 	if(_commandText!=NULL){
 		Mtoken* commandToken=_userInputCommand->_firstToken; // TODO can we get rid of using commandcount-1 here????
@@ -2670,7 +2670,7 @@ extern char** Mtimezonenames;
  * @param _value the value to output
  * @return size_t the number of characters written
  */
-size_t outputValueColored(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+size_t outputValueColored(Mvalue* _value){DECLARE_OWNER(__LINE__);
 	// MDH@13OCT2023 (Petra's 59th birthday!): have to revision this speeding up displaying very large big integers for instance
 	size_t written=0;
 	if(_value!=NULL){
@@ -3070,7 +3070,7 @@ void recommentCommand(Mtoken* endCommentToken){
  * @return true on success
  * @return false on failure
  */
-bool evaluateCommand(Mvalue* *resultValue){Mallocationowner owner=getOwner(__LINE__);
+bool evaluateCommand(Mvalue* *resultValue){DECLARE_OWNER(__LINE__);
 
 	/// NOT HERE!! outputChar('\n'); // indicating that the command is being evaluated!!!
 	int8_t aValidCommandIndicator=isAValidCommandIndicator(_userInputCommand/*,owner_userInputCommand*/,true);
@@ -3357,7 +3357,7 @@ void showPreviousCommandPage(){
  * @brief outputs the current values in a table
  *
  */
-void outputValues(){Mallocationowner owner=getOwner(__LINE__);
+void outputValues(){DECLARE_OWNER(__LINE__);
 	Mlist* _valuesTable=owned_list(_getValuesTable(NULL),owner);
 	if(_valuesTable!=NULL){
 		outputTable(_valuesTable);
@@ -3575,7 +3575,7 @@ void outputImmediateFeedforwardCharacters(Mcursormovement* _cursormovement){
  * @details appends the finishers to _suggestedText
  * @param _cursormovement the cursor movement updated to keep track of the current line and cursor position
  */
-void outputFinishers(Mcursormovement* _cursormovement){Mallocationowner owner=getOwner(__LINE__);
+void outputFinishers(Mcursormovement* _cursormovement){DECLARE_OWNER(__LINE__);
 	if(NULL==_cursormovement)return;
 	Mchars *_chars=owned_chars(_getReversedChars(string(_finisherStack)),owner);
 	if(NULL==_chars)return;
@@ -4587,7 +4587,7 @@ void deleteUserInputCommand(){
  *          but 0 is now also accepted, returning to show _userInputCommand->_firstToken (if any)
  * @param createUserInputCommandIndex
  */
-void setCommandIndex(uint32_t createUserInputCommandIndex){Mallocationowner owner=getOwner(__LINE__);
+void setCommandIndex(uint32_t createUserInputCommandIndex){DECLARE_OWNER(__LINE__);
 	// MDH@25MAY2020: we should 'delete' the user input command BEFORE updating commandIndex because the current command index determines whether we're dealing with a new command or an existing command
 	//				we used to do that after clearing the screen below
 	clearInfo();
@@ -4755,7 +4755,7 @@ bool createUserInputCommand(){
  * @return true on success
  * @return false on failure
  */
-bool copyUserInputCommand(){Mallocationowner owner=getOwner(__LINE__);
+bool copyUserInputCommand(){DECLARE_OWNER(__LINE__);
 // TODO somehow copyUserInputCommand does NOT disown properly part of what is owns
 //      possibly part of the copied tokens? because each time 12 elements are not properly unregistered as local allocations
 	// ASSERT _userInputCommand must NOT be NULL and we're assuming that _userInputCommand now points to one of the remembered commands (that needs to be duplicated in order to allow editing it)
@@ -5376,7 +5376,7 @@ const uint8_t NO_USER_INPUT_ERROR=128;
  * @param aSuggestedCharacter whether or not this is a consumed (suggested) character
  * @return uint8_t
  */
-uint8_t commandCharacterAccepted(char inputChar,char *inputCharacterType,bool endOfInput,bool aSuggestedCharacter){Mallocationowner owner=getOwner(__LINE__);
+uint8_t commandCharacterAccepted(char inputChar,char *inputCharacterType,bool endOfInput,bool aSuggestedCharacter){DECLARE_OWNER(__LINE__);
 	logToOutputFile("Accepting input character '%c'.\n",inputChar);
 	// MDH@11JUL2023: now I have to ascertain that M_NEWLINE_CHARACTER on a comment is accepted instead of rejected
 	bool initializationsChanged=false;
@@ -5688,7 +5688,7 @@ int execute_shellCommandText(char const * const shellCommandText){
  * @param pythonCommandValue
  * @return Mvalue* the result of executing the given python command
  */
-Mvalue* Mpython(Mvalue const * const pythonCommandValue,Mvalue const * const sysExitValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mpython(Mvalue const * const pythonCommandValue,Mvalue const * const sysExitValue){DECLARE_OWNER(__LINE__);
  	Mvalue* resultValue=NULL;
 	// if pythonCommandValue exists it needs to be a file, a text or a list or array
  	if(pythonCommandValue!=NULL&&(pythonCommandValue->type==VT_FILE||pythonCommandValue->type==VT_TEXT||pythonCommandValue->type==VT_LIST||pythonCommandValue->type==VT_ARRAY)){
@@ -5967,7 +5967,7 @@ Mvalue* Mpython(Mvalue const * const pythonCommandValue,Mvalue const * const sys
 			q2outputError("Failed to create the Python scipt file");
 	}
 // replacing (what worked just fine but relied on os commands that may or may not correctly work on every OS)
-// Mvalue* Mpython(Mvalue const * const pythonCommandValue,Mvalue const * const sysExitValue){Mallocationowner owner=getOwner(__LINE__);
+// Mvalue* Mpython(Mvalue const * const pythonCommandValue,Mvalue const * const sysExitValue){DECLARE_OWNER(__LINE__);
 // 	Mvalue* resultValue=NULL;
 // 	// if pythonCommandValue exists it needs to be a file, a text or a list or array
 // 	if(pythonCommandValue!=NULL&&(pythonCommandValue->type==VT_FILE||pythonCommandValue->type==VT_TEXT||pythonCommandValue->type==VT_LIST||pythonCommandValue->type==VT_ARRAY)){
@@ -6272,7 +6272,7 @@ Mvalue* MM(Mvalue* indexValue){
  * @return true on succes
  * @return false on failure
  */
-bool registerCommandEvaluation(char const * const commandText,Mvalue* evaluationresultValue,long long commandIndex){Mallocationowner owner=getOwner(__LINE__);
+bool registerCommandEvaluation(char const * const commandText,Mvalue* evaluationresultValue,long long commandIndex){DECLARE_OWNER(__LINE__);
 	// prepend a list containing the command and the result to the list wrapped in M_value
 	if(M_value!=NULL){
 		Mlist* M_list=(M_value->type==VT_LIST?M_value->value._list:NULL);
@@ -6314,7 +6314,7 @@ bool registerCommandEvaluation(char const * const commandText,Mvalue* evaluation
  *
  * @return Mvalue* a wrapped map containing the names of all variables in the current execution environment
  */
-Mvalue* Mvariables(Mvalue* environmentValue){//Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mvariables(Mvalue* environmentValue){//DECLARE_OWNER(__LINE__);
 	if(amVerbose())
 		q2outputInfo("Getting the variables!");
 	Menvironment* environment=(environmentValue!=NULL&&environmentValue->type!=VT_ENVIRONMENT?environmentValue->value._environment:getExecutionEnvironment());
@@ -6330,7 +6330,7 @@ Mvalue* Mvariables(Mvalue* environmentValue){//Mallocationowner owner=getOwner(_
  * @param variableNamesValue
  * @return Mvalue* the wrapped value table of all accessible variables
  */
-Mvalue* Mvalues(Mvalue* variableNamesValue){//Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mvalues(Mvalue* variableNamesValue){//DECLARE_OWNER(__LINE__);
 	if(amVerbose())
 		q2outputInfo("Getting the values!");
 	// MDH@25NOV2019: requesting the table allows for better reproduction
@@ -6345,7 +6345,7 @@ Mvalue* Mvalues(Mvalue* variableNamesValue){//Mallocationowner owner=getOwner(__
  * @param value the wrapped prompt
  * @return Mvalue* the wrapped text input by the user
  */
-Mvalue* Min(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Min(Mvalue* value){DECLARE_OWNER(__LINE__);
 	Mvalue* result=NULL;
 	// value represents the text to write in front of the prompt for text i.e. it's a prompt text
 	Moutput(value); // just get it out!!!!
@@ -6417,7 +6417,7 @@ Mvalue* Min(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
  * @param _commandValue the OS command to execute
  * @return Mvalue*
  */
-Mvalue* MexecuteOSCommand(Mvalue* _commandValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* MexecuteOSCommand(Mvalue* _commandValue){DECLARE_OWNER(__LINE__);
 	Mvalue* _commandOutputValue=NULL;
 	Mstring* _commandText=owned_string(_getValueText(_commandValue,true,true),owner);
 	if(/*_commandText&&*/string_length(_commandText)){
@@ -6452,7 +6452,7 @@ Mvalue* MexecuteOSCommand(Mvalue* _commandValue){Mallocationowner owner=getOwner
  *
  * @return uint16_t the error flags
  */
-uint16_t prepareShellEnvironmentForInteractiveSession(){Mallocationowner owner=getOwner(__LINE__);
+uint16_t prepareShellEnvironmentForInteractiveSession(){DECLARE_OWNER(__LINE__);
 
 	uint16_t errorflags=0;
 
@@ -6539,7 +6539,7 @@ uint16_t prepareShellEnvironmentForInteractiveSession(){Mallocationowner owner=g
  * @brief removes all stored commands
  *
  */
-void reset(){Mallocationowner owner=getOwner(__LINE__);
+void reset(){DECLARE_OWNER(__LINE__);
 	newline();
 	/*Menvironment* environment=getExecutionEnvironment();
 	if(NULL==environment){q2outputBug("Environment vanished.");return;}*/
@@ -6642,7 +6642,7 @@ bool preparedForUserInput(){
 	return true;
 }
 
-bool userInputCommandEvaluated(){Mallocationowner owner=getOwner(__LINE__);
+bool userInputCommandEvaluated(){DECLARE_OWNER(__LINE__);
 	assert(_userInputCommand!=NULL);
 	outputCommandInfo(_userInputCommand); // DEBUGGING
 	incrementPromptCommandCount(); // replacing: getExecutionEnvironment()->commandCount++; // increment command count BEFORE evaluating as evaluating might create a new environment!!!!!
