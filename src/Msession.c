@@ -108,7 +108,7 @@ void endOfUserInput(){Mallocationowner owner=getOwner(__LINE__);
  * @param timeout
  */
 void enableRawmode(uint8_t timeout){
-	//////if(rawmode==timeout)return;
+	if(rawmode==timeout)return;
 	// output("Enabling character input mode with timeout %u.\n",timeout); // DEBUG
 	if(rawmode<0){
 		tcgetattr(STDIN_FILENO,&orig_termios);

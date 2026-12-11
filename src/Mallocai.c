@@ -1275,6 +1275,8 @@ static long long registerLocalAllocation(Malloc* const alloc){
 	return ownerIndex;
 }
 */
+
+#ifndef __PRODUCTION__
 // MDH@09APR2020: distinguish between adding an allocation (local) and adding an allocationtype (global)
 // MDH@21APR2020: addAllocation() doesn't use size so we remove it from the parameter list
 // MDH@14JAN2023: there's NO need to actually store owner twice since we want to be able to check for memory leaks
@@ -1577,7 +1579,7 @@ long long* _getAllocationCounts(){
 	return NULL;
 }
 */
-#ifndef __PRODUCTION__
+
 // MDH@21APR2020: general function to store allocation info with the dynamically allocated memory
 /**
  * @brief registers the allocation \p ptr of \p count elements of size \p size of type \p type by owner \p owner
@@ -1617,7 +1619,6 @@ static bool attachAllocationInfo(void* ptr,signed char type,Mallocationowner own
 	return true;
 		*/
 }
-#endif
 
 /**
  * @brief returns the number of bytes occupied by the allocation type with index \p allocationTypeIndex of allocation mark \p allocationMarkIndex (module local)
@@ -1635,6 +1636,7 @@ static long long getAllocationTypeSize(unsigned long long allocationTypeIndex,un
 	return size;
 	// replacing: return(_allocationTypes[allocationTypeIndex].occupied-_allocationTypes[allocationTypeIndex].freed); // MDH@04MAY2020: assuming occupied and freed are kept up to date all the time
 }
+#endif
 
 /**
  * @brief outputs all allocation type marks
@@ -1812,6 +1814,7 @@ size_t nulledAllocationsRemoved(bool verbose,bool veryverbose){
 }
 */
 
+#ifndef __PRODUCTION__
 /**
  * @brief returns the number of allocations
  *
@@ -2116,6 +2119,7 @@ static void* Mvalloc(size_t size,unsigned char allocationType,Mallocationowner o
 }
 */
 
+// MDH@11DEC2026: ascertain that Mmalloc, Mcalloc, Mfree and Mrealloc are not available in production mode
 // MDH@08APR2020: if ptr starts with an allocation_index size_t field we can store the result of addallocation into it
 //				so we have to ascertain that in the non-production version every structure that we allocate this way starts with
 /**
@@ -2220,7 +2224,6 @@ bool Misdisowned(void* ptr){
 // MDH@18MAY2020: passing along ownership is done through macros DISOWNED and OWNED
 //				unfortunately we need to know the size so we can find the allocation id
 // MDH@02JUN2020: yes, we do need to register current ownership 'globally' i.e. not just in the memory 'record' itself because we do not know where the pointer is
-#ifndef __PRODUCTION__
 /**
  * @brief returns \p ptr when it was successfully marked as disowned by owner \p owner
  * @param ptr pointer to the allocated element
@@ -2448,7 +2451,6 @@ void* Mownedby(void* ptr,Mallocationowner owner){
 //	 }
 //	 return 0;
 // }
-#endif
 
 /* Mvfree is a rewrite of the original Mrealloc (for all memory (de)allocation of variable-sized allocations) with from_count>0 and to_count=0
 void Mvfree(){
@@ -2742,6 +2744,7 @@ void* Mrealloc(void* ptr,long long from_count,long long to_count,size_t size,sig
 		q2outputMessage(M_BUG_PREFIX,"%s.","Number of bytes to reallocate non-positive");
 	return newptr;
 }
+#endif
 
 /* replacing the original Mrealloc
 void* Mrealloc(void* ptr,long long from_count,long long to_count,size_t size,signed char allocationType,Mallocationowner owner){

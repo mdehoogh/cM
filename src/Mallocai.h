@@ -23,7 +23,7 @@ typedef size_t GetValueSizeFunction(int8_t type,void* value,bool showValue);
 typedef unsigned long long GetAllocCountFunction(int8_t type,void* value,bool showValue);
 
 /*
-// when dealing with a variable size allocation type, we're storing 
+// when dealing with a variable size allocation type, we're storing
 typedef union{
     size_t size; // the size of any fixed size allocation type
     Mallocationsize* _allocationsizes;
@@ -64,8 +64,8 @@ typedef struct{
     uint8_t global:1; // MDH@04JUN2020: can now be negative (to indicate module global owners that are allowed to persist)
 		uint8_t level:4; // the subpointer level (by putting this first we can quickly create a dummy allocation owner at some nonzero level so the pointer won't be freed when we do not want to)
     uint8_t disowned:1; // whether or not it's a disowned allocation (so it can get a new owner)
-    uint8_t freed:1; // MDH@07JUN2020: flag set by Mfree 
-    ///////uint8_t local:1; // MDH@21JUL2025: whether or not registered as a local 
+    uint8_t freed:1; // MDH@07JUN2020: flag set by Mfree
+    ///////uint8_t local:1; // MDH@21JUL2025: whether or not registered as a local
 }Mallocationowner;
 
 char const * const getModuleName(uint16_t module);
@@ -110,6 +110,100 @@ bool oldestAllocationMarkDropped();
 
 Mallocationowner Msubowner(Mallocationowner owner,uint8_t level);
 
+// MDH@11DEC2026: AI CORRECTED
+#ifndef __PRODUCTION__
+
+// --- DEBUG / MANAGED MEMORY MODE ---
+size_t getAllocationRecordSize();
+bool allocationRecordingInitialized();
+unsigned long long getNumberOfAllocationMarks();
+long long getNumberOfAllocationTypes();
+long long* _getAllocationCounts();
+Mallocationtype* _getAllocationTypes();
+bool resetAllocationManagement();
+size_t nulledAllocationsRemoved(bool verbose,bool veryverbose);
+size_t getNumberOfAllocations();
+void reportNumberOfAllocations(char const * const prefix);
+void reportAllocations(char* title,char* prefix);
+long long getAllocationTypeOccupied(signed char allocationType,unsigned long long history);
+long long getAllocationTypeFreed(signed char allocationType,unsigned long long history);
+bool allocationMarkAdded();
+bool oldestAllocationMarkDropped();
+long long * _getAllocationTypeSizes(char const * const types,unsigned long long *_numberOfAllocationTypes,long long *_numberOfAllocationMarks);
+void outputAllocationTypeMarks(char* linePrefix);
+void outputLocalAllocations();
+
+unsigned long long getAllocationsRemembered();
+unsigned long long getAllocationsFreed();
+unsigned long long obtainAllocationStats(unsigned long long occupations[257],unsigned long long valuetypecounts[256],
+	Mallocationsize* valuetypesizes[256],GetValueSizeFunction getValueSizeFunction,GetAllocCountFunction getAllocCountFunction,
+	unsigned long long *offered,unsigned long long *refused,unsigned long long* consumed,unsigned long long* allocated_unmanaged,
+	unsigned long long *allocationCount,
+	unsigned long long *allocationsCounted);
+
+bool Misowned(void* ptr);
+bool Misownedby(void* ptr,Mallocationowner owner);
+bool Misdisowned(void* ptr);
+void* Mmalloc(size_t size,long long count,signed char type,Mallocationowner owner);
+void* Mcalloc(size_t size,long long count,signed char type,Mallocationowner owner);
+void* Mrealloc(void* ptr,long long from_count,long long to_count,size_t size,signed char type);
+void Mfree(void const * const ptr,long long count,signed char type,bool report);
+void* Mowned(void* ptr,Mallocationowner owner);
+void* Msubowned(void* ptr,uint8_t level);
+void* Mownedby(void* ptr,Mallocationowner owner);
+void* Mdisowned(void* ptr,Mallocationowner owner);
+
+#define MALLOC(size,count,type,owner) Mmalloc((size),(count),(type),(owner))
+#define CALLOC(size,count,type,owner) Mcalloc((size),(count),(type),(owner))
+#define FREE(ptr,count,type) Mfree((ptr),(count),(type),false)
+#define _FREE(ptr,count,type) Mfree((ptr),(count),(type),true)
+#define REALLOC(ptr,from_count,to_count,size,type) Mrealloc((ptr),(from_count),(to_count),(size),(type))
+#define DISOWNED(ptr,owner) Mdisowned((ptr),(owner))
+#define OWNED(ptr,owner) Mowned((ptr),(owner))
+#define SUBOWNED(ptr,level) Msubowned((ptr),(level))
+
+#define DECLARE_OWNER(id) Mallocationowner owner=getOwner(id)
+
+#else
+
+#define DECLARE_OWNER(id) ((void)0)
+
+// --- PRODUCTION MODE (zero-overhead standaard C geheugenbeheer) ---
+// (void)(owner) en (void)(type) voorkomen 'unused variable' warnings bij -Wall -Wextra!
+#define MALLOC(size,count,type,owner) ((void)(type),(void)(owner),malloc((size_t)(size)*(size_t)(count)))
+#define CALLOC(size,count,type,owner) ((void)(type),(void)(owner),calloc((size_t)(count),(size_t)(size)))
+#define FREE(ptr,count,type) ((void)(count),(void)(type),free((void*)(ptr)))
+#define _FREE(ptr,count,type) ((void)(count),(void)(type),free((void*)(ptr)))
+#define REALLOC(ptr,from_count,to_count,size,type) ((void)(from_count),(void)(type),realloc((ptr),(size_t)(to_count)*(size_t)(size)))
+#define DISOWNED(ptr,owner) ((void)(owner),(ptr))
+#define OWNED(ptr,owner) ((void)(owner),(ptr))
+#define SUBOWNED(ptr,level) ((void)(level),(ptr))
+
+// Zero-overhead inline stubs voor eventuele overgebleven stats/init calls
+static inline size_t getAllocationRecordSize(){return 0;}
+static inline bool allocationRecordingInitialized(){return true;}
+static inline bool resetAllocationManagement(){return true;}
+static inline size_t getNumberOfAllocations(){return 0;}
+static inline void reportNumberOfAllocations(char const * const prefix){(void)prefix;}
+static inline void reportAllocations(char* title,char* prefix){(void)title;(void)prefix;}
+static inline void outputAllocationTypeMarks(char* linePrefix){(void)linePrefix;}
+static inline void outputLocalAllocations(){}
+static inline bool Misowned(void* ptr){(void)ptr;return true;}
+static inline bool Misownedby(void* ptr,Mallocationowner owner){(void)ptr;(void)owner;return true;}
+static inline bool Misdisowned(void* ptr){(void)ptr;return true;}
+
+#endif
+
+// Deze shortcuts werken nu in BEIDE modi identiek!
+#define MALLOC_1(size,type,owner) MALLOC(size,1,type,owner)
+#define CALLOC_1(size,type,owner) CALLOC(size,1,type,owner)
+#define FREE_1(ptr,type) FREE(ptr,1,type)
+#define _FREE_1(ptr,type) _FREE(ptr,1,type)
+#define FREE_DISOWNED(ptr,count,type,owner) FREE((DISOWNED(ptr,owner)),count,type)
+#define _FREE_DISOWNED(ptr,count,type,owner) _FREE((DISOWNED(ptr,owner)),count,type)
+#define FREE_DISOWNED_1(ptr,type,owner) FREE_1((DISOWNED(ptr,owner)),type)
+#define _FREE_DISOWNED_1(ptr,type,owner) _FREE_1((DISOWNED(ptr,owner)),type)
+/* replacing:
 #ifndef __PRODUCTION__
 unsigned long long getAllocationsRemembered();
 unsigned long long getAllocationsFreed();
@@ -125,8 +219,8 @@ bool Misownedby(void* ptr,Mallocationowner owner);
 bool Misdisowned(void* ptr);
 void* Mmalloc(size_t size,long long count,signed char type,Mallocationowner owner);
 void* Mcalloc(size_t size,long long count,signed char type,Mallocationowner owner);
-void* Mrealloc(void* ptr,long long from_count,long long to_count,size_t size,signed char type/*,Mallocationowner owner*/); // MDH@26MAY2020 from now on only to be used to reallocate variable-size types (with negative type)
-void Mfree(void const * const ptr,long long count,signed char type,bool report/*,Mallocationowner owner*/); // releasing a single item of a fixed size allocation type
+void* Mrealloc(void* ptr,long long from_count,long long to_count,size_t size,signed char type); // MDH@26MAY2020 from now on only to be used to reallocate variable-size types (with negative type)
+void Mfree(void const * const ptr,long long count,signed char type,bool report); // releasing a single item of a fixed size allocation type
 // I think we need these ones in here as well or otherwise pointer addresses are cut down to int values
 void* Mowned(void* ptr,Mallocationowner owner);
 void* Msubowned(void* ptr,uint8_t level);
@@ -142,12 +236,19 @@ void* Mdisowned(void* ptr,Mallocationowner owner);
 #define DISOWNED(ptr,owner) Mdisowned((ptr),(owner))
 #define OWNED(ptr,owner) Mowned((ptr),(owner))
 #define SUBOWNED(ptr,level) Msubowned((ptr),(level))
+// MDH@11DEC2026: using a different owner macro depending on production or development mode...
+// TODO: replace in all functions by DECLARE_OWNER(id)!!!!!!
+#define DECLARE_OWNER(id) Mallocationowner owner=getOwner(id)
 #else
+#define DECLARE_OWNER(id) ((void)0)
 // use the system methods
-#define MALLOC(size,type,owner) unmanaged_malloc((nitems)*(size))
-#define CALLOC(size,type,owner) unmanaged_calloc(1,(size))
+// MDH@11DEC2026: AI CORRECTED
+#define MALLOC(size,count,type,owner) unmanaged_malloc((size)*(count))
+#define CALLOC(size,count,type,owner) unmanaged_calloc((count),(size))
+
+#define _FREE(ptr,count,type) unmanaged_free(ptr)
 #define FREE(ptr,count,type) unmanaged_free(ptr)
-#define REALLOC(ptr,from_nitems,to_nitems,size,type) unmanaged_realloc((ptr),(to_nitems)*(size))
+#define REALLOC(ptr,from_nitems,to_nitems,size,type) unmanaged_realloc((ptr),(from_nitems)*(size),(to_nitems)*(size))
 #define DISOWNED(ptr,owner) (ptr)
 #define OWNED(ptr,owner) (ptr)
 #define SUBOWNED(ptr,level) (ptr)
@@ -162,6 +263,7 @@ void* Mdisowned(void* ptr,Mallocationowner owner);
 #define _FREE_DISOWNED(ptr,count,type,owner) _FREE((DISOWNED(ptr,owner)),count,type)
 #define FREE_DISOWNED_1(ptr,type,owner) FREE_1((DISOWNED(ptr,owner)),type)
 #define _FREE_DISOWNED_1(ptr,type,owner) _FREE_1((DISOWNED(ptr,owner)),type)
+*/
 
 // MDH@04MAY2020: asking for the allocation type sizes
 // MDH@07MAY2020: we could pass back all the allocation values of all the marks

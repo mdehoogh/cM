@@ -6934,7 +6934,9 @@ Mvaluereference* _getValueReference(char* info,TokenType endTokenTypes[],uint8_t
 	if(expressionToken!=NULL){
 		if(amVerboseDebugging())
 			output("_getValueReference() interpreting first value token '%s' of type %s.\n",string(expressionToken->text),TOKENTYPE_STRING[expressionToken->type]);
-		_valueReference=(Mvaluereference*)CALLOC_1(sizeof(Mvaluereference),'5',owner);
+		// MDH@11DEC2026: list, map and expressions will create a NEW value reference so in those case we do not need to already have one
+		if(expressionToken->type!=TT_LIST&&expressionToken->type!=TT_MAP&&expressionToken->type!=TT_EXPRESSION)
+			_valueReference=(Mvaluereference*)CALLOC_1(sizeof(Mvaluereference),'5',owner);
 		// expecting either a function (call), (new) variable or (integer, real, string, list or map) literal
 		/* NO we can NOT change the tokens themselves (to keep them editable!!!)
 		if(expressionToken->type==VT_INTEGER){
@@ -7311,14 +7313,13 @@ Mvaluereference* _getValueReference(char* info,TokenType endTokenTypes[],uint8_t
 					// MDH@0.1.7.14+25JUN2023: we have to undo removing the reduction to a single value since (1+2) should return 3 not the array [3]
 					///* MDH@10APR2023: essentially what an expression should return is an array not a list, as well as mapping the result to an array, it should remain a list
 					// MDH@18JUL2023: instead of testing the number of elements we should check whether the last assigned index equals 1
-					if(_expressionListValue->value._list->_first==NULL)
-						_valueReference=NULL;
-					else
-					if(_expressionListValue->value._list->_last->index==1){ // replacing: if(_expressionListValue->value._list->numberOfElements==1){
-						_valueReference=owned_valuereference(_getValuereference(_expressionListValue->value._list->_first->_value),owner);
-					}else
-					//*/
-						_valueReference=owned_valuereference(_getValuereference(_expressionListValue),owner); // applying Ma to _expressionListValue removed!!!!
+					if(_expressionListValue->value._list->_first!=NULL){
+						if(_expressionListValue->value._list->_last->index==1){ // replacing: if(_expressionListValue->value._list->numberOfElements==1){
+							_valueReference=owned_valuereference(_getValuereference(_expressionListValue->value._list->_first->_value),owner);
+						}else
+							//*/
+							_valueReference=owned_valuereference(_getValuereference(_expressionListValue),owner); // applying Ma to _expressionListValue removed!!!!
+					} // MDH@11DEC2026: No Else needed because _valueReferende is already NULL
 					// the reference count of _expressionListValue should be 0 now!!!
 					if(_expressionListValue!=NULL&&_expressionListValue->count)
 						q2outputBug("Expression list value reference count not 0");

@@ -7348,7 +7348,7 @@ void handle_sigtstp(int sig){
  * @param envp
  * @return int
  */
-int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__LINE__); // using 0 is kind of an exception to the rule that every function has a positive function id
+int main(int argc, char **argv,char* envp[]){DECLARE_OWNER(__LINE__); // using 0 is kind of an exception to the rule that every function has a positive function id
 
 	COMMAND_PROCESSOR_AVAILABLE=system(NULL); // check if there's a command processor available
 
@@ -7577,6 +7577,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 		_outputFilename=NULL; // MDH@16NOV2020: precaution
 	}
 
+#ifndef __PRODUCTION__
 	if(getNumberOfAllocationMarks()==0){
 		if(!allocationMarkAdded()){
 			q2outputError("Failed to create the first allocation mark!");
@@ -7588,7 +7589,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 
 	if(amVerbose())
 		reportAllocations("Initial allocations:\n","\t");
-
+#endif
 
 	// the main user input loop
 	while(1){ // command loop
@@ -7596,8 +7597,10 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 		if(inputMode==IM_COMMAND)
 			if(incompleteCommandDepth==0){
 				showSeparatorLine();
+#ifndef __PRODUCTION__
 				outputLocalAllocations();
 				outputTotalMemoryUsage(); // TODO have to think about this though
+#endif
 			}
 		// if we're supposed to start a new command (i.e. it's not a command continuation)
 		promptForUserInput();
@@ -8494,7 +8497,7 @@ int main(int argc, char **argv,char* envp[]){Mallocationowner owner=getOwner(__L
 				}else
 				if(inputCharType=='m'){ // Esc character...
 					if(inputCharReadNonBlocking(&inputChar,NULL)){////inputChar=getInputChar();
-						if(inputChar==91){
+						if(inputChar==91||inputChar==79){
 							if(inputCharReadNonBlocking(&inputChar,NULL)){/////inputChar=getInputChar();
 								if(inputChar==51){
 									if(inputCharReadNonBlocking(&inputChar,NULL)){///////inputChar=getInputChar();

@@ -63,8 +63,8 @@ static MessageStream* _messageStreamStack=NULL; // points to the start of the ou
 /**
  * @brief returns the message stream with source \p source and message type \p messageType
  * @details if \p messageType is defined, if there's a stream with that message type it is preferred over the 'general' message type message stream
- * @param source 
- * @param messageType 
+ * @param source
+ * @param messageType
  * @return MessageStream* the message stream with source \p source and message type \p messageType
  */
 MessageStream* getMessageStream(char const * const source,char const * const messageType){
@@ -85,9 +85,9 @@ MessageStream* getMessageStream(char const * const source,char const * const mes
 /**
  * @brief pushes a message stream with stream \p stream from source \p source and message type \p messageType on the message stream stack
  * @details does NOT replace when a message stream with source \p source and message type \p messageType already exists
- * @param stream 
- * @param source 
- * @param messageType 
+ * @param stream
+ * @param source
+ * @param messageType
  * @return true on success
  * @return false on failure
  */
@@ -130,11 +130,11 @@ static bool removeMessageStream(MessageStream* messageStream){
 	return false;
 }
 /**
- * @brief 
- * 
- * @param source 
- * @return true 
- * @return false 
+ * @brief
+ *
+ * @param source
+ * @return true
+ * @return false
  */
 bool popMessageStream(char const * const source,char const * const messageType){
 	MessageStream* messageStream=getMessageStream(source,messageType);
@@ -142,7 +142,7 @@ bool popMessageStream(char const * const source,char const * const messageType){
 }
 /**
  * @brief pops all message streams associated with source \p source from the message stream stack
- * 
+ *
  * @param source the name of the message streams to remove
  * @return true on success
  * @return false on failure
@@ -208,7 +208,7 @@ struct MessageIdStack{
 }messageIdStack;
 /**
  * @brief registers \p messageId as he current (active) message id
- * @param messageId 
+ * @param messageId
  */
 char* setMessageId(char const * const messageId){
 	if(messageId!=NULL){
@@ -234,7 +234,7 @@ char* setMessageId(char const * const messageId){
 }
 /**
  * @brief the list containing the message lists of a given type
- * 
+ *
  */
 typedef struct MessageNode{
 	Message* message;
@@ -290,8 +290,8 @@ static size_t freedMessageNode(MessageNode* messageNode){
 static size_t messageIndex=0; // keeps track of the total number of messages
 /**
  * @brief returns the message type list node of message type \p messageType
- * 
- * @param messageType 
+ *
+ * @param messageType
  * @return MessageTypeListNode* the message type list node of message type \p messageType
  */
 static MessageTypeListNode* _getMessageTypeListNode(char const * const messageType){
@@ -314,9 +314,9 @@ static MessageTypeListNode* _getMessageTypeListNode(char const * const messageTy
 }
 /**
  * @brief adds \p messageText to the message queue of type \p messageType
- * 
- * @param messageText 
- * @param messageType 
+ *
+ * @param messageText
+ * @param messageType
  * @return true on success
  * @return false on failure
  */
@@ -361,9 +361,9 @@ bool addMessageOfType(char const * const messageText,char const * const messageT
 /* _getMessagesOfType() can take care of the general case of retrieving all messages as well now
 ///**
  * @brief returns all registered messages in the original order
- * 
- * @return Messages* 
- 
+ *
+ * @return Messages*
+
 Messages* _getMessages(){
 	///output("Retrieving messages.\n");
 	Messages* messages=calloc(1,sizeof(Messages));
@@ -432,7 +432,7 @@ Messages* _getMessages(){
 					if(messages->messages!=NULL)free(messages->messages);
 					q2outputError("No memory for messages");
 				}
-				//////free(messageTypeNodes);			
+				//////free(messageTypeNodes);
 			}else{
 				////////free(messageTypeNodes);free(messageTypes);
 				output("%sNo message type nodes.\n",M_WARNING_PREFIX);
@@ -454,7 +454,7 @@ Messages* _getMessages(){
 */
 /**
  * @brief frees \p messages returned by _getMessages() or _getMessagesOfType()
- * 
+ *
  * @param messages the messages to free
  */
 void freeMessages(Messages* messages){
@@ -467,8 +467,8 @@ void freeMessages(Messages* messages){
 
 /**
  * @brief outputs \p messageCounts
- * 
- * @param messageCounts 
+ *
+ * @param messageCounts
  */
 static void outputMessageCounts(MessageCounts const * const messageCounts){
 	if(messageCounts!=NULL){
@@ -483,8 +483,8 @@ static void outputMessageCounts(MessageCounts const * const messageCounts){
 }
 /**
  * @brief frees \p message
- * 
- * @param message 
+ *
+ * @param message
  */
 static void freeMessage(Message* message){
 	if(NULL==message)return;
@@ -493,8 +493,8 @@ static void freeMessage(Message* message){
 }
 /**
  * @brief frees \p messageNode
- * 
- * @param messageNode 
+ *
+ * @param messageNode
  */
 static void freeMessageNode(MessageNode* messageNode){
 	if(NULL==messageNode)return;
@@ -503,8 +503,8 @@ static void freeMessageNode(MessageNode* messageNode){
 }
 /**
  * @brief updates the filtered field of all message type list nodes from \p messageCounts
- * 
- * @param messageCounts 
+ *
+ * @param messageCounts
  * @result the number of message types with non-zero filtered fields
  */
 static size_t updateMessageTypeListNodeFiltered(MessageCounts const * const messageCounts,size_t* _totalMessageCount){
@@ -517,7 +517,7 @@ static size_t updateMessageTypeListNodeFiltered(MessageCounts const * const mess
 		// we could collect the message types present in messageCounts?
 		// NO, we can simply iterate over the messageCount structures in messageCounts->messagecounts
 		// NOTE some message types might not match the filters in which case NONE of the messages are to be passed
-		//      where can we actually store 
+		//      where can we actually store
 		char* messageTypePrefix;
 		MessageTypeListNode* messageTypeListNode=firstMessageTypeListNode;
 		while(messageTypeListNode!=NULL){
@@ -571,7 +571,7 @@ static size_t updateMessageTypeListNodeFiltered(MessageCounts const * const mess
 }
 /**
  * @brief returns the messages filtered by \p messageCounts
- * 
+ *
  * @param messageCounts the original message counts
  * @return Messages* the messages filtered by \p messageCounts
  */
@@ -683,8 +683,8 @@ Messages* _getFilteredMessages(MessageCounts * const messageCounts){
 }
 /* replaces:
 // * @brief returns a MessageList containing all messages of type \p messageType
-// * 
-// * @param messageType 
+// *
+// * @param messageType
 // * @return MessageList* the list of collected messages of type \p messageType
 // /
 Messages* _getMessagesOfType(char const * const messageTypePrefix){
@@ -744,8 +744,8 @@ Messages* _getMessagesOfType(char const * const messageTypePrefix){
 
 /**
  * @brief removes all messages registered in \p messageTypeListNode
- * 
- * @param messageTypeListNode 
+ *
+ * @param messageTypeListNode
  */
 static void removeFilteredFromMessageTypeListNode(MessageTypeListNode * const messageTypeListNode){
 	if(NULL==messageTypeListNode)return; // no type to remove from
@@ -781,7 +781,7 @@ static void removeFilteredFromMessageTypeListNode(MessageTypeListNode * const me
 }
 /**
  * @brief removes the number of messages of the types indicated in \p messageCounts
- * 
+ *
  * @param messageCounts
  * @return the number of unremoved messages, or -1 if there were no messages to remove
  */
@@ -812,9 +812,9 @@ long long removeMessages(MessageCounts const * const messageCounts){
 
 /**
  * @brief returns the message counts of type \p messageType
- * 
- * @param messageType 
- * @return MessageCounts* 
+ *
+ * @param messageType
+ * @return MessageCounts*
  */
 MessageCounts* _getMessageCounts(){
 	MessageCounts* messageCounts=unmanaged_calloc(1,sizeof(MessageCounts));
@@ -848,8 +848,8 @@ MessageCounts* _getMessageCounts(){
 }
 /**
  * @brief frees \p messageCounts
- * 
- * @param messageCounts 
+ *
+ * @param messageCounts
  */
 void freeMessageCounts(MessageCounts* messageCounts){
 	if(NULL==messageCounts)return;
@@ -894,8 +894,8 @@ static void registerMessage(){
 
 /**
  * @brief attempts to extracts the message line
- * 
- * @param echoToOutput 
+ *
+ * @param echoToOutput
  */
 static void extractMessage(char* newlinePosition){
 	*newlinePosition='\0';
@@ -916,7 +916,7 @@ static void extractMessage(char* newlinePosition){
 		registerMessage();
 
 	// increment newlinePosition so it will stand on the first character of the next line (if any)
-	newlinePosition++; 
+	newlinePosition++;
 	ssize_t shortened=(newlinePosition-outputText);
 	if(shortened<=outputLength){
 		outputLength-=shortened;
@@ -929,14 +929,14 @@ static void extractMessage(char* newlinePosition){
 
 /**
  * @brief reports an output message format error
- * 
+ *
  */
 static void reportOutputMessageFormatError(){
 	output("%s%s%s\n",M_ERROR_PREFIX,M_MESSAGE_PREFIX,"Output message format error!");
 }
 /**
  * @brief outputs an output message memory error
- * 
+ *
  */
 static void reportOutputMessageMemoryError(){
 	output("%s%s%s\n",M_ERROR_PREFIX,M_MESSAGE_PREFIX,"Output message memory error!");
@@ -944,9 +944,9 @@ static void reportOutputMessageMemoryError(){
 
 /**
  * @brief collects without outputting formatted text
- * 
- * @param fmt 
- * @param ... 
+ *
+ * @param fmt
+ * @param ...
  * @return size_t the number of characters collected
  */
 size_t q2collect(char const * const fmt,...){
@@ -1007,8 +1007,8 @@ size_t q2collect(char const * const fmt,...){
 /**
  * @brief outputs and collects (in the current message being composed) formatted text
  * @details (dependency) when changed, q2outputMessage() could should be synced accordingly!!
- * @param fmt 
- * @param ... 
+ * @param fmt
+ * @param ...
  * @return size_t the number of characters logged
  */
 size_t q2output(char const * const fmt,...){
@@ -1066,7 +1066,7 @@ size_t q2outputmessageprefix(char const * const messageprefix){
 
 /**
  * @brief outputs \p info prefixed with M_INFO_PREFIX, appending a period when not present in info
- * 
+ *
  * @param info the info text to output
  * @returns the number of characters output
  */
@@ -1087,7 +1087,7 @@ size_t q2outputInfo(char const * const info){
 
 /**
  * @brief outputs \p warning prefixed with M_WARNING_PREFIX, appending a period when not present in info
- * 
+ *
  * @param warning the warning text to output
  */
 size_t q2outputWarning(char const * const warning){
@@ -1110,7 +1110,7 @@ size_t q2outputWarning(char const * const warning){
 
 /**
  * @brief outputs \p error prefixed with M_ERROR_PREFIX, appending a period if not present in \p error
- * 
+ *
  * @param error the error text to output
  */
 size_t q2outputError(char const * const error){
@@ -1131,7 +1131,7 @@ size_t q2outputError(char const * const error){
 
 /**
  * @brief outputs \p bug prefixed by M_BUG_PREFIX, postfixing a period if not present in \p bug
- * 
+ *
  * @param bug the bug text
  */
 size_t q2outputBug(char const * const bug){
@@ -1148,11 +1148,11 @@ size_t q2outputBug(char const * const bug){
 		}
 	}
 	return 0;
-} 
+}
 
 /**
  * @brief outputs \p memoryerror prefixed by a memory error text
- * 
+ *
  * @param memoryerror the memory error text
  */
 size_t outputMemoryError(char const * const memoryerror){
@@ -1163,7 +1163,7 @@ size_t outputMemoryError(char const * const memoryerror){
 // MDH@05NOV2019: might come in handy to be able to report bugs
 /**
  * @brief outputs \p error as error and \p text as is
- * 
+ *
  * @param error the error text
  * @param text text to output after the error text
  */
@@ -1180,7 +1180,7 @@ size_t outputErrorAndText(char const * const error,char const * const text){
 // for now placing kbhit() here
 /**
  * @brief checks the console for a recent keystroke
- * 
+ *
  * @return int nonzero when there is a key in the keyboard buffer
  */
 int kbhit(){
@@ -1193,8 +1193,8 @@ int kbhit(){
 
 /**
  * @brief outputs and collects a new line character
- * 
- * @return size_t 
+ *
+ * @return size_t
  */
 size_t q2newline(bool echoToOutput){
 	return(echoToOutput?q2output("%c",'\n'):q2collect("%c",'\n'));
@@ -1204,10 +1204,10 @@ size_t q2newline(bool echoToOutput){
  * @brief outputs a single message of type \p messageType
  * @details this is the recommended method to output a message, which delegates to the q2... methods
  *          most of its code is also present in q2output() and perhaps should be delegated to a common method
- * @param messageType 
- * @param fmt 
- * @param ... 
- * @return size_t 
+ * @param messageType
+ * @param fmt
+ * @param ...
+ * @return size_t
  */
 size_t q2outputMessage(char const * const messageType,char const * const fmt,...){
 	// ASSERT assumes no pending message current, and no newlines inside the message!!!
@@ -1215,7 +1215,7 @@ size_t q2outputMessage(char const * const messageType,char const * const fmt,...
 	size_t written=0;
 	if(messageType!=NULL&&*messageType){
 		// TODO this is going to be a problem, since q2outputandcollect doesn't output immediately
-		//      so we can't output M_MESSAGE_PREFIX 
+		//      so we can't output M_MESSAGE_PREFIX
 		written+=q2output("%s",messageType);
 		// not collecting the message prefix itself so it won't become part of the message itself (although it is written to output)
 		if(M_MESSAGE_PREFIX!=NULL&&*M_MESSAGE_PREFIX)
@@ -1274,10 +1274,10 @@ size_t q2outputMessage(char const * const messageType,char const * const fmt,...
  * @brief collects a single message of type \p messageType
  * @details this is the recommended method to output a message, which delegates to the q2... methods
  *          most of its code is also present in q2output() and perhaps should be delegated to a common method
- * @param messageType 
- * @param fmt 
- * @param ... 
- * @return size_t 
+ * @param messageType
+ * @param fmt
+ * @param ...
+ * @return size_t
  */
 size_t q2collectMessage(char const * const messageType,char const * const fmt,...){
 	// ASSERT assumes no pending message current, and no newlines inside the message!!!
@@ -1327,7 +1327,7 @@ bool outputCollectorInitialized(){
 
 /**
  * @brief initializes the output message stream service to always writing message to stdout
- * 
+ *
  * @param source the name of the message stream that outputs to stdout
  * @return true on success
  * @return false on failure
