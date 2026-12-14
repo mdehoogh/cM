@@ -7405,6 +7405,146 @@ static void executeJupyterCell(Mallocationowner owner_userInputCommand){
 	}
 }
 
+// MDH@14DEC2026: adapting runJupyterLoop to enable code completion
+static void printAllCompletions(const char* prefix, bool includeFunctions){DECLARE_OWNER(__LINE__);
+	Mstring* _comp=owned_string(_getCompletion(prefix,includeFunctions),owner);
+	if(_comp==NULL)return;
+	size_t len=string_length(_comp);
+	if(len>1){
+		char kind=string_char(_comp,0);
+		const char* rest=string(_comp)+1;
+		if(kind==1){
+			printf("%s%s\n",prefix,rest);
+		}else if(kind==2){
+			size_t pLen=strlen(prefix);
+			char nextPrefix[256];
+			if(pLen+2<sizeof(nextPrefix)){
+				memcpy(nextPrefix,prefix,pLen);
+				nextPrefix[pLen+1]='\0';
+				for(size_t i=0;rest[i]!='\0';i++){
+					nextPrefix[pLen]=rest[i];
+					printAllCompletions(nextPrefix,includeFunctions);
+				}
+			}
+		}
+	}
+	FREE_STRING(_comp,owner);
+}
+
+static void runJupyterLoop(Mallocationowner owner_userInputCommand){
+	int ch;
+	char inputCharType;
+	bool completionMode=false;
+	bool atMessageStart=true;
+
+	while((ch=fgetc(stdin))!=EOF){
+		if(atMessageStart){
+			atMessageStart=false;
+			if(ch=='\x02'){
+				completionMode=true;
+				clearCommand();
+				continue;
+			}
+			completionMode=false;
+			if(ch=='\x01')continue;
+		}
+
+		if(ch=='\0'){
+			if(completionMode){
+				updateUserInputCommandIdentifierContinuation();
+				if(_userInputCommand!=NULL&&_userInputCommand->_lastToken!=NULL){
+					const char* tok=string(_userInputCommand->_lastToken->text);
+					size_t tokLen=(tok!=NULL?strlen(tok):0);
+					if(tokLen>0){
+						bool includeFuncs=(_userInputCommand->_lastToken->type!=TT_REFERENCE&&_userInputCommand->_lastToken->type!=TT_PROPERTY);
+						const char* lookup=(_userInputCommand->_lastToken->type==TT_REFERENCE?tok+1:tok);
+						size_t lookupLen=strlen(lookup);
+						if(lookupLen>0){
+							printf("\n1\t%zu\n",lookupLen);
+							printAllCompletions(lookup,includeFuncs);
+						}
+					}
+				}
+				/* replacing:
+				if(_userInputCommand!=NULL&&_userInputCommand->_lastToken!=NULL){
+					const char* tok=string(_userInputCommand->_lastToken->text);
+					size_t tokLen=(tok!=NULL?strlen(tok):0);
+					if(_identifierContinuationCharacters!=NULL){
+						// 1 unieke match: print volledige voltooide naam + \n
+						printf("\n1\t%zu\n%s%s\n",tokLen,(tok?tok:""),_identifierContinuationCharacters);
+					}else if(_identifierContinuationOptionalCharacters!=NULL){
+						// Meerdere mogelijke vervolgtekens: geef elke optie terug
+						printf("\n2\t%zu\n",tokLen);
+						for(size_t i=0;_identifierContinuationOptionalCharacters[i]!='\0';i++){
+							printf("%s%c\n",(tok?tok:""),_identifierContinuationOptionalCharacters[i]);
+						}
+					}
+				}
+				*/
+				clearCommand();
+				deleteIdentifierContinuation();
+			}else{
+				if(_userInputCommand!=NULL&&_userInputCommand->_lastToken!=NULL){
+					if(_userInputCommand->_lastToken->type==TT_FUNCTION)
+						changeFunctionTokenToAVariable(_userInputCommand,false);
+					int8_t valid=isAValidCommandIndicator(_userInputCommand,false);
+					if(valid>0){
+						executeJupyterCell(owner_userInputCommand);
+					}else{
+						q2outputMessage(M_ERROR_PREFIX,"Incomplete or invalid command at end of cell (code %d).",valid);
+						clearCommand();
+					}
+				}
+			}
+			fputc('\0',stdout);
+			fflush(stdout);
+			atMessageStart=true;
+			continue;
+		}
+
+		if(ch=='\r'||ch>127)continue;
+		char inputChar=(char)ch;
+		inputCharType=INPUTCHARACTERTYPES[(unsigned char)inputChar];
+		if(inputCharType=='i')continue;
+
+		if(inputCharType=='n'){
+			if(completionMode){
+				// In completion-mode slaan we eerdere regels in de cel over en focussen we op de regel bij de cursor
+				clearCommand();
+				continue;
+			}
+			if(_userInputCommand!=NULL&&_userInputCommand->_lastToken!=NULL){
+				if(_userInputCommand->_lastToken->type==TT_FUNCTION)
+					changeFunctionTokenToAVariable(_userInputCommand,false);
+				int8_t valid=isAValidCommandIndicator(_userInputCommand,false);
+				if(valid>0){
+					executeJupyterCell(owner_userInputCommand);
+					continue;
+				}
+				inputCharType='W';
+				inputChar=M_NEWLINE_CHARACTER;
+			}else{
+				continue;
+			}
+		}
+
+		updateUserInputCommandIdentifierContinuation();
+		string_setlength(_immediateFeedforwardText,0);
+		if(getLastTokenType()!=TT_ERROR)
+			updateUserInputCommandImmediateFeedforwardText();
+		updateAutoCompletionText();
+
+		char firstSuggestedCharacter=getFirstSuggestedCharacter();
+		if(inputChar==firstSuggestedCharacter){
+			if(removeFirstSuggestedCharacter(inputChar))
+				commandCharacterAccepted(inputChar,&inputCharType,true,true);
+		}else{
+			commandCharacterAccepted(inputChar,&inputCharType,true,false);
+		}
+	}
+}
+// MDH@14DEC2026 END
+/* replacing:
 static void runJupyterLoop(Mallocationowner owner_userInputCommand){
 	int ch;
 	char inputCharType;
@@ -7461,38 +7601,10 @@ static void runJupyterLoop(Mallocationowner owner_userInputCommand){
 		}else{
     	commandCharacterAccepted(inputChar,&inputCharType,true,false);
 		}
-		/* replacing:
-		string_setlength(_immediateFeedforwardText,0);
-		if(getLastTokenType()!=TT_ERROR)
-			updateUserInputCommandImmediateFeedforwardText();
-		updateAutoCompletionText();
-
-		char firstSuggestedCharacter=getFirstSuggestedCharacter();
-			if(inputChar==firstSuggestedCharacter && removeFirstSuggestedCharacter(inputChar)){
-    		commandCharacterAccepted(inputChar,&inputCharType,true,true);
-			}else{
-    		commandCharacterAccepted(inputChar,&inputCharType,true,false);
-			}
-			if(inputChar==firstSuggestedCharacter){
-			bool consumed=removeFirstSuggestedCharacter(inputChar);
-			if(consumed){
-				int8_t res=commandCharacterAccepted(inputChar,&inputCharType,true,true);
-				if(res&NO_USER_INPUT_ERROR){
-					q2outputMessage(M_ERROR_PREFIX,"Syntax error near '%c'.",inputChar);
-					clearCommand();
-				}
-			}
-		}else{
-			if((commandCharacterAccepted(inputChar,&inputCharType,true,false)&NO_USER_INPUT_ERROR)!=0){
-				q2outputMessage(M_ERROR_PREFIX,"Syntax error near '%c'.",inputChar);
-				clearCommand();
-			}
-		}
-		*/
 	}
 }
 // MDH@13DEC2026 END
-
+*/
 /**
  * @brief main entry point of M
  *
