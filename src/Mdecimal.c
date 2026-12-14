@@ -6,9 +6,9 @@
 #include "Mdecimal.h"
 
 extern unsigned long long M_MODULE_DEBUGGING;
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_DECIMAL,id};}
-
+#endif
 extern const long long M_LL_INVALID,M_LL_MIN,M_LL_MAX,M_ZERO,M_POSITIVE,M_NEGATIVE,M_TRUE,M_FALSE;
 extern long double const M_LD_NAN;
 extern char const * const M_ERROR_PREFIX; // TODO rename to M_ERROR_PREFIX
@@ -99,7 +99,7 @@ mpd_context_t* disowned_mpd_context(mpd_context_t* _mpd_context,Mallocationowner
  * @param decimalprecision 
  * @return mpd_context_t* 
  */
-mpd_context_t* __mpd_context(mpd_ssize_t decimalprecision){Mallocationowner owner=getOwner(__LINE__);
+mpd_context_t* __mpd_context(mpd_ssize_t decimalprecision){DECLARE_OWNER(__LINE__);
 	mpd_context_t* _mpd_context=(mpd_context_t*)CALLOC_1(sizeof(mpd_context_t),'c',owner); // MDH@29APR2020: calloc replaced by CALLOC for sure, because it must match FREE(,'c') on mpd_context (see below)
 	if(_mpd_context){
 		if(amVerbose())
@@ -247,7 +247,7 @@ static Mdecimalcontext* getExistingDecimalcontext(mpd_ssize_t precision){
  * @param precision 
  * @return Mdecimalcontext* 
  */
-Mdecimalcontext* getDecimalcontext(mpd_ssize_t prec){Mallocationowner owner=getOwner(__LINE__); // NOTE a global so use module level id
+Mdecimalcontext* getDecimalcontext(mpd_ssize_t prec){DECLARE_OWNER(__LINE__); // NOTE a global so use module level id
 	Mdecimalcontext* decimalcontext=getExistingDecimalcontext(prec);
 	if(decimalcontext!=NULL)return decimalcontext;
 	MdecimalcontextElement* decimalcontextElement=(MdecimalcontextElement*)CALLOC_1(sizeof(MdecimalcontextElement),'e',owner);
@@ -282,7 +282,7 @@ Mdecimalcontext* getDecimalcontext(mpd_ssize_t prec){Mallocationowner owner=getO
  * @param fixedpoint 
  * @return Mstring* the M string containing the text representation of decimal \p _decimal
  */
-Mstring* _getDecimalText(Mdecimal const * const _decimal,bool fixedpoint){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getDecimalText(Mdecimal const * const _decimal,bool fixedpoint){DECLARE_OWNER(__LINE__);
 	Mstring* _decimalText=owned_string(__string(),owner);
 	if(_decimalText!=NULL){
 		if(_decimal!=NULL&&_decimal->mpd!=NULL){ // MDH@16JUN2020: was getting Segmentation fault on _decimal->mpd TODO why????????
@@ -334,7 +334,7 @@ Mstring* _getDecimalText(Mdecimal const * const _decimal,bool fixedpoint){Malloc
  * @param _decimal 
  * @return Mstring* the M string containing the JSON representation of decimal \p _decimal
  */
-Mstring* _getDecimalJSON(Mdecimal const * const _decimal){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getDecimalJSON(Mdecimal const * const _decimal){DECLARE_OWNER(__LINE__);
   Mstring* _decimalJSON;
 	if(_decimal!=NULL&&_decimal->mpd!=NULL){
 		_decimalJSON=owned_string(__string(),owner);
@@ -388,7 +388,7 @@ Mdecimal* _getJSONDecimal(Mstring const * const _decimalJSON){
  * \param _decimal the decimal to copy
  * \return a copy of \p _decimal on success, or NULL otherwise
  */
-Mdecimal* _getDecimalCopy(Mdecimal const * const _decimal){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _getDecimalCopy(Mdecimal const * const _decimal){DECLARE_OWNER(__LINE__);
 	if(!_decimal)return NULL;
 	Mdecimalcontext* decimalcontext=getDecimalcontext(_decimal->prec); // MDH@20JAN2023: do NOT take over ownership since decimal contexts are global!!!!
 	// MDH@31MAY2020 undone, so no need to do this: if(!decimalcontext)decimalcontext=_getNewDecimalContext(_decimal->prec);
@@ -434,7 +434,7 @@ static void free_bigintegerListelement(MbigintegerListelement* _bile,Mallocation
  * @param decimal 
  * @return Mrational* the rational equivalent of \p decimal
  */
-Mrational* _getDecimalRational(Mdecimal const * const decimal){Mallocationowner owner=getOwner(__LINE__);
+Mrational* _getDecimalRational(Mdecimal const * const decimal){DECLARE_OWNER(__LINE__);
 	Mrational* _rational=NULL;
 	if(decimal!=NULL){
 		// get the decimal text in fixed point format if it is not repeating, otherwise we always get in in fixed point but then without the closing ]
@@ -565,7 +565,7 @@ Mrational* _getDecimalRational(Mdecimal const * const decimal){Mallocationowner 
  * @param biginteger 
  * @return Mdecimal* the decimal equivalent of \p biginteger
  */
-Mdecimal* _getBigintegerDecimal(Mbiginteger const * const biginteger,mpd_context_t const * mpd_context){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _getBigintegerDecimal(Mbiginteger const * const biginteger,mpd_context_t const * mpd_context){DECLARE_OWNER(__LINE__);
 	Mdecimal* _bigintegerDecimal=NULL;
 	if(biginteger!=NULL){
 		Mstring* _bigintegerText=owned_string(_getBigintegerText(biginteger),owner);
@@ -605,7 +605,7 @@ long double getDecimalLongDouble(Mdecimal* _decimal){
  * @param mpd_context
  * @return Mdecimal* the decimal equivalent of rational \p _rational in decimal context \p mpd_context
  */
-Mdecimal* _getRationalDecimal(Mrational const * const _rational,mpd_context_t const * mpd_context){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _getRationalDecimal(Mrational const * const _rational,mpd_context_t const * mpd_context){DECLARE_OWNER(__LINE__);
 	if(NULL==_rational){q2outputError("No rational to convert to a decimal");return NULL;}
 	// _decimalText is a local variable that when set should be freed before returning!!!
 	Mstring* _decimalText=NULL;
@@ -935,7 +935,7 @@ void free_decimal(Mdecimal* _decimal/*,Mallocationowner owner_decimal*/){
  * @brief returns an uninitialized but cleared decimal (i.e. without an initialized mpd pointer)
  * @returns an uninitialized but cleared decimal (i.e. without an initialized mpd pointer)
  */
-Mdecimal* __adecimal(){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* __adecimal(){DECLARE_OWNER(__LINE__);
 	Mdecimal* _adecimal=(Mdecimal*)CALLOC_1(sizeof(Mdecimal),'D',owner);
 	// q2outputDecimal("Created decimal: '",_adecimal,"'."); // DEBUG
 	return disowned_decimal(_adecimal,owner);
@@ -948,7 +948,7 @@ Mdecimal* __adecimal(){Mallocationowner owner=getOwner(__LINE__);
  * @param repeating the number of repeating decimal digits at the end
  * @returns a decimal initialized to \p value with the precision specified by \p mpd_context and number of repeating digits equal to \p repeating
  */
-Mdecimal* __decimal(mpd_context_t const * mpd_context,int64_t value,uint64_t repeating){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* __decimal(mpd_context_t const * mpd_context,int64_t value,uint64_t repeating){DECLARE_OWNER(__LINE__);
 	Mdecimal* _decimal=NULL;
 	if(!mpd_context)mpd_context=M_DECIMALCONTEXT->mpd_context; // use the application-wide decimal context if no context is defined
 	if(mpd_context){
@@ -977,7 +977,7 @@ Mdecimal* __decimal(mpd_context_t const * mpd_context,int64_t value,uint64_t rep
  * @param repeating
  * @param freeonfailure
  */
-Mdecimal* _getDecimal(mpd_t const * const _mpd,mpd_ssize_t prec,uint64_t repeating,bool freeonfailure){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _getDecimal(mpd_t const * const _mpd,mpd_ssize_t prec,uint64_t repeating,bool freeonfailure){DECLARE_OWNER(__LINE__);
 	if(_mpd==NULL)return NULL; // can do this as won't have to free mpd anyway
 	Mdecimal* _decimal=owned_decimal(__adecimal(),owner); // always using the default decimal context
 	if(_decimal!=NULL){
@@ -995,7 +995,7 @@ Mdecimal* _getDecimal(mpd_t const * const _mpd,mpd_ssize_t prec,uint64_t repeati
  * @param d2
  * @returns the sum of pure decimals \p d1 and \p d2
  */
-Mdecimal* _dadd(Mdecimal const * const d1,Mdecimal const * const d2){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _dadd(Mdecimal const * const d1,Mdecimal const * const d2){DECLARE_OWNER(__LINE__);
 	Mdecimal* _decimal=NULL;
 	if(d1!=NULL&&d2!=NULL){
 		// the decimal with the highest decimal context determines the context to use
@@ -1026,7 +1026,7 @@ Mdecimal* _dadd(Mdecimal const * const d1,Mdecimal const * const d2){Mallocation
  * @param d2 
  * @return Mdecimal* 
  */
-Mdecimal* _getDecimalSum(Mdecimal const * const d1,Mdecimal const * const d2){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _getDecimalSum(Mdecimal const * const d1,Mdecimal const * const d2){DECLARE_OWNER(__LINE__);
 	Mdecimal* _decimal=NULL;
 	if(d1!=NULL&&d2!=NULL){
 		if(d1->repeating+d2->repeating>0){ // not both pure decimals
@@ -1060,7 +1060,7 @@ Mdecimal* _getDecimalSum(Mdecimal const * const d1,Mdecimal const * const d2){Ma
  * @param d2 
  * @return Mdecimal* \p d1 minus \p d2
  */
-Mdecimal* _dsub(Mdecimal const * const d1,Mdecimal const * const d2){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _dsub(Mdecimal const * const d1,Mdecimal const * const d2){DECLARE_OWNER(__LINE__);
 	Mdecimal* _decimal=NULL;
 	if(d1!=NULL&&d2!=NULL){
 		// the decimal with the highest decimal context determines the context to use
@@ -1089,7 +1089,7 @@ Mdecimal* _dsub(Mdecimal const * const d1,Mdecimal const * const d2){Mallocation
  * @param d2 
  * @return Mdecimal* the difference of decimals \p d1 and \p d2
  */
-Mdecimal* _getDecimalDifference(Mdecimal const * const d1,Mdecimal const * const d2){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _getDecimalDifference(Mdecimal const * const d1,Mdecimal const * const d2){DECLARE_OWNER(__LINE__);
 	Mdecimal* _decimal=NULL;
 	if(d1!=NULL&&d2!=NULL){
 		if(d1->repeating+d2->repeating>0){ // not both pure decimals
@@ -1122,7 +1122,7 @@ Mdecimal* _getDecimalDifference(Mdecimal const * const d1,Mdecimal const * const
  * @param d2 
  * @return Mdecimal* the quotient of pure decimals \p d1 and \p d2
  */
-Mdecimal* _ddiv(Mdecimal const * const d1,Mdecimal const * const d2){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _ddiv(Mdecimal const * const d1,Mdecimal const * const d2){DECLARE_OWNER(__LINE__);
 	Mdecimal* _decimal=NULL;
 	if(d1!=NULL&&d2!=NULL){
 		// the decimal with the highest decimal context determines the context to use
@@ -1151,7 +1151,7 @@ Mdecimal* _ddiv(Mdecimal const * const d1,Mdecimal const * const d2){Mallocation
  * @param d2
  * @returns the quotient of any two decimals \p d1 and \p d2
  */
-Mdecimal* _getDecimalQuotient(Mdecimal const * const d1,Mdecimal const * const d2){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _getDecimalQuotient(Mdecimal const * const d1,Mdecimal const * const d2){DECLARE_OWNER(__LINE__);
 	Mdecimal* _decimal=NULL;
 	if(d1!=NULL&&d2!=NULL){
 		if(d1->repeating+d2->repeating>0){ // not both pure decimals
@@ -1183,7 +1183,7 @@ Mdecimal* _getDecimalQuotient(Mdecimal const * const d1,Mdecimal const * const d
  * @param d2
  * @returns the product of pure decimals \p d1 and \p d2
  */
-Mdecimal* _dmul(Mdecimal const * const d1,Mdecimal const * const d2){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _dmul(Mdecimal const * const d1,Mdecimal const * const d2){DECLARE_OWNER(__LINE__);
 	Mdecimal* _decimal=NULL;
 	if(d1!=NULL&&d2!=NULL){
 		// the decimal with the highest decimal context determines the context to use
@@ -1217,7 +1217,7 @@ Mdecimal* _dmul(Mdecimal const * const d1,Mdecimal const * const d2){Mallocation
  * @param d2 
  * @return Mdecimal* the product of any two decimals \p d1 and \p d2
  */
-Mdecimal* _getDecimalProduct(Mdecimal const * const d1,Mdecimal const * const d2){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _getDecimalProduct(Mdecimal const * const d1,Mdecimal const * const d2){DECLARE_OWNER(__LINE__);
 	Mdecimal* _decimal=NULL;
 	if(d1!=NULL&&d2!=NULL){
 		if(d1->repeating+d2->repeating>0){ // not both pure decimals
@@ -1250,7 +1250,7 @@ Mdecimal* _getDecimalProduct(Mdecimal const * const d1,Mdecimal const * const d2
  * @param mpd_context the mpd context to use
  * @returns 
  */
-Mdecimal* _getTextDecimal(char const * const decimalText,uint64_t repeating,mpd_context_t const * mpd_context){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _getTextDecimal(char const * const decimalText,uint64_t repeating,mpd_context_t const * mpd_context){DECLARE_OWNER(__LINE__);
 	Mdecimal* _textDecimal=NULL;
 	if(decimalText!=NULL&&strlen(decimalText)){
 		if(amVerbose())output("Parsing decimal text '%s'.\n",decimalText);
@@ -1284,7 +1284,7 @@ Mdecimal* _getTextDecimal(char const * const decimalText,uint64_t repeating,mpd_
  * @param computesinetable 
  * @return Mdecimal* the value of pi in the decimal context \p decimalcontext
  */
-Mdecimal* pi_decimal(Mdecimalcontext* decimalcontext,bool computesinetable){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* pi_decimal(Mdecimalcontext* decimalcontext,bool computesinetable){DECLARE_OWNER(__LINE__);
 
 	// if decimalContext equals NULL use the global decimal context, in _decimalContext
 	if(decimalcontext==NULL)decimalcontext=M_DECIMALCONTEXT;
@@ -1805,7 +1805,7 @@ Mdecimal* pi_decimal(Mdecimalcontext* decimalcontext,bool computesinetable){Mall
  * @param x 
  * @return mpd_t* the square of the sine of \d x in context \d mpd_context
  */
-mpd_t* _dsinsquared(mpd_context_t const * const mpd_context,mpd_t const * const x){Mallocationowner owner=getOwner(__LINE__);
+mpd_t* _dsinsquared(mpd_context_t const * const mpd_context,mpd_t const * const x){DECLARE_OWNER(__LINE__);
 	// I suppose it's best to compute the sine squared first and turn it into a cosine before square rooting, that should guarantee that the squared sum of sine and cosine with the same x is 1
 	mpd_t* _sinsquared=NULL;
 	if(mpd_context!=NULL&&x!=NULL){
@@ -1940,7 +1940,7 @@ mpd_t* _dsinsquared(mpd_context_t const * const mpd_context,mpd_t const * const 
  * @details because the same terms are used to compute the sine and the cosine it is guaranteed that sin^2+cos^2=1 (as long as mpd_sqrt is correctly square rooting of course)
  * @returns the square toor of the sine or cosine of \p x
  */
-mpd_t* _dsquarerootofsinorcossquared(mpd_context_t const * const mpd_context,mpd_t const * const x,bool sin){Mallocationowner owner=getOwner(__LINE__);
+mpd_t* _dsquarerootofsinorcossquared(mpd_context_t const * const mpd_context,mpd_t const * const x,bool sin){DECLARE_OWNER(__LINE__);
 	// I suppose it's best to compute the sine squared first and turn it into a cosine before square rooting, that should guarantee that the squared sum of sine and cosine with the same x is 1
 	mpd_t* _sinsquared=NULL;
 	if(mpd_context!=NULL&&x!=NULL){
@@ -2178,7 +2178,7 @@ void free_mpd_sincos(mpd_sincos_t * const _mpd_sincos){
  * @param x the decimal to compute the sine/cosine of
  * @returns a sine cosine combination containing the sine and cosine of \p x
  */
-mpd_sincos_t* _dsinandcos(mpd_context_t const * const mpd_context,mpd_t const * const x){Mallocationowner owner=getOwner(__LINE__);
+mpd_sincos_t* _dsinandcos(mpd_context_t const * const mpd_context,mpd_t const * const x){DECLARE_OWNER(__LINE__);
 	// the initial value of the sine is x, and of the cosine is 1
 	mpd_sincos_t* _mpd_sinandcos=NULL;
 	if(mpd_context!=NULL&&x!=NULL){
@@ -2308,7 +2308,7 @@ mpd_sincos_t* _dsinandcos(mpd_context_t const * const mpd_context,mpd_t const * 
  * @param sin 
  * @return mpd_t* the sine/cosine of \p x in context \p mpd_context
  */
-mpd_t* _dsinorcos(mpd_context_t const * const mpd_context,mpd_t const * const x,bool sin){Mallocationowner owner=getOwner(__LINE__); // convergence requires x to be below 1
+mpd_t* _dsinorcos(mpd_context_t const * const mpd_context,mpd_t const * const x,bool sin){DECLARE_OWNER(__LINE__); // convergence requires x to be below 1
 	mpd_t* _sinorcos=NULL;
 	if(mpd_context!=NULL&&x!=NULL){
 		if(amVerbose()){
@@ -2481,7 +2481,7 @@ void free_mpd_relative_angle(mpd_relative_angle_t * const _mpd_relative_angle/*,
  * @param angle 
  * @return mpd_relative_angle_t* a M decimal relative angle in context \p decimalcontext of decimal \p angle
  */
-static mpd_relative_angle_t* _getPredefinedSinesRelativeAngle(Mdecimalcontext const * const decimalcontext,mpd_t const * const angle){Mallocationowner owner=getOwner(__LINE__);
+static mpd_relative_angle_t* _getPredefinedSinesRelativeAngle(Mdecimalcontext const * const decimalcontext,mpd_t const * const angle){DECLARE_OWNER(__LINE__);
 	if(angle&&decimalcontext&&decimalcontext->predefinedsinedeltaangle){
 		Mdecimal* _intermediateResult=(amVerboseDebugging()?owned_decimal(__decimal(decimalcontext->mpd_context,0,0),owner):NULL);
 		if(_intermediateResult!=NULL){
@@ -2549,7 +2549,7 @@ static mpd_relative_angle_t* _getPredefinedSinesRelativeAngle(Mdecimalcontext co
  * @param angle 
  * @return mpd_relative_angle_t* the M relative angle in context \p decimalcontext of angle \p angle
  */
-mpd_relative_angle_t* _getRelativeAngle(Mdecimalcontext const * const decimalcontext,mpd_t const * const angle){Mallocationowner owner=getOwner(__LINE__);
+mpd_relative_angle_t* _getRelativeAngle(Mdecimalcontext const * const decimalcontext,mpd_t const * const angle){DECLARE_OWNER(__LINE__);
 	// ASSERT angle must be in [0,pi/2] that way there will always be two surrounding predefined angles
 	mpd_relative_angle_t* _relativeAngle=NULL;
 	if(decimalcontext&&angle){
@@ -2620,7 +2620,7 @@ mpd_relative_angle_t* _getRelativeAngle(Mdecimalcontext const * const decimalcon
  * @param sin 
  * @return mpd_t* the CORDIC sine/cosine in context \p decimalcontext of decimal \p x
  */
-static mpd_t* _getCORDICsinorcos(Mdecimalcontext const * const decimalcontext,mpd_t const * const x,bool sin){Mallocationowner owner=getOwner(__LINE__);
+static mpd_t* _getCORDICsinorcos(Mdecimalcontext const * const decimalcontext,mpd_t const * const x,bool sin){DECLARE_OWNER(__LINE__);
 	// I guess an iterative procedure is better than a recursive procedure, because in a recursive procedure we have to keep passing the mpd_context...
 	// this means I can't get down but then the problem is that I can't do the rotations until I find all the constituent angles
 	// yes of course how many CORDIC angles do we have??????
@@ -2689,7 +2689,7 @@ static mpd_t* _getCORDICsinorcos(Mdecimalcontext const * const decimalcontext,mp
  * @param x 
  * @return Mdecimal* the cordic sine of \p x in context \p decimalcontext
  */
-Mdecimal* _dcordicsine(Mdecimalcontext const * decimalcontext,Mdecimal const * const x){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _dcordicsine(Mdecimalcontext const * decimalcontext,Mdecimal const * const x){DECLARE_OWNER(__LINE__);
 	if(x!=NULL){
 		// use the same decimal context as used by x
 		if(NULL==decimalcontext)decimalcontext=getDecimalcontext(x->prec);
@@ -2810,7 +2810,7 @@ Mdecimal* _dcordicsine(Mdecimalcontext const * decimalcontext,Mdecimal const * c
  * @param x 
  * @return Mdecimal* the M decimal cordic cosine of \p x in context \p decimalcontext
  */
-Mdecimal* _dcordiccosine(Mdecimalcontext const * decimalcontext,Mdecimal const * const x){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _dcordiccosine(Mdecimalcontext const * decimalcontext,Mdecimal const * const x){DECLARE_OWNER(__LINE__);
 	if(x!=NULL){
 		// use the same decimal context as used by x
 		if(NULL==decimalcontext)decimalcontext=getDecimalcontext(x->prec);
@@ -3005,7 +3005,7 @@ mpd_t* _getCORDICsine(Mdecimalcontext* decimalcontext,mpd_t* x){
  * @param x
  * @return Mdecimal* the sine of decimal \p x in context \p decimalcontext
  */
-Mdecimal* _dsine(Mdecimalcontext const * decimalcontext,Mdecimal const * const x){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _dsine(Mdecimalcontext const * decimalcontext,Mdecimal const * const x){DECLARE_OWNER(__LINE__);
 	if(x!=NULL){
 		// use the same decimal context as used by x
 		if(NULL==decimalcontext)decimalcontext=getDecimalcontext(x->prec);
@@ -3283,7 +3283,7 @@ Mdecimal* _dsine(Mdecimalcontext const * decimalcontext,Mdecimal const * const x
  * @param x
  * @return Mdecimal* the cosine of decimal \p x in context \p decimalcontext
  */
-Mdecimal* _dcosine(Mdecimalcontext const * decimalcontext,Mdecimal const * const x){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _dcosine(Mdecimalcontext const * decimalcontext,Mdecimal const * const x){DECLARE_OWNER(__LINE__);
 	if(x!=NULL){
 		// use the same decimal context as used by x
 		if(NULL==decimalcontext)decimalcontext=getDecimalcontext(x->prec);
@@ -3441,7 +3441,7 @@ Mdecimal* _dcosine(Mdecimalcontext const * decimalcontext,Mdecimal const * const
  * @param x 
  * @return Mdecimal* the tangent of \p x in context \p decimalcontext
  */
-Mdecimal* _dtangent(Mdecimalcontext const * decimalcontext,Mdecimal const * const x){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _dtangent(Mdecimalcontext const * decimalcontext,Mdecimal const * const x){DECLARE_OWNER(__LINE__);
 	if(x!=NULL){
 		// use the same decimal context as used by x
 		if(NULL==decimalcontext)decimalcontext=getDecimalcontext(x->prec);
@@ -3581,7 +3581,7 @@ Mdecimal* _dtangent(Mdecimalcontext const * decimalcontext,Mdecimal const * cons
  * @param x 
  * @return Mdecimal* the exp function value of \p x in context \p decimalcontext
  */
-Mdecimal* _dexp(Mdecimalcontext const * decimalcontext,Mdecimal const * const x){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _dexp(Mdecimalcontext const * decimalcontext,Mdecimal const * const x){DECLARE_OWNER(__LINE__);
 	if(x!=NULL){
 		if(NULL==decimalcontext)decimalcontext=getDecimalcontext(x->prec);
 		if(NULL==decimalcontext)decimalcontext=M_DECIMALCONTEXT;
@@ -3647,7 +3647,7 @@ Mdecimal* _dexp(Mdecimalcontext const * decimalcontext,Mdecimal const * const x)
  * @param decimal 
  * @return Mdecimal* the inverse function value of \p decimal
  */
-Mdecimal* _getInverseDecimal(Mdecimal const * const decimal){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _getInverseDecimal(Mdecimal const * const decimal){DECLARE_OWNER(__LINE__);
 	if(decimal!=NULL){
 		Mdecimalcontext* decimalcontext=getDecimalcontext(decimal->prec);
 		mpd_context_t* mpd_context=(decimalcontext!=NULL?decimalcontext->mpd_context:M_DECIMALCONTEXT->mpd_context);
@@ -3794,7 +3794,7 @@ void outputDecimalStatus(uint32_t status){
  * @param decimal 
  * @return Mdecimal* the square root of \p decimal
  */
-Mdecimal* _getDecimalSqrt(Mdecimal const * const decimal){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _getDecimalSqrt(Mdecimal const * const decimal){DECLARE_OWNER(__LINE__);
 	if(decimal!=NULL){
 		// I suppose we should use the same context as that of the given decimal????
 		// TODO if decimal has a certain precision shouldn't the decimal context exist?????

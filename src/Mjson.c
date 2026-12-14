@@ -2,9 +2,9 @@
 
 extern unsigned long long M_MODULE_DEBUGGING;
 extern const char * const M_ERROR_PREFIX;
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_JSON,id};}
-
+#endif
 /**
  * @brief disownes the JSON value pointed to by \p _jsonvalue currently owned by \p owner_jsonvalue
  * 
@@ -37,7 +37,7 @@ Mjsonvalue* disowned_jsonvalue(Mjsonvalue* _jsonvalue,Mallocationowner owner_jso
  * @param source identifies the caller
  * @return Mjsonvalue* a pointer to a disowned JSON value
  */
-Mjsonvalue* __jsonvalue(char* source){Mallocationowner owner=getOwner(__LINE__);
+Mjsonvalue* __jsonvalue(char* source){DECLARE_OWNER(__LINE__);
 	Mjsonvalue* _jsonvalue=CALLOC_1(sizeof(Mjsonobject),'J',owner);
 	return disowned_jsonvalue(_jsonvalue,owner);
 }
@@ -113,7 +113,7 @@ Mjsonvalue* json_getpropertyvalue(Mjsonobject const * const _jsonobject,char con
  * @param pos the first position of the text representation of a JSON value
  * @return Mjsonvalue* the parsed pointer to the JSON value
  */
-Mjsonvalue* json_parse(char const * const _text,size_t *pos){Mallocationowner owner=getOwner(__LINE__);
+Mjsonvalue* json_parse(char const * const _text,size_t *pos){DECLARE_OWNER(__LINE__);
 	if(_text){
 		size_t l=strlen(_text);
 		if(*pos<l){ // there's text to parse behind pos

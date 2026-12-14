@@ -158,12 +158,12 @@ void* Mdisowned(void* ptr,Mallocationowner owner);
 
 #define MALLOC(size,count,type,owner) Mmalloc((size),(count),(type),(owner))
 #define CALLOC(size,count,type,owner) Mcalloc((size),(count),(type),(owner))
-#define FREE(ptr,count,type) Mfree((ptr),(count),(type),false)
-#define _FREE(ptr,count,type) Mfree((ptr),(count),(type),true)
-#define REALLOC(ptr,from_count,to_count,size,type) Mrealloc((ptr),(from_count),(to_count),(size),(type))
-#define DISOWNED(ptr,owner) Mdisowned((ptr),(owner))
-#define OWNED(ptr,owner) Mowned((ptr),(owner))
-#define SUBOWNED(ptr,level) Msubowned((ptr),(level))
+#define FREE(ptr,count,type) Mfree((void*)(ptr),(count),(type),false)
+#define _FREE(ptr,count,type) Mfree((void*)(ptr),(count),(type),true)
+#define REALLOC(ptr,from_count,to_count,size,type) Mrealloc((void*)(ptr),(from_count),(to_count),(size),(type))
+#define DISOWNED(ptr,owner) Mdisowned((void*)(ptr),(owner))
+#define OWNED(ptr,owner) Mowned((void*)(ptr),(owner))
+#define SUBOWNED(ptr,level) Msubowned((void*)(ptr),(level))
 
 #define DECLARE_OWNER(id) Mallocationowner owner=getOwner(id)
 
@@ -177,10 +177,10 @@ void* Mdisowned(void* ptr,Mallocationowner owner);
 #define CALLOC(size,count,type,owner) ((void)(type),(void)(owner),calloc((size_t)(count),(size_t)(size)))
 #define FREE(ptr,count,type) ((void)(count),(void)(type),free((void*)(ptr)))
 #define _FREE(ptr,count,type) ((void)(count),(void)(type),free((void*)(ptr)))
-#define REALLOC(ptr,from_count,to_count,size,type) ((void)(from_count),(void)(type),realloc((ptr),(size_t)(to_count)*(size_t)(size)))
-#define DISOWNED(ptr,owner) ((void)(owner),(ptr))
-#define OWNED(ptr,owner) ((void)(owner),(ptr))
-#define SUBOWNED(ptr,level) ((void)(level),(ptr))
+#define REALLOC(ptr,from_count,to_count,size,type) ((void)(from_count),(void)(type),realloc((void*)(ptr),(size_t)(to_count)*(size_t)(size)))
+#define DISOWNED(ptr,owner) ((void)(owner),(void*)(ptr))
+#define OWNED(ptr,owner) ((void)(owner),(void*)(ptr))
+#define SUBOWNED(ptr,level) ((void)(level),(void*)(ptr))
 
 // quick fix for those calls to these functions (in M.c instead of actually calling the above functions)
 // Vang ook rechtstreekse aanroepen van Mmalloc/Mfree/Mowned/Msubowner in M.c op!
@@ -202,9 +202,9 @@ static inline void reportNumberOfAllocations(char const * const prefix){(void)pr
 static inline void reportAllocations(char* title,char* prefix){(void)title;(void)prefix;}
 static inline void outputAllocationTypeMarks(char* linePrefix){(void)linePrefix;}
 static inline void outputLocalAllocations(){}
-static inline bool Misowned(void* ptr){(void)ptr;return true;}
-static inline bool Misownedby(void* ptr,Mallocationowner owner){(void)ptr;(void)owner;return true;}
-static inline bool Misdisowned(void* ptr){(void)ptr;return true;}
+static inline bool Misowned(void const * ptr){(void)ptr;return true;}
+static inline bool Misownedby(void const * ptr,Mallocationowner owner){(void)ptr;(void)owner;return true;}
+static inline bool Misdisowned(void const * ptr){(void)ptr;return true;}
 static inline size_t nulledAllocationsRemoved(bool verbose,bool veryverbose){(void)verbose;(void)veryverbose;return 0;}
 static inline long long* _getAllocationTypeSizes(char const * const types,unsigned long long *_numberOfAllocationTypes,long long *_numberOfAllocationMarks){
     (void)types;

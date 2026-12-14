@@ -119,22 +119,22 @@ cp ../lib/* .
 chmod 644 *
 # MDH@28FEB2020: we can do this in pieces creating the static library on the go
 # MDH@03MAR2020: compile with the -g flag so we can debug it
-cc -std=c2x -Wall -Wno-incompatible-pointer-types-discards-qualifiers -Wincompatible-pointer-types -g -c Mmodule.c Moutput.c Mmessage.c Mallocai.c Mchars.c Mstring.c Mjson.c Msettings.c Mtoken.c Mmemory.c Mexecution.c Mbiginteger.c Mrational.c Mdecimal.c Mvalue.c Msystem.c Mtime.c Miterator.c Marray.c Mlist.c Moperations.c Mmatrix.c Mlocale.c Mfunctions.c Menvironment.c Mshell.c
+cc -std=c2x -Wall -Wno-dangling-else -Wno-char-subscripts -Wno-unused-result -Wincompatible-pointer-types -Wno-unused-const-variable -Wno-tautological-pointer-compare -Wno-switch -Wno-pointer-type-mismatch -Wno-incompatible-pointer-types-discards-qualifiers -Wno-unused-function -Wno-unused-variable -Wno-comment -Wno-pointer-sign -g -c Mmodule.c Moutput.c Mmessage.c Mallocai.c Mchars.c Mstring.c Mjson.c Msettings.c Mtoken.c Mmemory.c Mexecution.c Mbiginteger.c Mrational.c Mdecimal.c Mvalue.c Msystem.c Mtime.c Miterator.c Marray.c Mlist.c Moperations.c Mmatrix.c Mlocale.c Mfunctions.c Menvironment.c Mshell.c
 ar cvq libM.a *.o
 # compile the M interactive session source files separately
-cc -std=c2x -Wall -Wno-incompatible-pointer-types-discards-qualifiers -Wincompatible-pointer-types -g -c Mcolors.c Msession.c M.c
+cc -std=c2x -Wall -Wno-dangling-else -Wno-char-subscripts -Wno-unused-result -Wincompatible-pointer-types -Wno-unused-const-variable -Wno-tautological-pointer-compare -Wno-switch -Wno-pointer-type-mismatch -Wno-incompatible-pointer-types-discards-qualifiers -Wno-unused-function -Wno-unused-variable -Wno-comment -Wno-pointer-sign -g -c Mcolors.c Msession.c M.c
 # then link the lot together to create the interactive M program (force use the static library)
-cc -std=c2x -Wall -Wno-incompatible-pointer-types-discards-qualifiers -Wincompatible-pointer-types -L. -ltommath -lmpdec -lM Mcolors.o Msession.o M.o -o Mdev
+cc -std=c2x -Wall -Wno-dangling-else -Wno-char-subscripts -Wno-unused-result -Wincompatible-pointer-types -Wno-unused-const-variable -Wno-tautological-pointer-compare -Wno-switch -Wno-pointer-type-mismatch -Wno-incompatible-pointer-types-discards-qualifiers -Wno-unused-function -Wno-unused-variable -Wno-comment -Wno-pointer-sign -L. -ltommath -lmpdec -lM Mcolors.o Msession.o M.o -o Mdev
 
 # check whether it is there!!!
 if [ -f Mdev ]; then
     # ascertain to be able to run it (when being sudo run)
     if [[ "$EUID" = 0 ]]; then
-        chmod 755 M
+        chmod 755 Mdev
         echo "Mdev has been created!"
     else
         echo "Mdev has been created but you may not be able to run it with ./M if the next command (chmod) fails."
-        chmod 755 M
+        chmod 755 Mdev
     fi
     # copy Mdev one directory up
     if [ -f ../Mdev ]; then
@@ -145,7 +145,7 @@ if [ -f Mdev ]; then
     cd ..
     if [ -f Mdev ]; then
         echo "Executing ./Mdev to run Mdev now."
-	./M
+	./Mdev
     else
         echo "Mdev vanished. You will have to copy it from the scr subdirectory yourself manually."
     fi

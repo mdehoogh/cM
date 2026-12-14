@@ -23,5 +23,7 @@ const char* getCommentColor();
 const char* getOperatorTokenColor(uint8_t opid);
 const char* getValueTokenColor(uint8_t tokentypeid);
 
-uint8_t getColorscheme();
-uint8_t setColorscheme(uint8_t newColorscheme);
+typedef enum { CS_DARK=0, CS_LIGHT=1 } CS;
+
+CS getColorscheme();
+CS setColorscheme(CS newColorscheme);

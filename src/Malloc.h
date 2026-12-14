@@ -9,6 +9,7 @@
 
 // MDH@14APR2020
 // typedef unsigned t_count long long;
+#define DECLARE_OWNER(id) Mallocationowner owner=getOwner(id)
 
 // MDH@13APR2020: we're going to keep histograms for each of the allocation type
 //                we can make a union to distinguish between fixed size and variable size allocations
@@ -23,7 +24,7 @@ typedef size_t GetValueSizeFunction(int8_t type,void* value,bool showValue);
 typedef unsigned long long GetAllocCountFunction(int8_t type,void* value,bool showValue);
 
 /*
-// when dealing with a variable size allocation type, we're storing 
+// when dealing with a variable size allocation type, we're storing
 typedef union{
     size_t size; // the size of any fixed size allocation type
     Mallocationsize* _allocationsizes;
@@ -64,8 +65,8 @@ typedef struct{
     uint8_t global:1; // MDH@04JUN2020: can now be negative (to indicate module global owners that are allowed to persist)
 		uint8_t level:4; // the subpointer level (by putting this first we can quickly create a dummy allocation owner at some nonzero level so the pointer won't be freed when we do not want to)
     uint8_t disowned:1; // whether or not it's a disowned allocation (so it can get a new owner)
-    uint8_t freed:1; // MDH@07JUN2020: flag set by Mfree 
-    ///////uint8_t local:1; // MDH@21JUL2025: whether or not registered as a local 
+    uint8_t freed:1; // MDH@07JUN2020: flag set by Mfree
+    ///////uint8_t local:1; // MDH@21JUL2025: whether or not registered as a local
 }Mallocationowner;
 
 char const * const getModuleName(uint16_t module);

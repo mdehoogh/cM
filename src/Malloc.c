@@ -1025,9 +1025,9 @@ typedef struct{
 	signed char type;
 }Mallocationownertype;
 */
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_ALLOC,id};}
-
+#endif
 static char const * const DISOWNED_FLAG_TEXTS[]={"","-"};
 /**
  * @brief the (module local) text representation of the global flag in the owner structure
@@ -2994,7 +2994,7 @@ long long * _getAllocationTypeSizes(char const * const types,unsigned long long 
  * @return true on success
  * @return false on failure
  */
-bool allocationRecordingInitialized(){Mallocationowner owner=getOwner(__LINE__);
+bool allocationRecordingInitialized(){DECLARE_OWNER(__LINE__);
 
 	bool result=false;
 

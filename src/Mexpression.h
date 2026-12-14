@@ -1,5 +1,5 @@
 /**
- * MDH@18APR2019: 
+ * MDH@18APR2019:
  * - moved from M.c so we can refer to Mexpression (which uses Token) in Mexecution.h
 */
 
@@ -14,9 +14,9 @@
 //	text values: D=double quoted string, d=end of double quoted string,S=single quoted string,s=end of single quoted string
 //  list: L=list,l=end of list
 // I suppose an expression starts with an E token and ends with an e token; this way we can tell when an expression starts
-// we can store [ and , as an E token 
+// we can store [ and , as an E token
 
-/* MDH@25MAR2019: 
+/* MDH@25MAR2019:
    - technically an assignment is a binary operator that requires a variable identifier to the left of it
      for now we define the assignment token to be the only operator with length, although we could've categorized it in TT_ONE_CHAR_BINARY as well
      but I separate the assignment operator from any other binary operator in front of it (for shortcutting certain binary operations)
@@ -24,12 +24,12 @@
      bit 2  : minimum length 0=1 1=2
      bit 3  : 1-assignable
      bit 4  : 2-assignable
-     bit 5  : unary (0) or binary (1) 
+     bit 5  : unary (0) or binary (1)
 */
-/* MDH@28MAR2019: 
+/* MDH@28MAR2019:
    - after creating a state diagram of the possible operators I have made a new categorization of binary operators which typically are sequences of characters of a restricted length
      most of which are 1 character operators that are extensible with another character (often the same), but are operators already, some are not extensible, some need two characters in which case the one character operator is not complete yet, which means it is not finished yet
-     in the state diagram we end up with a total of 11 possible states 
+     in the state diagram we end up with a total of 11 possible states
      the general idea is that the assignment is NOT part of the operator in front of it, i.e. an assignment token is a separate token which may follow certain binary operators in particular arithmetic operators
      some of the operators may be combined at some point, which means we might not need all of them at the end
      let's first write down all tokens that we would end up in when the first token character is entered:
@@ -50,7 +50,7 @@
 	 * /         ARITHMETIC                                                   follows the same character to remain an assignable complete arithmetic operator
 
      So, we have one unfinished comparison operator (! or =), and a COMPARISON operator could also be called arithmetic theoretically, so ARITHMETIC is one end type of binary operator but a comparison operator is not assignable (that's because you can have <= and >= and != and ==), so COMPARISON=ARITHMETIC NOT ASSIGNABLE, ARITHMETIC ASSIGNABLE
-     So, COMPARISON is < or > which becomes ARITHMETIC NOT ASSIGNABLE when followed by = although the = is not obligatory, as compared with ! and = which is COMPARISON UNFINISHED or ARITHMETIC UNFINISHED 
+     So, COMPARISON is < or > which becomes ARITHMETIC NOT ASSIGNABLE when followed by = although the = is not obligatory, as compared with ! and = which is COMPARISON UNFINISHED or ARITHMETIC UNFINISHED
      So, if we rebuild the token results
      FIRST TOKEN CHARACTER TOKENS:
      < >         COMPARISON = ARITHMETIC NONASSIGNABLE EQUALIZABLE (something you can put an equal sign behind to become an finished not assignable arithmetic operator or the same character to become an assignable arithmetic operator)
@@ -62,7 +62,7 @@
      * /         ARITHMETIC ASSIGNABLE REPEATABLE operator
      Two character operators:
      << >>		 SHIFT = ARITHMETIC ASSIGNABLE
-     <= >=       ARITHMETIC NOTASSIGNABLE 
+     <= >=       ARITHMETIC NOTASSIGNABLE
      && ||       LOGICAL = ARITHMETHIC ASSIGNABLE
      != ==       ARITHMETIC NOTASSIGNABLE
      ** //       ARITHMETIC ASSIGNABLE
@@ -73,7 +73,7 @@
      At the moment all zeroes (0b00000000) means error, should we start with an ERROR token????? that would make sense because an empty token is erroneous or it could represent the undefined null token like (undefined)==(undefined), in which case we should have an UNDEFINED token type (an assignment like 'x=' could define x but keep it undefined')
      I think that would be an elegant expression, in which case the result of an expression would also represent the undefined value, which could be represented textual as (undefined) or something similar, or just the text undefined because a string value should be enclosed in quotes.
      So the top bit could be the error bit, so error is not a separate token but a token property although I'd prefer starting an error token when an error occurs!! so TT_WHITESPACE is actually TT_UNDEFINED, any TT_UNDEFINED should change to something else after entering a non whitespace character!!!
-     Ok, we could use the upmost 4 token type bits for the operator flags UNFINISHED REPEATABLE EQUALIZABLE ASSIGNABLE 
+     Ok, we could use the upmost 4 token type bits for the operator flags UNFINISHED REPEATABLE EQUALIZABLE ASSIGNABLE
      The next two bits are for the operator type, 00 for assignment, 01 for unary, 10 for arithmetic, 11 for ternary
      Which means that we end up with:
 		ASSIGNMENT                       1111 1111 =                                     because this is a special operator we use the special value 0xFF to indicate the assignment operator (bit 7 is the operator bit)
@@ -82,14 +82,14 @@
 		BINARY aErU                      1010 0101 ! =
 		BINARY AeRu                      1010 1010 & | * /
 		BINARY aERu                      1010 0110 < >
-		BINARY Aeru                      1010 1000 - + ^ ~ % \    TWO CHARACTER: << >> ** // && ||           
+		BINARY Aeru                      1010 1000 - + ^ ~ % \    TWO CHARACTER: << >> ** // && ||
         TERNARY aeru                     1100 0000 ? :
 
 */
 
 // MDH@23MAR2020: inserted TT_PROPERTY to indicate a variable that starts with M_PROPERTY_SEPARATOR_CHARACTER
 // MDH@30APR2019: inserted TT_NEW_VARIABLE to indicate a variable that does not yet exist (which means it cannot be compared with, and should be assigned first)
-// MDH@10APR2019: NUMBER_OF_FINISHABLE_TOKEN_TYPES defines the number of tokens that can finish, currently error and comment tokens can never end 
+// MDH@10APR2019: NUMBER_OF_FINISHABLE_TOKEN_TYPES defines the number of tokens that can finish, currently error and comment tokens can never end
 // MDH@31OCT2019: TT_WHITESPACE added which never should take part in any transition (so although it is a token type it is not counted in the number of (finishable) token types)
 // MDH@04NOV2019: TT_REFERENCE added to be used for all references to existing variables
 #define NUMBER_OF_FINISHABLE_TOKEN_TYPES 29
@@ -187,4 +187,4 @@ bool isTokenFinished(Mtoken const * const token);
 void finishToken(Mtoken * const token);
 void unfinishToken(Mtoken * const token);
 
-uint8_t compareTokens(Mtoken * const * token1,Mtoken * const * token2);
+uint8_t compareTokens(Mtoken const * const token1,Mtoken const * const token2);

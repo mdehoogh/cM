@@ -175,9 +175,9 @@ size_t logToMessageStream(char const * const messageType,char const * const mess
 		size_t written=0;
 		if(messageType==NULL||strcmp(messageType,messageStream->messageType)==0){
 			// only write the message type as prefix when not expected by the message stream
-			if(messageType!=NULL&&messageStream->messageType==NULL)written=vfprintf(messageStream,"%s: ",messageType);
-			if(messagefmt!=NULL)written+=vfprintf(messageStream,messagefmt,args); // MDH@13MAR2020: echo to the output file if the flag tells us to
-			fflush(messageStream);
+			if(messageType!=NULL&&messageStream->messageType==NULL)written=fprintf(messageStream->stream,"%s: ",messageType);
+			if(messagefmt!=NULL)written+=fprintf(messageStream->stream,messagefmt,args); // MDH@13MAR2020: echo to the output file if the flag tells us to
+			fflush(messageStream->stream);
 		}
 		if(written>0)result++;
   	va_end(args);
@@ -1061,7 +1061,8 @@ size_t q2output(char const * const fmt,...){
 }
 
 size_t q2outputmessageprefix(char const * const messageprefix){
-	return(messageprefix!=NULL&*messageprefix?q2output("%s",messageprefix)+output("%s",M_MESSAGE_PREFIX):0);
+	// MDH@12DEC2026: single & replaced by &&
+	return(messageprefix!=NULL&&*messageprefix?q2output("%s",messageprefix)+output("%s",M_MESSAGE_PREFIX):0);
 }
 
 /**

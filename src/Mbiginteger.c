@@ -2,16 +2,16 @@
 
 extern unsigned long long M_MODULE_DEBUGGING;
 extern const long long M_LL_INVALID,M_ZERO,M_POSITIVE,M_NEGATIVE,M_TRUE,M_FALSE;
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_BIGINTEGER,id};}
-
+#endif
 /**
  * @brief returns the pointer to a new M big integer containing the negation of the M big integer pointed to by \p biginteger
  * @exception returns NULL when \p biginteger is NULL
  * @param biginteger 
  * @return Mbiginteger* the pointer to the new M big integer
  */
-Mbiginteger* _getNegatedBiginteger(Mbiginteger const * const biginteger){Mallocationowner owner=getOwner(__LINE__);
+Mbiginteger* _getNegatedBiginteger(Mbiginteger const * const biginteger){DECLARE_OWNER(__LINE__);
 	if(NULL==biginteger)return NULL;
 	Mbiginteger* _bineg=OWNED(__biginteger(),owner);
 	if(_bineg!=NULL&&mp_neg(MP_INT_POINTER(biginteger),MP_INT_POINTER(_bineg))!=MP_OKAY)

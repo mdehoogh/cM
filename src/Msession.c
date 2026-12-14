@@ -14,9 +14,9 @@
 #include <sys/ioctl.h>
 
 #include "Msession.h"
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_SESSION,id};}
-
+#endif
 extern long long M_LL_INVALID;
 extern char* M_ERROR_PREFIX;
 extern char* M_MESSAGE_PREFIX;
@@ -46,7 +46,7 @@ void disableRawmode(){
  * @param format
  * @return Mstring* a new M string wrapped current timestamp text in format \p format
  */
-Mstring* _getTimestamp(char const * const format){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getTimestamp(char const * const format){DECLARE_OWNER(__LINE__);
 	Mstring* _timestamp=owned_string(__string(),owner);
 	if(_timestamp!=NULL){
 		Mstring* p=string_setlength(_timestamp,50/*,owner*/);
@@ -78,7 +78,7 @@ size_t outputFilenameSuffixLength;
  * @brief responds to the end of user input
  * @details renames the default output file name M.log to a timestamped output filename
  */
-void endOfUserInput(){Mallocationowner owner=getOwner(__LINE__);
+void endOfUserInput(){DECLARE_OWNER(__LINE__);
 	// return to the 'right' colors
 	resetOutputColor();
 	setOutputFilename(NULL); // MDH@13MAR2020: will close the current output file (if any), so it will contain all required information
@@ -377,7 +377,7 @@ int getCurrentNumberOfWindowTextColumns(){windowSizeDetermined();return windowCo
  * @return true on success
  * @return false on failure
  */
-bool sessionInitialized(char *outputfilenamePrefix,char *outputfilenameSuffix){Mallocationowner owner=getOwner(__LINE__);
+bool sessionInitialized(char *outputfilenamePrefix,char *outputfilenameSuffix){DECLARE_OWNER(__LINE__);
 	// you can see the timestamp getting global here!!
 	//D q2output("Creating timestamp!\n");
 	Mstring* timestamp=owned_string(_getTimestamp(".%Y%m%d.%H%M%S"),owner);

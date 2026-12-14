@@ -5,9 +5,9 @@ extern long double M_LD_NAN;
 extern long long M_TRUE;
 extern long long M_FALSE;
 extern Mdecimalcontext* M_DECIMALCONTEXT;
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_OPERATIONS,id};}
-
+#endif
 // BINARY OPERATOR + functions
 
 // helper functions that apply binary operators to value of which at least one is a list
@@ -47,7 +47,7 @@ static Mvaluetype getMatchingArrayValuetype(Mvaluetype arrayValuetype,Mvaluetype
  * @return Mlist* 
  */
 /*
-Mlist* _appliedToListElements(Mlist* _list,OneArgumentFunction oneArgumentFunction,bool maintainsValuetype){Mallocationowner owner=getOwner(__LINE__);
+Mlist* _appliedToListElements(Mlist* _list,OneArgumentFunction oneArgumentFunction,bool maintainsValuetype){DECLARE_OWNER(__LINE__);
 	Mlist* _result=(NULL==_list?NULL:owned_list(_getListOfType(maintainsValuetype?_list->valuetype:VT_UNDEFINED),owner)); // TODO if the types are the same use that?
 	if(_result!=NULL){
 		// elements with the same index are to be added and stored under that index
@@ -69,7 +69,7 @@ Mlist* _appliedToListElements(Mlist* _list,OneArgumentFunction oneArgumentFuncti
  * @param maintainsValuetype 
  * @return Mlist* the wrapped M list of the result of applying \p binaryoperator to the elements of \p list1 and \p list2
  */
-Mlist* _appliedToLists(Mlist* _list1,Mlist* _list2,TwoArgumentFunction binaryoperator,bool maintainsValuetype){Mallocationowner owner=getOwner(__LINE__);
+Mlist* _appliedToLists(Mlist* _list1,Mlist* _list2,TwoArgumentFunction binaryoperator,bool maintainsValuetype){DECLARE_OWNER(__LINE__);
 	if(NULL==_list1)return _list2;if(NULL==_list2)return _list1;
 	// MDH@30OCT2019: ALWAYS apply the binary operator i.e. do NOT just return the value!!! (which makes perfect sense for equality / unequality)
 	//				TODO if the result equals NULL, should we then NOT add the given element?????
@@ -113,7 +113,7 @@ Mlist* _appliedToLists(Mlist* _list1,Mlist* _list2,TwoArgumentFunction binaryope
  * @param maintainsValuetype 
  * @return Mlist* returns the wrapped M list containing the result of applying \p binaryoperator to M list \p _list and M array \p _array
  */
-Mlist* _appliedToListAndArray(Mlist* _list,Marray* _array,TwoArgumentFunction binaryoperator,bool maintainsValuetype){Mallocationowner owner=getOwner(__LINE__);
+Mlist* _appliedToListAndArray(Mlist* _list,Marray* _array,TwoArgumentFunction binaryoperator,bool maintainsValuetype){DECLARE_OWNER(__LINE__);
 	if(NULL==_array||NULL==_array->elements||_array->elements->count==0)return _list;
 	Mlist* _result=owned_list(_getListOfType(maintainsValuetype?getMatchingListValuetype(_list->valuetype,_array->valuetype):VT_UNDEFINED),owner); // TODO if the types are the same use that?
 	if(_result!=NULL){
@@ -154,7 +154,7 @@ Mlist* _appliedToListAndArray(Mlist* _list,Marray* _array,TwoArgumentFunction bi
  * @param maintainsValuetype 
  * @return Marray* the wrapped M array containing the result of applying \p binaryoperator to the elements of M array \p _array and M list \p _list
  */
-Marray* _appliedToArrayAndList(Marray* _array,Mlist* _list,TwoArgumentFunction binaryoperator,bool maintainsValuetype){Mallocationowner owner=getOwner(__LINE__);
+Marray* _appliedToArrayAndList(Marray* _array,Mlist* _list,TwoArgumentFunction binaryoperator,bool maintainsValuetype){DECLARE_OWNER(__LINE__);
 	if(NULL==_list||_list->numberOfElements==0)return _array;
 	// ASSERT the list is not empty
 	unsigned long long arraylength=(_array!=NULL&&_array->elements!=NULL?_array->elements->count:0);
@@ -201,7 +201,7 @@ Marray* _appliedToArrayAndList(Marray* _array,Mlist* _list,TwoArgumentFunction b
  * @param maintainsValuetype 
  * @return Mvalue* returns the wrapped M list of applying \p binaryoperator to each element in M list \p _list and \p _value
  */
-Mvalue* _appliedToList(Mlist* _list,Mvalue* _value,TwoArgumentFunction binaryoperator,bool maintainsValuetype){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _appliedToList(Mlist* _list,Mvalue* _value,TwoArgumentFunction binaryoperator,bool maintainsValuetype){DECLARE_OWNER(__LINE__);
 	// scalars are to be added to each element of the original list
 	// lists are to be added to the elements at the same position, so listwise
 	Mvalue* resultValue=NULL;
@@ -239,7 +239,7 @@ Mvalue* _appliedToList(Mlist* _list,Mvalue* _value,TwoArgumentFunction binaryope
  * @param maintainsValuetype 
  * @return Mvalue* the wrapped M list with results of applying \p binaryoperator to \p _value and elements in \p _list
  */
-Mvalue* _appliedToList2(Mvalue* _value,Mlist* _list,TwoArgumentFunction binaryoperator,bool maintainsValuetype){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _appliedToList2(Mvalue* _value,Mlist* _list,TwoArgumentFunction binaryoperator,bool maintainsValuetype){DECLARE_OWNER(__LINE__);
 	// scalars are to be added to each element of the original list
 	// lists are to be added to the elements at the same position, so listwise
 	Mvalue* resultValue=NULL;
@@ -266,7 +266,7 @@ Mvalue* _appliedToList2(Mvalue* _value,Mlist* _list,TwoArgumentFunction binaryop
 	return resultValue;
 }
 /*
-Marray* _appliedToArrayElements(Marray* _array,OneArgumentFunction oneArgumentFunction,bool maintainsValuetype){Mallocationowner owner=getOwner(__LINE__);
+Marray* _appliedToArrayElements(Marray* _array,OneArgumentFunction oneArgumentFunction,bool maintainsValuetype){DECLARE_OWNER(__LINE__);
 	Marray* _result=(NULL==_array?NULL:owned_array(_getArray("_appliedToArrayElements",_array->numberOfElements,NULL),owner)); // TODO if the types are the same use that?
 	if(_result!=NULL){
 		if(maintainsValuetype)_result->valuetype=_array->valuetype;
@@ -289,7 +289,7 @@ Marray* _appliedToArrayElements(Marray* _array,OneArgumentFunction oneArgumentFu
  * @param maintainsValuetype 
  * @return Marray* returns the wrapped M array with results of applying \p binaryoperator to the associated elements in \p _array1 and \p array2
  */
-Marray* _appliedToArrays(Marray* _array1,Marray* _array2,TwoArgumentFunction binaryoperator,bool maintainsValuetype){Mallocationowner owner=getOwner(__LINE__);
+Marray* _appliedToArrays(Marray* _array1,Marray* _array2,TwoArgumentFunction binaryoperator,bool maintainsValuetype){DECLARE_OWNER(__LINE__);
 	// MDH@30MAR2023: it's debatable whether we want a elementwise binary operator application or every element with every other element
 	if(NULL==_array1||NULL==_array1->elements||NULL==_array1->elements->values)return _array2;
 	if(NULL==_array2||NULL==_array2->elements||NULL==_array2->elements->values)return _array1;
@@ -317,7 +317,7 @@ Marray* _appliedToArrays(Marray* _array1,Marray* _array2,TwoArgumentFunction bin
  * @param maintainsValuetype 
  * @return Mvalue* the wrapped M array of applying \p binaryoperator to each element in M array \p _array and \p _value
  */
-Mvalue* _appliedToArray(Marray* _array,Mvalue* _value,TwoArgumentFunction binaryoperator,bool maintainsValuetype){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _appliedToArray(Marray* _array,Mvalue* _value,TwoArgumentFunction binaryoperator,bool maintainsValuetype){DECLARE_OWNER(__LINE__);
 	// scalars are to be added to each element of the original list
 	// lists are to be added to the elements at the same position, so listwise
 	Mvalue* resultValue=NULL;
@@ -350,7 +350,7 @@ Mvalue* _appliedToArray(Marray* _array,Mvalue* _value,TwoArgumentFunction binary
  * @param maintainsValuetype 
  * @return Mvalue* the wrapped array of applying \p binaryoperator to \p _value and each value of \p _array
  */
-Mvalue* _appliedToArray2(Mvalue* _value,Marray* _array,TwoArgumentFunction binaryoperator,bool maintainsValuetype){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _appliedToArray2(Mvalue* _value,Marray* _array,TwoArgumentFunction binaryoperator,bool maintainsValuetype){DECLARE_OWNER(__LINE__);
 	// scalars are to be added to each element of the original list
 	// lists are to be added to the elements at the same position, so listwise
 	Mvalue* resultValue=NULL;
@@ -382,7 +382,7 @@ Mvalue* _appliedToArray2(Mvalue* _value,Marray* _array,TwoArgumentFunction binar
  * @param _value 
  * @return Mvalue* the negated value of \p _value
  */
-Mvalue* Mneg(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__); // negate a value
+Mvalue* Mneg(Mvalue* _value){DECLARE_OWNER(__LINE__); // negate a value
 	if(_value!=NULL){
 		if(_value->type==VT_INTEGER)return _getIntegerValue(-_value->value._integer->ll);
 		if(_value->type==VT_FLOAT)return _getFloatValue(-_value->value._float->ld);
@@ -444,7 +444,7 @@ Mbiginteger* _getBigintegerCopy(Mbiginteger* _biginteger){
  * @param _value2 
  * @return Mvalue* the sum of \p _value1 and \p _value2
  */
-Mvalue* Madd(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Madd(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1||NULL==_value2)return NULL; // MDH@24OCT2019: propagate NULL
 	// if either is a list apply 'add' to the list (NOTE scalar addition is NOT the same as list addition)
 	if(_value1->type==VT_ARRAY)return _appliedToArray(_value1->value._array,_value2,Madd,true);
@@ -594,7 +594,7 @@ Mvalue* Madd(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__
  * @param _value2 
  * @return Mvalue* \p _value1 minus \p _value2
  */
-Mvalue* Msubtract(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Msubtract(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1||NULL==_value2)return NULL;
 	if(amVerboseDebugging())
 		{q2outputValue("Subtracting '",_value2,"'");q2outputValue(" from '",_value1,"'.\n");}

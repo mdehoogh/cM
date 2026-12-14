@@ -2926,7 +2926,7 @@ long long * _getAllocationTypeSizes(char const * const types,unsigned long long 
  * @return true on success
  * @return false on failure
  */
-bool allocationRecordingInitialized(){Mallocationowner owner=getOwner(__LINE__);
+bool allocationRecordingInitialized(){DECLARE_OWNER(__LINE__);
 
 	bool result=false;
 

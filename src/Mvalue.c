@@ -27,8 +27,9 @@
 static bool DEBUGGING=true;
 
 extern unsigned long long M_MODULE_DEBUGGING;
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(int16_t id){return(Mallocationowner){MI_VALUE,id};}
+#endif
 #define OWNER(id) {MI_VALUE,(id)}
 
 extern const long long M_LL_INVALID,M_LL_MIN,M_LL_MAX,M_TRUE,M_FALSE,M_POSITIVE,M_NEGATIVE,M_ZERO,M_ARRAY_ELEMENTS_AT_START,M_ARRAY_ELEMENTS_AT_END,M_LIST_ELEMENTS_AT_START,M_LIST_ELEMENTS_AT_END;
@@ -122,7 +123,7 @@ void free_variable(Mvariable* _variable,bool weak){
  * @param unlockCode
  * @return Mvariable* an M variable with name \p name of value type \p valuetype with unlock code equal to \p unlockCode
  */
-Mvariable* _getVariable(Mchars const * const _name,Mvaluetype valuetype,long long unlockCode){Mallocationowner owner=getOwner(__LINE__);
+Mvariable* _getVariable(Mchars const * const _name,Mvaluetype valuetype,long long unlockCode){DECLARE_OWNER(__LINE__);
 	// MDH@14NOV2019: maps might have attributes with no name (i.e. the empty string)
 	if(_name!=NULL){
 		Mvariable* _variable=(Mvariable*)CALLOC_1(sizeof(Mvariable),'V',owner); // all pointers will be NULL!!
@@ -262,7 +263,7 @@ void free_list(Mlist* _list){
  * @param source a text describing the requestee that is stored as creator of the M list
  * @returns a new M list
  */
-Mlist* __list(char* source/*,Mallocationowner owner_list*/){Mallocationowner owner=getOwner(__LINE__);
+Mlist* __list(char* source/*,Mallocationowner owner_list*/){DECLARE_OWNER(__LINE__);
 	Mlist* _list=CALLOC_1(sizeof(Mlist),'L',owner);
 	if(source){
 		_list->_creator=owned_chars(_getChars(source),Msubowner(owner,1)); // replacing: keep disowned, so easy to reown... SUBOWNED(OWNED(_getChars(source),owner),1); // MDH@17APR2020 replacing: _strdup(source);
@@ -315,7 +316,7 @@ Mmapelement* disowned_mapelement(Mmapelement* _mapelement,Mallocationowner owner
  * @param source
  * @return Mmapelement* a newly allocated map element
  */
-Mmapelement* __mapelement(char const * const source){Mallocationowner owner=getOwner(__LINE__);
+Mmapelement* __mapelement(char const * const source){DECLARE_OWNER(__LINE__);
 	Mmapelement* _mapelement=(Mmapelement*)CALLOC_1(sizeof(Mmapelement),'m',owner);
 	output("Map element created for source '%s'.\n",source);
 	return(NULL==_mapelement?NULL:disowned_mapelement(_mapelement,owner));
@@ -395,7 +396,7 @@ Mmap* disowned_map(Mmap* _map,Mallocationowner owner_map){
  * @param source the id of the requestee stored in the creator field of the new map
  * @return Mmap*
  */
-Mmap* __map(char const * const source){Mallocationowner owner=getOwner(__LINE__);
+Mmap* __map(char const * const source){DECLARE_OWNER(__LINE__);
 	Mmap* _map=CALLOC_1(sizeof(Mmap),'M',owner);
 	if(NULL==_map)return NULL;
 	if(source!=NULL){
@@ -507,7 +508,7 @@ Mallocationowner getValueDataOwner(){return owner_value_data;}
  * @param descriptor the id of the requestee
  * @return Mvalue*
  */
-Mvalue* __value(char const * const descriptor){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* __value(char const * const descriptor){DECLARE_OWNER(__LINE__);
 	Mvalue* _value=NULL;
 	if(NULL==_valueList){
 		_valueList=owned_list(__list("global value list"),owner_valueList); // MDH@19MAY2020: _valueList is global and we use 0 as function owner id (which is the rule for module global variables)
@@ -593,7 +594,7 @@ static void free_value(Mvalue* _value/*,Mallocationowner owner*/){
  * @param showInfo
  * @return size_t
  */
-size_t getNumberOfRemovedValues(bool showInfo){Mallocationowner owner=getOwner(__LINE__);
+size_t getNumberOfRemovedValues(bool showInfo){DECLARE_OWNER(__LINE__);
 	bool report=(showInfo||(M_MODULE_DEBUGGING&MM_VALUE));
 	unsigned long long tofree=0,removed=0;
 	if(_valueList!=NULL){
@@ -696,7 +697,7 @@ unsigned long long getNumberOfValues(){
  * @return true on success
  * @return false on failure
  */
-bool decrementReferenceCount(Mvalue * const _value){Mallocationowner owner=getOwner(__LINE__);
+bool decrementReferenceCount(Mvalue * const _value){DECLARE_OWNER(__LINE__);
 	if(_value!=NULL){
 		if(_value->count>0){(_value->count)--;return true;}
 		Mstring* _valueText=owned_string(_getValueText(_value,false,false),owner);
@@ -779,7 +780,7 @@ void free_reference(Mreference* reference/*,Mallocationowner owner_reference*/){
  * @param _variable
  * @return Mreference* a M reference to \p _variable
  */
-Mreference* _getReference(Mvariable* _variable){Mallocationowner owner=getOwner(__LINE__);
+Mreference* _getReference(Mvariable* _variable){DECLARE_OWNER(__LINE__);
 	// MDH@11MAR2020: variable can now be NULL
 	Mreference* _reference=CALLOC_1(sizeof(Mreference),'Q',owner);
 	if(NULL==_reference)return NULL;
@@ -857,7 +858,7 @@ Mvalue* _getFloatValue(long double ld){
  * @param ll
  * @return Mvalue* a new M value wrapping long long \p ll
  */
-Mvalue* _getIntegerValue(long long ll){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _getIntegerValue(long long ll){DECLARE_OWNER(__LINE__);
 	//////if(amVerboseDebugging())output("Wrapping integer '%lld'.\n",ll);
 	Minteger* _integer=owned_integer(_getInteger(ll),owner);
 	if(NULL==_integer)return NULL;
@@ -874,7 +875,7 @@ Mvalue* _getIntegerValue(long long ll){Mallocationowner owner=getOwner(__LINE__)
  * @param s
  * @result a new M value wrapping the M text wrapping C string \p s
  */
-Mvalue* _getTextValue(char const * const s/*,bool freeonfailure*/){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _getTextValue(char const * const s/*,bool freeonfailure*/){DECLARE_OWNER(__LINE__);
 	if(NULL==s)return NULL; // when no input, no go
 	Mtext* _text=owned_text(_getText(s),owner);
 	if(NULL==_text)return NULL;
@@ -892,7 +893,7 @@ Mvalue* _getTextValue(char const * const s/*,bool freeonfailure*/){Mallocationow
  * @param str
  * @return Mvalue* an Mvalue* wrapping Mstring* \p str
  */
-Mvalue* _getStringValue(Mstring const * const str){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _getStringValue(Mstring const * const str){DECLARE_OWNER(__LINE__);
 	if(NULL==str)return NULL;
 	bool disowned_string=Misdisowned(str); // determine if str is disowned, if it is we can free it when failing to wrap it!!
 	Mvalue* _stringValue=__value("string");
@@ -912,7 +913,7 @@ Mvalue* _getStringValue(Mstring const * const str){Mallocationowner owner=getOwn
  * @param str the text to wrap
  * @return Mvalue* an M value wrapping the text in \p str
  */
-Mvalue* _getStringTextValue(Mstring const * const str){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _getStringTextValue(Mstring const * const str){DECLARE_OWNER(__LINE__);
 	// if we bump into a NUL character before the end of str is reached, we should be escaping it to prevent from not getting the entire string
 	char* s=string(str); // will also 'finish' str (i.e. write a NUL character where the length points to)
 	if(NULL==s)return NULL;
@@ -944,7 +945,7 @@ Mvalue* _getStringTextValue(Mstring const * const str){Mallocationowner owner=ge
  * @param _c
  * @return Mvalue* a new M value wrapping a M text wrapping the C string of character \p c
  */
-Mvalue* _getCharTextValue(char c,char quote){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _getCharTextValue(char c,char quote){DECLARE_OWNER(__LINE__);
 	Mtext* _text=owned_text(_getCharText(c,quote),owner);
 	if(NULL==_text)return NULL;
 	Mvalue* _textValue=__value("char");
@@ -962,7 +963,7 @@ Mvalue* _getCharTextValue(char c,char quote){Mallocationowner owner=getOwner(__L
  * @param source
  * @return Mvalue* a new M value wrapping a new weak or strong M list with elements of type \p listValuetype
  */
-Mvalue* _getListValue(Mvaluetype listValuetype,bool weak,char const * const source){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _getListValue(Mvaluetype listValuetype,bool weak,char const * const source){DECLARE_OWNER(__LINE__);
 	Mlist* _list=owned_list(__list(source!=NULL?source:"_getListValue"),owner);
 	if(NULL==_list){
 		// if(amVerboseDebugging())
@@ -986,7 +987,7 @@ Mvalue* _getListValue(Mvaluetype listValuetype,bool weak,char const * const sour
  * @param list
  * @return Mlist* an M list containing the indices of the elements of M list \p list
  */
-Mlist* _getListIndices(Mlist const * const list){Mallocationowner owner=getOwner(__LINE__);
+Mlist* _getListIndices(Mlist const * const list){DECLARE_OWNER(__LINE__);
 	Mlist* _list=owned_list(_getListOfType(VT_INTEGER),owner);
 	if(NULL==_list)return NULL;
 	Mlistelement* listelement=list->_first;
@@ -1013,7 +1014,7 @@ Mlist* _getListIndices(Mlist const * const list){Mallocationowner owner=getOwner
  * @param list
  * @return Mlist* an M list containing the elements in M list \p list in reverse order
  */
-Mlist* _getReversedList(Mlist const * const list){if(NULL==list)return NULL;Mallocationowner owner=getOwner(__LINE__);
+Mlist* _getReversedList(Mlist const * const list){if(NULL==list)return NULL;DECLARE_OWNER(__LINE__);
 	Mlist* _list=owned_list(_getListOfType(list->valuetype),owner); // make a list of the same type as the list argument
 	if(NULL==_list){q2outputError("Failed to create a M list");return NULL;}
 	Mlistelement* listelement=list->_first;
@@ -1036,7 +1037,7 @@ Mlist* _getReversedList(Mlist const * const list){if(NULL==list)return NULL;Mall
  * @param reversed whether or not to return the elements in reverse order
  * @return Mlist* a new M list with the successive non-list elements in the M list wrapped in \p value
  */
-Mlist* _getFlattenedList(Mvalue const * const value,unsigned int flattenLevel,bool reversed){Mallocationowner owner=getOwner(__LINE__);
+Mlist* _getFlattenedList(Mvalue const * const value,unsigned int flattenLevel,bool reversed){DECLARE_OWNER(__LINE__);
 	Mlist* _list=NULL;
 	if(value!=NULL){
 		if(amVerboseDebugging())
@@ -1094,7 +1095,7 @@ Mmatrix* owned_matrix(Mmatrix* _matrix,Mallocationowner owner_matrix){
 	return OWNED(_matrix,owner_matrix);
 }
 
-Mmatrix* __matrix(long long numberOfRows,long long numberOfColumns){Mallocationowner owner=getOwner(__LINE__);
+Mmatrix* __matrix(long long numberOfRows,long long numberOfColumns){DECLARE_OWNER(__LINE__);
 	if(numberOfRows<=0||numberOfColumns<=0)return NULL;
 	Mmatrix* _matrix=(Mmatrix*)CALLOC_1(sizeof(Mmatrix),'M',owner);
 	if(NULL==_matrix)return NULL;
@@ -1105,7 +1106,7 @@ Mmatrix* __matrix(long long numberOfRows,long long numberOfColumns){Mallocationo
 	_matrix->numberOfRows=numberOfColumns;
 	return disowned_matrix(_matrix,owner);
 }
-Mmatrix* _getMatrix(long long numberOfRows,long long numberOfColumns,Mvalue* defaultElementValue){Mallocationowner owner=getOwner(__LINE__);
+Mmatrix* _getMatrix(long long numberOfRows,long long numberOfColumns,Mvalue* defaultElementValue){DECLARE_OWNER(__LINE__);
 	Mmatrix* _matrix=owned_matrix(__matrix(numberOfRows,numberOfColumns),owner);
 	if(NULL==_matrix)return NULL;
 	size_t left=_matrix->numberOfRows*_matrix->numberOfColumns;
@@ -1187,7 +1188,7 @@ char* getMapKey(Mmap const * const map,size_t mapIndex){ // MDH@30JUL2024
  * @param map
  * @return Mlist* a new M list with the attributes of M map \p map
  */
-Mlist* _getMapAttributes(Mmap const * const map){Mallocationowner owner=getOwner(__LINE__);
+Mlist* _getMapAttributes(Mmap const * const map){DECLARE_OWNER(__LINE__);
 	Mlist* _list=owned_list(_getListOfType(VT_TEXT),owner);
 	if(NULL==_list)return NULL;
 	Mmapelement* mapelement=map->_first;
@@ -1218,7 +1219,7 @@ Mlist* _getMapAttributes(Mmap const * const map){Mallocationowner owner=getOwner
  * @param source
  * @return Mvalue* a new M value wrapping a new M map with value elements of type \p mapValuetype
  */
-Mvalue* _getMapValue(Mvaluetype mapValuetype,bool weak,char const * const source){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _getMapValue(Mvaluetype mapValuetype,bool weak,char const * const source){DECLARE_OWNER(__LINE__);
 	Mmap* _map=(Mmap*)CALLOC_1(sizeof(Mmap),'M',owner);
 	if(NULL==_map)return NULL;
 	Mvalue* _mapValue=__value(weak?"weak map":"strong map");
@@ -1337,7 +1338,7 @@ Mvalue* _getTokenValue(Mtoken* _token,bool freeonfailure){
  */
 Mvariable* _getVariableWithName(char const * const name,Mvaluetype valuetype,long long unlockCode,Mallocationowner owner_variable){
 	// MDH@21OCT2020: A HA we should allow the name of a variable to be empty (as in maps)
-	if(NULL==name/*||strlen(name)==0*/)return NULL;//Mallocationowner owner=getOwner(__LINE__);
+	if(NULL==name/*||strlen(name)==0*/)return NULL;//DECLARE_OWNER(__LINE__);
 	Mchars* name_chars=_getChars(name);
 	if(NULL==name_chars)return NULL;
 	Mvariable* _variable=owned_variable(_getVariable(name_chars,valuetype,unlockCode),owner_variable);
@@ -1353,7 +1354,7 @@ Mvariable* _getVariableWithName(char const * const name,Mvaluetype valuetype,lon
  * @param _floatValue
  * @return Mmap* a new M map containing a property with name \p name and value \p _floatValue
  */
-Mmap* _getFloatMap(char* name,Mvalue* _floatValue){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getFloatMap(char* name,Mvalue* _floatValue){DECLARE_OWNER(__LINE__);
 	if(name!=NULL&&_floatValue!=NULL){
 		Mvariable* _realVariable=_getVariableWithName(name,VT_FLOAT,true,Msubowner(owner,2)); // MDH@11JUN2020: _getChars(name) returns a disowned pointer that we need in _getVariable()
 		if(_realVariable!=NULL){
@@ -1386,7 +1387,7 @@ Mmap* _getFloatMap(char* name,Mvalue* _floatValue){Mallocationowner owner=getOwn
  * @param name
  * @return Mmap* a new M map containing a property with name \p name with a value of type undefined (i.e. without a value)
  */
-Mmap* _getMap(char* name){if(NULL==name)return NULL;Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getMap(char* name){if(NULL==name)return NULL;DECLARE_OWNER(__LINE__);
 	Mvariable* _variable=_getVariableWithName(name,VT_UNDEFINED,true,Msubowner(owner,2));
 	if(_variable!=NULL){
 		Mmapelement* _mapelement=CALLOC_1(sizeof(Mmapelement),'m',Msubowner(owner,1));
@@ -1412,7 +1413,7 @@ Mmap* _getMap(char* name){if(NULL==name)return NULL;Mallocationowner owner=getOw
  * @param map
  * @return Mmap* a new M map copy of M map \p map
  */
-Mmap* _getMapCopy(Mmap const * const map){Mallocationowner owner=getOwner(__LINE__); // creates a 'deep' copy
+Mmap* _getMapCopy(Mmap const * const map){DECLARE_OWNER(__LINE__); // creates a 'deep' copy
 	if(map!=NULL){
 		Mmap* _map=owned_map(_getMapOfType(map->valuetype),owner);
 		if(_map!=NULL){
@@ -1451,7 +1452,7 @@ Mmap* _getMapCopy(Mmap const * const map){Mallocationowner owner=getOwner(__LINE
  * @param list
  * @return Mlist* a new M list copy of M list \p list
  */
-Mlist* _getListCopy(Mlist const * const list){Mallocationowner owner=getOwner(__LINE__); // creates a 'deep' copy
+Mlist* _getListCopy(Mlist const * const list){DECLARE_OWNER(__LINE__); // creates a 'deep' copy
 	if(list!=NULL){
 		Mlist* _list=owned_list(_getListOfType(list->valuetype),owner);
 		if(_list!=NULL){
@@ -1486,7 +1487,7 @@ Mlist* _getListCopy(Mlist const * const list){Mallocationowner owner=getOwner(__
  * @param valuetype
  * @return Mmap* a one argument map with name \p name and attribute value type \p valuetype
  */
-static Mmap* _getOneArgumentMap(char* name,Mvaluetype valuetype){Mallocationowner owner=getOwner(__LINE__);
+static Mmap* _getOneArgumentMap(char* name,Mvaluetype valuetype){DECLARE_OWNER(__LINE__);
 	// NOTE wait with filling the single integer value map until we have all the ingredients
 	if(name!=NULL&&strlen(name)>0){
 		Mvariable* _variable=_getVariableWithName(name,valuetype,true,Msubowner(owner,2));
@@ -1518,7 +1519,7 @@ static Mmap* _getOneArgumentMap(char* name,Mvaluetype valuetype){Mallocationowne
  * @param _integerValue
  * @return Mmap* a new M map of type VT_INTEGER initialized to contain an attribute with name \p name and value \p _integerValue
  */
-Mmap* _getIntegerMap(char* name,Mvalue* _integerValue){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getIntegerMap(char* name,Mvalue* _integerValue){DECLARE_OWNER(__LINE__);
 	// NOTE wait with filling the single integer value map until we have all the ingredients
 	if(NULL==name||strlen(name)==0)return NULL;
 	Mmap* _integerMap=owned_map(_getOneArgumentMap(name,VT_INTEGER),owner);
@@ -1536,7 +1537,7 @@ Mmap* _getIntegerMap(char* name,Mvalue* _integerValue){Mallocationowner owner=ge
  * @param _listValue
  * @return Mmap* a new M map of type VT_LIST initialized with an attribute with name \p name and value \p _listValue
  */
-Mmap* _getListMap(char* name,Mvalue* _listValue){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getListMap(char* name,Mvalue* _listValue){DECLARE_OWNER(__LINE__);
 	if(NULL==name||strlen(name)==0)return NULL;
 	if(NULL==_listValue){
 		// if(amVerboseDebugging())
@@ -1559,7 +1560,7 @@ Mmap* _getListMap(char* name,Mvalue* _listValue){Mallocationowner owner=getOwner
  * @param _mapValue
  * @return Mmap* a new map of type VT_MAP initialized with an attribute with name \p name and value \p _mapValue
  */
-Mmap* _getMapMap(char* name,Mvalue* _mapValue){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getMapMap(char* name,Mvalue* _mapValue){DECLARE_OWNER(__LINE__);
 	if(NULL==name||strlen(name)==0)return NULL;
 	if(NULL==_mapValue){
 		// if(amVerboseDebugging())
@@ -1585,7 +1586,7 @@ Mmap* _getMapMap(char* name,Mvalue* _mapValue){Mallocationowner owner=getOwner(_
  * @param valuetype2
  * @return Mmap* a two argument M map with attributes with name \p name1 and \p name2 with value of value types \p valuetype1 and \p valuetype2 respectively
  */
-static Mmap* _getTwoArgumentMap(char* name1,char* name2,Mvaluetype valuetype1,Mvaluetype valuetype2){Mallocationowner owner=getOwner(__LINE__);
+static Mmap* _getTwoArgumentMap(char* name1,char* name2,Mvaluetype valuetype1,Mvaluetype valuetype2){DECLARE_OWNER(__LINE__);
 	if(name1!=NULL&&name2!=NULL){
 		if(strlen(name1)&&strlen(name2)&&strcmp(name1,name2)){
 			Mmapelement* _mapelement1=(Mmapelement*)CALLOC_1(sizeof(Mmapelement),'m',Msubowner(owner,1));
@@ -1687,7 +1688,7 @@ Mmap* _getListTextMap(char* name1,char* name2){return _getTwoArgumentMap(name1,n
  * @param valuetype3
  * @return Mmap* a new M map containing three attributes with names \p name1 , \p name2 and \p name3 with values of type \p valuetype1 , \p valuetype2 and \p valuetype3 respectively
  */
-Mmap* _getThreeArgumentMap(char const * const name1,char const * const name2,char const * const name3,Mvaluetype valuetype1,Mvaluetype valuetype2,Mvaluetype valuetype3){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getThreeArgumentMap(char const * const name1,char const * const name2,char const * const name3,Mvaluetype valuetype1,Mvaluetype valuetype2,Mvaluetype valuetype3){DECLARE_OWNER(__LINE__);
 	if(name1!=NULL&&name2!=NULL&&name3!=NULL){
 		if(strlen(name1)&&strlen(name2)&&strlen(name3)&&strcmp(name1,name2)&&strcmp(name1,name3)&&strcmp(name2,name3)){
 			Mmapelement* _mapelement1=(Mmapelement*)CALLOC_1(sizeof(Mmapelement),'m',Msubowner(owner,1));
@@ -1789,7 +1790,7 @@ Mmap* _getListFunctionValueMap(char* name1,char* name2,char* name3){return _getT
  * @param valuetype4
  * @return Mmap* a new four attributes M map with values of the given value types
  */
-Mmap* _getFourArgumentMap(char* name1,char* name2,char* name3,char *name4,Mvaluetype valuetype1,Mvaluetype valuetype2,Mvaluetype valuetype3,Mvaluetype valuetype4){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getFourArgumentMap(char* name1,char* name2,char* name3,char *name4,Mvaluetype valuetype1,Mvaluetype valuetype2,Mvaluetype valuetype3,Mvaluetype valuetype4){DECLARE_OWNER(__LINE__);
 	if(name1!=NULL&&name2!=NULL&&name3!=NULL&&name4!=NULL){
 		if(strlen(name1)&&strlen(name2)&&strlen(name3)&&strlen(name4)&&
 			strcmp(name1,name2)&&strcmp(name1,name3)&&strcmp(name1,name4)&&strcmp(name2,name3)&&strcmp(name2,name4)&&strcmp(name3,name4)){
@@ -1861,7 +1862,7 @@ Mmap* _getValueTokenTokenTokenMap(char* name1,char* name2,char* name3,char* name
  * @param valuetype5
  * @return Mmap* a new five attribute M map with given names with values of the given value types
  */
-Mmap* _getFiveArgumentMap(char* name1,char* name2,char* name3,char *name4,char *name5,Mvaluetype valuetype1,Mvaluetype valuetype2,Mvaluetype valuetype3,Mvaluetype valuetype4,Mvaluetype valuetype5){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getFiveArgumentMap(char* name1,char* name2,char* name3,char *name4,char *name5,Mvaluetype valuetype1,Mvaluetype valuetype2,Mvaluetype valuetype3,Mvaluetype valuetype4,Mvaluetype valuetype5){DECLARE_OWNER(__LINE__);
 	if(name1!=NULL&&name2!=NULL&&name3!=NULL&&name4!=NULL&&name5!=NULL){
 		if(strlen(name1)&&strlen(name2)&&strlen(name3)&&strlen(name4)&&
 			strcmp(name1,name2)&&strcmp(name1,name3)&&strcmp(name1,name4)&&strcmp(name1,name5)&&
@@ -1958,7 +1959,7 @@ Marray* disowned_array(Marray * const _array,Mallocationowner owner_array){
  * @param source the id of the requestee
  * @return Marray* a new M array
  */
-Marray* __array(char* source){Mallocationowner owner=getOwner(__LINE__);
+Marray* __array(char* source){DECLARE_OWNER(__LINE__);
 	Marray* _array=CALLOC_1(sizeof(Marray),'A',owner);
 	if(NULL==_array)return NULL;
 	return DISOWNED_ARRAY(_array,owner);
@@ -1971,7 +1972,7 @@ Marray* __array(char* source){Mallocationowner owner=getOwner(__LINE__);
  * @param fillValue the (default) array element value
  * @return Marray* a new array
  */
-Marray* _getArray(char* source,unsigned long long numberOfElements,Mvalue const * fillValue){Mallocationowner owner=getOwner(__LINE__);
+Marray* _getArray(char* source,unsigned long long numberOfElements,Mvalue const * fillValue){DECLARE_OWNER(__LINE__);
 	Marray* _array=owned_array(__array(source),owner);
 	if(NULL==_array)return NULL;
 	///output("Creating an array with %llu elements.\n",numberOfElements);
@@ -2044,7 +2045,7 @@ void free_array(Marray* _array/*,Mallocationowner owner*/){
  * @details if \p _array is disowned and wrapping fails, \p _array is freed
  * @return a new M value wrapping M array \p _array
  */
-Mvalue* _getValueOfArray(Marray* _array/*,Mallocationowner owner_list*/){//Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _getValueOfArray(Marray* _array/*,Mallocationowner owner_list*/){//DECLARE_OWNER(__LINE__);
 	if(NULL==_array)return NULL;
 	bool disowned_array=Misdisowned(_array);
 	if(amVerboseDebugging())
@@ -2069,7 +2070,7 @@ Mvalue* _getValueOfArray(Marray* _array/*,Mallocationowner owner_list*/){//Mallo
  * @param array
  * @return Marray* a new M array copy from M array \p array
  */
-Marray* _getArrayCopy(Marray const * const array){Mallocationowner owner=getOwner(__LINE__); // creates a 'deep' copy
+Marray* _getArrayCopy(Marray const * const array){DECLARE_OWNER(__LINE__); // creates a 'deep' copy
 	if(array!=NULL&&array->elements!=NULL){
 		register unsigned long long arrayindex=array->elements->count; // MDH@24NOV2020: HOORAY my first time use of 'register'
 		Marray* _array=owned_array(_getArray("_getArrayCopy",arrayindex,NULL),owner);
@@ -2092,7 +2093,7 @@ Marray* _getArrayCopy(Marray const * const array){Mallocationowner owner=getOwne
  * @param showAtEnd the maximum number of final elements to show
  * @return Mstring* the new M string containing the text representation of M array \p _array
  */
-Mstring* _getArrayText(Marray const * const _array,long long showAtStart,long long showAtEnd){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getArrayText(Marray const * const _array,long long showAtStart,long long showAtEnd){DECLARE_OWNER(__LINE__);
 	bool showAll=(showAtStart==LLONG_MAX&&showAtEnd==LLONG_MAX); // MDH@26APR2024
 	// MDH@0.1.7.14+25JUN2023: arrays should now be enclosed in square brackets (and lists in parentheses)
 	// as this is more like a tuple than a list (Python equivalent data structures)
@@ -2153,7 +2154,7 @@ Mstring* _getArrayText(Marray const * const _array,long long showAtStart,long lo
  * @param _list
  * @return a new M value wrapping M list \p _list
  */
-Mvalue* _getValueOfList(Mlist* _list/*,Mallocationowner owner_list*/){//Mallocationowner owner=getOwner(__LINE__);
+Mvalue* _getValueOfList(Mlist* _list/*,Mallocationowner owner_list*/){//DECLARE_OWNER(__LINE__);
 	if(NULL==_list)return NULL;
 	bool disowned_list=Misdisowned(_list);
 	if(amVerboseDebugging())
@@ -2215,7 +2216,7 @@ void checkList(Mlist* _list){
  * @param owner_list
  * @return Mlistelement*
  */
-static Mlistelement* getAppendedListelement(Mlist * const _list,Mallocationowner owner_list){Mallocationowner owner=getOwner(__LINE__);
+static Mlistelement* getAppendedListelement(Mlist * const _list,Mallocationowner owner_list){DECLARE_OWNER(__LINE__);
 	if(_list!=NULL){
 		// NOTE it's a bit of a shortcut to immediately use Msubowner(owner_list,1) as owner
 		//	  we can do that if nothing can go wrong in linking it to the end of _list which is (almost) certain
@@ -2255,7 +2256,7 @@ static Mlistelement* getAppendedListelement(Mlist * const _list,Mallocationowner
  * @param index
  * @return the index of the element wrapping \p _value appended or inserted, zero or negative on failure (M_LL_INVALID which is negative indicating undefined \p _list)
  */
-/*unsigned*/ long long appendedToList(Mlist * const _list,Mallocationowner owner_list,Mvalue const * const _value,long long index){Mallocationowner owner=getOwner(__LINE__);
+/*unsigned*/ long long appendedToList(Mlist * const _list,Mallocationowner owner_list,Mvalue const * const _value,long long index){DECLARE_OWNER(__LINE__);
 	if(NULL==_list){q2outputError("No list to append to");return M_LL_INVALID;} // MDH@18OCT2019: let's allow NULLing list elements (i.e. accepting _value to be NULL)
 	if(_list->unlockCode>0){q2outputError("Unable to change the list: it is immutable");return 0;}
 	// MDH@05NOV2019: let's always allow adding NULL or undefined values to a list
@@ -2374,7 +2375,7 @@ static Mlistelement* getAppendedListelement(Mlist * const _list,Mallocationowner
  * @param index
  * @return long long the index of the inserted element (zero or negative on failure)
  */
-long long insertedIntoList(Mlist * const _list,Mallocationowner owner_list,Mvalue const * const _value,long long index){Mallocationowner owner=getOwner(__LINE__);
+long long insertedIntoList(Mlist * const _list,Mallocationowner owner_list,Mvalue const * const _value,long long index){DECLARE_OWNER(__LINE__);
 	if(NULL==_list){q2outputError("No list to insert into");return M_LL_INVALID;} // MDH@18OCT2019: let's allow NULLing list elements (i.e. accepting _value to be NULL)
 	if(_list->unlockCode>0){q2outputError("Unable to change the list: it is immutable");return 0;}
 	// MDH@05NOV2019: let's always allow adding NULL or undefined values to a list
@@ -2559,7 +2560,7 @@ Mmapelement* getMapelement(Mmap const * const map,char const * const attributeNa
  * @param _attributeValue
  * @return long long M_TRUE on success, M_FALSE on failure, M_LL_INVALID on invalid input
  */
-long long appendedToMap(Mmap* const _map,Mallocationowner owner_map,char const * const attributeName,Mvalue const * const _attributeValue){Mallocationowner owner=getOwner(__LINE__);
+long long appendedToMap(Mmap* const _map,Mallocationowner owner_map,char const * const attributeName,Mvalue const * const _attributeValue){DECLARE_OWNER(__LINE__);
 	bool report=(amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_VALUE));
 	long long result=(_map!=NULL&&attributeName!=NULL?M_FALSE:M_LL_INVALID);
 	if(result!=M_LL_INVALID){
@@ -2623,7 +2624,7 @@ long long appendedToMap(Mmap* const _map,Mallocationowner owner_map,char const *
  * @param _attributeValue
  * @return long long M_TRUE on success, M_FALSE on failure, M_LL_INVALID on invalid input
  */
-long long prependedToMap(Mmap* const _map,Mallocationowner owner_map,char const * const attributeName,Mvalue const * const _attributeValue){Mallocationowner owner=getOwner(__LINE__);
+long long prependedToMap(Mmap* const _map,Mallocationowner owner_map,char const * const attributeName,Mvalue const * const _attributeValue){DECLARE_OWNER(__LINE__);
 	bool report=(amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_VALUE));
 	long long result=(_map!=NULL&&attributeName!=NULL?M_FALSE:M_LL_INVALID);
 	if(result!=M_LL_INVALID){
@@ -2780,7 +2781,7 @@ Mvalue* _getValueOfRational(Mrational* _rational/*,Mallocationowner owner_ration
  * @param showAtEnd the maximum number of final list elements to represent
  * @return Mstring* the new M string containing the text representation of some elements of the M list \p _list
  */
-Mstring* _getListText(Mlist const * const _list,long long showAtStart,long long showAtEnd){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getListText(Mlist const * const _list,long long showAtStart,long long showAtEnd){DECLARE_OWNER(__LINE__);
 	bool showAll=(showAtStart==LLONG_MAX&&showAtEnd==LLONG_MAX); // MDH@26APR2024
 	// MDH@0.1.7.14+25JUN2023: lists should now be enclosed inside ( and ) instead of [ and ]
 	///////output("List to output.");char c;inputCharRead(&c);
@@ -2869,7 +2870,7 @@ Mstring* _getListText(Mlist const * const _list,long long showAtStart,long long 
  * @param list
  * @param suffix
  */
-void outputList(char const * const prefix,Mlist const * const list,char const * const suffix){Mallocationowner owner=getOwner(__LINE__);
+void outputList(char const * const prefix,Mlist const * const list,char const * const suffix){DECLARE_OWNER(__LINE__);
 	Mstring* _listText=owned_string(_getListText(list,LLONG_MAX,LLONG_MAX),owner);
 	output("%s%s%s",(prefix!=NULL?prefix:""),(_listText!=NULL?string(_listText):"?"),(suffix!=NULL?suffix:""));
 	if(_listText!=NULL)FREE_STRING(_listText,owner);
@@ -2881,7 +2882,7 @@ void outputList(char const * const prefix,Mlist const * const list,char const * 
  * @param list
  * @param suffix
  */
-void q2outputList(char const * const prefix,Mlist const * const list,char const * const suffix){Mallocationowner owner=getOwner(__LINE__);
+void q2outputList(char const * const prefix,Mlist const * const list,char const * const suffix){DECLARE_OWNER(__LINE__);
 	Mstring* _listText=owned_string(_getListText(list,LLONG_MAX,LLONG_MAX),owner);
 	q2output("%s%s%s",(prefix!=NULL?prefix:""),(_listText!=NULL?string(_listText):"?"),(suffix!=NULL?suffix:""));
 	if(_listText!=NULL)FREE_STRING(_listText,owner);
@@ -2894,7 +2895,7 @@ void q2outputList(char const * const prefix,Mlist const * const list,char const 
  * @param array
  * @param suffix
  */
-void outputArray(char const * const prefix,Marray const * const array,char const * const suffix){Mallocationowner owner=getOwner(__LINE__);
+void outputArray(char const * const prefix,Marray const * const array,char const * const suffix){DECLARE_OWNER(__LINE__);
 	Mstring* _arrayText=owned_string(_getArrayText(array,LLONG_MAX,LLONG_MAX),owner);
 	output("%s%s%s",(prefix!=NULL?prefix:""),(_arrayText!=NULL?string(_arrayText):"?"),(suffix!=NULL?suffix:""));
 	if(_arrayText!=NULL)FREE_STRING(_arrayText,owner);
@@ -2906,7 +2907,7 @@ void outputArray(char const * const prefix,Marray const * const array,char const
  * @param array
  * @param suffix
  */
-void q2outputArray(char const * const prefix,Marray const * const array,char const * const suffix){Mallocationowner owner=getOwner(__LINE__);
+void q2outputArray(char const * const prefix,Marray const * const array,char const * const suffix){DECLARE_OWNER(__LINE__);
 	Mstring* _arrayText=owned_string(_getArrayText(array,LLONG_MAX,LLONG_MAX),owner);
 	q2output("%s%s%s",(prefix!=NULL?prefix:""),(_arrayText!=NULL?string(_arrayText):"?"),(suffix!=NULL?suffix:""));
 	if(_arrayText!=NULL)FREE_STRING(_arrayText,owner);
@@ -2921,7 +2922,7 @@ void q2outputArray(char const * const prefix,Marray const * const array,char con
  * @param showmissings
  * @return Mstring* the new M string containing the text representation of M map \p _map
  */
-Mstring* _getMapText(Mmap const * const _map,bool showcurlybraces,bool showquotes,bool showmissings){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getMapText(Mmap const * const _map,bool showcurlybraces,bool showquotes,bool showmissings){DECLARE_OWNER(__LINE__);
 	Mstring* result=owned_string(__string(),owner);
 	if(result!=NULL){
 		Mstring* p=result;
@@ -2977,7 +2978,7 @@ Mstring* _getMapText(Mmap const * const _map,bool showcurlybraces,bool showquote
  * @param map
  * @param suffix
  */
-void outputMap(char const * const prefix,Mmap const * const map,char const * const suffix){Mallocationowner owner=getOwner(__LINE__);
+void outputMap(char const * const prefix,Mmap const * const map,char const * const suffix){DECLARE_OWNER(__LINE__);
 	Mstring* _mapText=owned_string(_getMapText(map,true,true,true),owner);
 	output("%s%s%s",(prefix!=NULL?prefix:""),(_mapText!=NULL?string(_mapText):""),(suffix!=NULL?suffix:""));
 	if(_mapText!=NULL)FREE_STRING(_mapText,owner);
@@ -2989,7 +2990,7 @@ void outputMap(char const * const prefix,Mmap const * const map,char const * con
  * @param map
  * @param suffix
  */
-void q2outputMap(char const * const prefix,Mmap const * const map,char const * const suffix){Mallocationowner owner=getOwner(__LINE__);
+void q2outputMap(char const * const prefix,Mmap const * const map,char const * const suffix){DECLARE_OWNER(__LINE__);
 	Mstring* _mapText=owned_string(_getMapText(map,true,true,true),owner);
 	output("%s%s%s",(prefix!=NULL?prefix:""),(_mapText!=NULL?string(_mapText):"?"),(suffix!=NULL?suffix:""));
 	if(_mapText!=NULL)FREE_STRING(_mapText,owner);
@@ -3010,7 +3011,7 @@ Mmap* _getFilePropertyMap(Mfile const * const _file); // prototype
  * @param dequoted
  * @return Mstring* the new M string containing the text representation of M value \p _value
  */
-Mstring* _getValueText(Mvalue const * const _value,bool dequoted,bool showAll){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getValueText(Mvalue const * const _value,bool dequoted,bool showAll){DECLARE_OWNER(__LINE__);
 	// NOTE whatever is returned should be freed
 	Mstring* valueText=NULL;
 	////outputChar('.');
@@ -3185,7 +3186,7 @@ Mstring* _getValueText(Mvalue const * const _value,bool dequoted,bool showAll){M
  * @param suffix
  * @return size_t the number of characters written
  */
-size_t outputValue(char const * const prefix,Mvalue const * const value,char const * const suffix){Mallocationowner owner=getOwner(__LINE__);
+size_t outputValue(char const * const prefix,Mvalue const * const value,char const * const suffix){DECLARE_OWNER(__LINE__);
 	size_t written=0;
 	if(prefix!=NULL)written=output("%s",prefix);
 	if(value!=NULL){
@@ -3205,7 +3206,7 @@ size_t outputValue(char const * const prefix,Mvalue const * const value,char con
  * @param suffix
  * @return size_t the number of characters output
  */
-size_t q2outputValue(char const * const prefix,Mvalue const * const value, char const * const suffix){Mallocationowner owner=getOwner(__LINE__);
+size_t q2outputValue(char const * const prefix,Mvalue const * const value, char const * const suffix){DECLARE_OWNER(__LINE__);
 	size_t written=(prefix!=NULL?q2output("%s",prefix):0);
 	if(value!=NULL){
 		// output("(%s)%u",TOKENTYPE_STRING[value->type],value->type); // DEBUG
@@ -3234,7 +3235,7 @@ size_t outputValueReference(char const * const prefix,Mvaluereference* valuerefe
 	if(prefix!=NULL)result+=output("%s",prefix);
 	if(valuereference!=NULL){
 		if(valuereference->_name!=NULL)result+=output("%s",valuereference->_name->chars);
-		if(valuereference->_itemid!=NULL)result+=outputValueReference(".",valuereference->_itemid,NULL);
+		if(valuereference->_itemid!=NULL)result+=outputValue(".",valuereference->_itemid,NULL);
 		if(valuereference->_value!=NULL)result+=outputValue("=",valuereference->_value,NULL);
 	}
 	if(suffix!=NULL)result+=output("%s",suffix);
@@ -3247,7 +3248,7 @@ size_t outputValueReference(char const * const prefix,Mvaluereference* valuerefe
  * @param _value
  * @return long long the integer stored in M value \p _value
  */
-long long getValueInteger(const Mvalue* const _value){Mallocationowner owner=getOwner(__LINE__);
+long long getValueInteger(const Mvalue* const _value){DECLARE_OWNER(__LINE__);
 	// ASSERTION if _value can be converted to an integer,it should not equal invalid!!!!
 	if(_value!=NULL){
 		switch(_value->type){
@@ -3348,7 +3349,7 @@ long double getValueLongDouble(const Mvalue* const _value){
  * @param _value
  * @return Mbiginteger* a new big integer of the value wrapped in \p _value
  */
-Mbiginteger* _getValueBiginteger(Mvalue const * const _value){Mallocationowner owner=getOwner(__LINE__);
+Mbiginteger* _getValueBiginteger(Mvalue const * const _value){DECLARE_OWNER(__LINE__);
 	Mbiginteger* _resultBiginteger=NULL;
 	switch(_value->type){
 		case VT_BIGINTEGER:_resultBiginteger=owned_biginteger(_getBigintegerCopy(_value->value._biginteger),owner);break;
@@ -3407,7 +3408,7 @@ Mbiginteger* getValueBiginteger(Mvalue const * const _value){
  * @return true on success
  * @return false on failure
  */
-bool listAppendedToMap(Mmap* const _map,Mallocationowner owner_map,const Mlist* const _list){Mallocationowner owner=getOwner(__LINE__); // appends a list to a (possibly empty) map using the indices as attribute name
+bool listAppendedToMap(Mmap* const _map,Mallocationowner owner_map,const Mlist* const _list){DECLARE_OWNER(__LINE__); // appends a list to a (possibly empty) map using the indices as attribute name
 	bool result=(_map!=NULL); // no map, no result!
 	if(result){
 		if(_list){
@@ -3438,7 +3439,7 @@ bool listAppendedToMap(Mmap* const _map,Mallocationowner owner_map,const Mlist* 
  * @return true on success
  * @return false on failure
  */
-bool listAppendedToMaplist(Mlist* const _maplist,Mallocationowner owner_maplist,Mlist const * const _list){Mallocationowner owner=getOwner(__LINE__);
+bool listAppendedToMaplist(Mlist* const _maplist,Mallocationowner owner_maplist,Mlist const * const _list){DECLARE_OWNER(__LINE__);
 	bool result=(_maplist&&_maplist->valuetype==VT_LIST); // the destination list should only allow for list elements
 	if(result){
 		if(_list!=NULL){
@@ -3511,7 +3512,7 @@ bool maplistAppendedToList(Mlist* const _list,Mallocationowner owner_list,const 
  * @return true on success
  * @return false on failure
  */
-bool maplistAppendedToMap(Mmap * const _map,Mallocationowner owner_map,Mlist const * const _maplist){Mallocationowner owner=getOwner(__LINE__);
+bool maplistAppendedToMap(Mmap * const _map,Mallocationowner owner_map,Mlist const * const _maplist){DECLARE_OWNER(__LINE__);
 	bool result=(_map!=NULL);
 	if(result){
 		if(_maplist!=NULL){
@@ -3589,7 +3590,7 @@ bool mapAppendedToList(Mlist* const _list,Mallocationowner owner_list,const Mmap
  * @return true on success
  * @return false on failure
  */
-bool mapAppendedToMaplist(Mlist* const _maplist,Mallocationowner owner_maplist,const Mmap* const _map){Mallocationowner owner=getOwner(__LINE__);
+bool mapAppendedToMaplist(Mlist* const _maplist,Mallocationowner owner_maplist,const Mmap* const _map){DECLARE_OWNER(__LINE__);
 	bool result=(_maplist!=NULL&&_maplist->valuetype==VT_LIST);
 	if(result){
 		Mallocationowner owner_maplistelement=Msubowner(owner_maplist,1);
@@ -3646,7 +3647,7 @@ bool mapAppendedToMaplist(Mlist* const _maplist,Mallocationowner owner_maplist,c
  * @param mpd_context
  * @return Mdecimal* the M decimal represented by M value \p value in decimal context \p mpd_context
  */
-Mdecimal* _getValueTextDecimal(Mvalue* value,mpd_context_t const * mpd_context){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _getValueTextDecimal(Mvalue* value,mpd_context_t const * mpd_context){DECLARE_OWNER(__LINE__);
 	// MDH@09OCT2019: delegating to _getTextDecimal() is preferable over doing it ourselves
 	Mdecimal* _valueTextDecimal=NULL;
 	if(value!=NULL){
@@ -3689,7 +3690,7 @@ Mdecimal* _getValueTextDecimal(Mvalue* value,mpd_context_t const * mpd_context){
  * @param value
  * @return Mdecimal* the M decimal represented by M value \p value
  */
-Mdecimal* _getValueDecimal(Mvalue* value,mpd_context_t const * mpd_context){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _getValueDecimal(Mvalue* value,mpd_context_t const * mpd_context){DECLARE_OWNER(__LINE__);
 	Mdecimal* _decimal=NULL;
 	if(value!=NULL){
 		if(value->type!=VT_LIST&&value->type!=VT_MAP){
@@ -3751,7 +3752,7 @@ Menvironment* getValueEnvironment(Mvalue const * const value){return(value!=NULL
  * @param valuetype
  * @return Mlist* a new M list of type \p valuetype
  */
-Mlist* _getListOfType(Mvaluetype valuetype){Mallocationowner owner=getOwner(__LINE__);
+Mlist* _getListOfType(Mvaluetype valuetype){DECLARE_OWNER(__LINE__);
 	// output("Allocating list (size: %zd).\n",sizeof(Mlist));
 	Mlist* _list=owned_list(__list("getListOfType"),owner);
 	if(NULL==_list)return NULL;
@@ -3765,7 +3766,7 @@ Mlist* _getListOfType(Mvaluetype valuetype){Mallocationowner owner=getOwner(__LI
  * @param valuetype
  * @return Mmap* a new M map of type \p valuetype
  */
-Mmap* _getMapOfType(Mvaluetype valuetype){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getMapOfType(Mvaluetype valuetype){DECLARE_OWNER(__LINE__);
 	Mmap* _map=CALLOC_1(sizeof(Mmap),'M',owner);
 	if(!_map)return NULL;
 	_map->valuetype=valuetype;
@@ -4040,7 +4041,7 @@ long long isValueUndefined(Mvalue* value){
  * @param maxiter
  * @return Mlist* all \p maxiter rational approximations to long double \p ld
  */
-Mlist* _getLongDoubleRationalList(long double ld,uint32_t maxiter){Mallocationowner owner=getOwner(__LINE__);
+Mlist* _getLongDoubleRationalList(long double ld,uint32_t maxiter){DECLARE_OWNER(__LINE__);
 	// if iterations, you're supposed to return all iteration results
 	Mlist* _iterationsList=owned_list(_getListOfType(VT_UNDEFINED),owner);
 	if(_iterationsList!=NULL){ // should be freed when NOT returned!!
@@ -4134,7 +4135,7 @@ Mlist* _getLongDoubleRationalList(long double ld,uint32_t maxiter){Mallocationow
  * @param _valueholder
  * @param _value
  */
-void assignValue(Mvalue** _valueholder, Mvalue const * _value){//Mallocationowner owner=getOwner(__LINE__);
+void assignValue(Mvalue** _valueholder, Mvalue const * _value){//DECLARE_OWNER(__LINE__);
 	// {q2outputValue("Storing '",_value,"'");q2output(" in %p.\n",_valueholder);} // DEBUG
 	// ASSERT not a composite value (so like an end node)
 	if(*_valueholder!=NULL)decrementReferenceCount(*_valueholder); // if the value holder points to something, decrement that value's reference count
@@ -4173,7 +4174,7 @@ void assignValue(Mvalue** _valueholder, Mvalue const * _value){//Mallocationowne
  * @param array_valuetype
  * @return Marray* the new M array containing the result of applying one argument function \p oneArgumentFunction to each element of M array \p _array
  */
-Marray* appliedToArray(Marray* _array,OneArgumentFunction oneArgumentFunction,Mvaluetype array_valuetype){Mallocationowner owner=getOwner(__LINE__);
+Marray* appliedToArray(Marray* _array,OneArgumentFunction oneArgumentFunction,Mvaluetype array_valuetype){DECLARE_OWNER(__LINE__);
 	Marray* _result=NULL;
 	if(_array!=NULL){
 		unsigned long long l=(_array->elements!=NULL?_array->elements->count:0);
@@ -4206,7 +4207,7 @@ Marray* appliedToArray(Marray* _array,OneArgumentFunction oneArgumentFunction,Mv
  * @param additionalArguments
  * @return Marray* returns the array of applying the function in \p functionunion to each element of \p _array as first argument, and \p additionalArguments as additional arguments
  */
-Marray* applyFunctionToArray(Marray const * const _array,Mfunctionunion functionunion,size_t numberOfAdditionalArguments,Mvalue** additionalArguments){Mallocationowner owner=getOwner(__LINE__);
+Marray* applyFunctionToArray(Marray const * const _array,Mfunctionunion functionunion,size_t numberOfAdditionalArguments,Mvalue** additionalArguments){DECLARE_OWNER(__LINE__);
 	unsigned long long l=(_array!=NULL?(_array->elements!=NULL?_array->elements->count:0):0);
 	Marray* _result=(l>0?owned_array(_getArray("applyFunctionToArray",l,NULL),owner):NULL);
 	if(NULL==_result)return NULL;
@@ -4235,7 +4236,7 @@ Marray* applyFunctionToArray(Marray const * const _array,Mfunctionunion function
  * @param additionalArguments
  * @return Mlist*
  */
-Mlist* applyFunctionToList(Mlist const * const _list,Mfunctionunion functionunion,size_t numberOfAdditionalArguments,Mvalue** additionalArguments){Mallocationowner owner=getOwner(__LINE__);
+Mlist* applyFunctionToList(Mlist const * const _list,Mfunctionunion functionunion,size_t numberOfAdditionalArguments,Mvalue** additionalArguments){DECLARE_OWNER(__LINE__);
 	unsigned long long l=(_list!=NULL?_list->numberOfElements:0);
 	Mlist* _result=(l>0?owned_list(_getListOfType(VT_UNDEFINED),owner):NULL);
 	if(NULL==_result)return NULL;
@@ -4263,7 +4264,7 @@ Mlist* applyFunctionToList(Mlist const * const _list,Mfunctionunion functionunio
  * @param list_valuetype the value type to assign to the returned list
  * @return Mlist* the new M list containing the result of applying one argument function \p oneArgumentFunction to each element of M list \p _list
  */
-Mlist* appliedToList(Mlist* _list,OneArgumentFunction oneArgumentFunction,Mvaluetype list_valuetype){Mallocationowner owner=getOwner(__LINE__);
+Mlist* appliedToList(Mlist* _list,OneArgumentFunction oneArgumentFunction,Mvaluetype list_valuetype){DECLARE_OWNER(__LINE__);
 	Mlist* _result=NULL;
 	if(_list!=NULL){
 		_result=owned_list(_getListOfType(list_valuetype),owner);
@@ -4285,7 +4286,7 @@ Mlist* appliedToList(Mlist* _list,OneArgumentFunction oneArgumentFunction,Mvalue
  * @param additionalArguments
  * @return Mmap*
  */
-Mmap* applyFunctionToMap(Mmap const * const _map,Mfunctionunion functionunion,size_t numberOfAdditionalArguments,Mvalue** additionalArguments){Mallocationowner owner=getOwner(__LINE__);
+Mmap* applyFunctionToMap(Mmap const * const _map,Mfunctionunion functionunion,size_t numberOfAdditionalArguments,Mvalue** additionalArguments){DECLARE_OWNER(__LINE__);
 	unsigned long long l=(_map!=NULL?_map->numberOfElements:0);
 	Mmap* _result=(l>0?owned_map(_getMapOfType(VT_UNDEFINED),owner):NULL);
 	if(NULL==_result)return NULL;
@@ -4313,7 +4314,7 @@ Mmap* applyFunctionToMap(Mmap const * const _map,Mfunctionunion functionunion,si
  * @param map_valuetype the value type to assign to the returned map
  * @return Mmap* the new M map containing the result of applying one argument function \p oneArgumentFunction to each attribute value of M map \p _map
  */
-Mmap* appliedToMap(Mmap* _map,OneArgumentFunction oneArgumentFunction,Mvaluetype map_valuetype){Mallocationowner owner=getOwner(__LINE__);
+Mmap* appliedToMap(Mmap* _map,OneArgumentFunction oneArgumentFunction,Mvaluetype map_valuetype){DECLARE_OWNER(__LINE__);
 	Mmap* _result=NULL;
 	if(_map!=NULL){
 		_result=owned_map(_getMapOfType(map_valuetype),owner);
@@ -4330,7 +4331,7 @@ Mmap* appliedToMap(Mmap* _map,OneArgumentFunction oneArgumentFunction,Mvaluetype
  * @param _rational
  * @return Mbiginteger* the new M big integer of the rounded value of M rational \p _rational
  */
-Mbiginteger* _getRoundedRationalInteger(Mrational* _rational){Mallocationowner owner=getOwner(__LINE__);
+Mbiginteger* _getRoundedRationalInteger(Mrational* _rational){DECLARE_OWNER(__LINE__);
 	// we have to multiply the numerator by 2 and add the denominator
 	// NO we should compare the remainder with the denominator divided by two
 	// BUT if we multiply the numerator with 2 we can divide and compare with
@@ -4406,7 +4407,7 @@ Mbiginteger* _getRoundedRationalInteger(Mrational* _rational){Mallocationowner o
  * @param towardszero
  * @return Mbiginteger* the new M big integer 'near' to M rational \p _rational
  */
-Mbiginteger* _getRationalInteger(Mrational* _rational,bool floor,bool towardszero){Mallocationowner owner=getOwner(__LINE__);
+Mbiginteger* _getRationalInteger(Mrational* _rational,bool floor,bool towardszero){DECLARE_OWNER(__LINE__);
 	// TODO ignores delta for now
 	if(_rational!=NULL){
 		// TODO if the numerator is NULL which is possible now, we can still round
@@ -4461,7 +4462,7 @@ Mbiginteger* _getRationalInteger(Mrational* _rational,bool floor,bool towardszer
  * @param towardszero
  * @return Mdecimal* the M decimal integer 'nearest' to M decimal \p _decimal
  */
-Mdecimal* _getDecimalInteger(Mdecimal* _decimal,bool floor,bool towardszero){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _getDecimalInteger(Mdecimal* _decimal,bool floor,bool towardszero){DECLARE_OWNER(__LINE__);
 	// NOTE decimals can have repeating parts BUT those repeating digits are only behind the decimal comma, so won't have effect on the integers
 	// ceil: false,false / trunc: true,true / floor: true,false / ?: false,true
 	if(_decimal!=NULL){
@@ -4515,7 +4516,7 @@ Mdecimal* _getDecimalInteger(Mdecimal* _decimal,bool floor,bool towardszero){Mal
  * @param _decimal
  * @return Mdecimal* the new M decimal of \p _decimal rounded to the nearest integer
  */
-Mdecimal* _getRoundedDecimal(Mdecimal* _decimal){Mallocationowner owner=getOwner(__LINE__);
+Mdecimal* _getRoundedDecimal(Mdecimal* _decimal){DECLARE_OWNER(__LINE__);
 	if(_decimal!=NULL){
 		Mdecimalcontext* decimalcontext=getDecimalcontext(_decimal->prec);
 		mpd_context_t* mpd_context=(decimalcontext!=NULL?decimalcontext->mpd_context:M_DECIMALCONTEXT->mpd_context);
@@ -4855,7 +4856,7 @@ void free_environment(Menvironment* _environment/*,Mallocationowner owner_enviro
  *
  * @return Menvironment* a new M environment
  */
-Menvironment* __environment(){Mallocationowner owner=getOwner(__LINE__);
+Menvironment* __environment(){DECLARE_OWNER(__LINE__);
 	Menvironment* _environment=CALLOC_1(sizeof(Menvironment),'E',owner);
 	if(NULL==_environment){q2outputError("Failed to create an environment");return NULL;}
 	_environment->_variableMap=CALLOC_1(sizeof(Mmap),'M',Msubowner(owner,1)); // ascertain that the environment contains a variable map
@@ -4870,7 +4871,7 @@ Menvironment* __environment(){Mallocationowner owner=getOwner(__LINE__);
  * @param _variableMap
  * @return Menvironment*
  */
-Menvironment* _getEnvironment(Mmap* _variableMap){Mallocationowner owner=getOwner(__LINE__);
+Menvironment* _getEnvironment(Mmap* _variableMap){DECLARE_OWNER(__LINE__);
 	Menvironment* _environment=CALLOC_1(sizeof(Menvironment),'E',owner);
 	if(NULL==_environment){q2outputError("Failed to create an environment");return NULL;}
 	_environment->_variableMap=(_variableMap?owned_map(_variableMap,Msubowner(owner,1)):CALLOC_1(sizeof(Mmap),'M',Msubowner(owner,1)));
@@ -4893,7 +4894,7 @@ Menvironment* getEnvironmentParent(Menvironment const * const _environment){
  * @param _environment
  * @return Mstring* the new M string containing the full name of M environment \p _environment
  */
-Mstring* _getEnvironmentName(Menvironment const * _environment){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getEnvironmentName(Menvironment const * _environment){DECLARE_OWNER(__LINE__);
 	Mstring* _environmentName=owned_string(__string(),owner);
 	if(_environmentName!=NULL){
 		Mstring* p=_environmentName;
@@ -4957,7 +4958,7 @@ Mvalue* _getValueOfEnvironment(Menvironment* _environment/*,Mallocationowner own
 }/* VALIDATED */
 
 // Mfile support
-Mmap* _getFileStatPropertyMap(Mfile const * const _file){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getFileStatPropertyMap(Mfile const * const _file){DECLARE_OWNER(__LINE__);
 	if(_file!=NULL&&_file->_name!=NULL){
 		Mmap* _fileStatMap=owned_map(_getMapOfType(VT_UNDEFINED),owner);
 		if(_fileStatMap!=NULL){
@@ -5042,7 +5043,7 @@ static bool fCanExecute(char const * const filename){
 static bool fCanWrite(char const * const filename){
 	return(access(filename,W_OK)==0);
 }
-Mmap* _getFileAccessPropertyMap(Mfile const * const _file){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getFileAccessPropertyMap(Mfile const * const _file){DECLARE_OWNER(__LINE__);
 	if(_file!=NULL&&_file->_name!=NULL){
 		Mmap* _fileAccessMap=owned_map(_getMapOfType(VT_UNDEFINED),owner);
 		////output("Adding file access properties.\n");
@@ -5069,7 +5070,7 @@ Mmap* _getFileAccessPropertyMap(Mfile const * const _file){Mallocationowner owne
  * @param _file
  * @return Mmap* a new M map containing the properties of M file \p _file
  */
-Mmap* _getFilePropertyMap(Mfile const * const _file){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getFilePropertyMap(Mfile const * const _file){DECLARE_OWNER(__LINE__);
 	if(_file!=NULL){
 		Mmap* _map=owned_map(_getMapOfType(VT_UNDEFINED),owner);
 		if(_map!=NULL){
@@ -5149,7 +5150,7 @@ long long fExists(Mfile * const file,bool report){
 		// ok, let's attempt to use file stats to determine existence as our first method
 		fUpdateStats(file,report);
 		if(file->staterrno==0)return M_TRUE; // if we have file statistics it's reasonable to assume that the file exists
-		if(access(file->_name,F_OK)==0)return M_TRUE; // the file or directory exists
+		if(access((char const *)string(file->_name),F_OK)==0)return M_TRUE; // the file or directory exists
 		// ASSERT the file or directory does not exist
 		if(report){
 			q2outputmessageprefix(M_ERROR_PREFIX);
@@ -5221,7 +5222,7 @@ long long fIsRegularFile(Mfile * const file,bool report){
  * @param filename
  * @return Mfile* a new M file with name \p filename
  */
-Mfile* _getFile(char const * const filename){Mallocationowner owner=getOwner(__LINE__);
+Mfile* _getFile(char const * const filename){DECLARE_OWNER(__LINE__);
 	Mfile* _file=owned_file(__file(),owner); // get an owned new file instance
 	// the file might not exist in which case we could get rid of _file->_stat???
 	if(_file!=NULL){
@@ -5309,7 +5310,7 @@ long long fIsReadable(Mfile const * const _file,bool report){
 		}else{ // not an opened file!!
 			// anything that is not an existing regular file is not considered readable
 			result=fIsRegularFile(_file,report); // NOTE will call fExists() as well
-			if(result==M_TRUE&&!access(_file->_name,R_OK))result=M_FALSE;
+			if(result==M_TRUE&&!access((char const *)string(_file->_name),R_OK))result=M_FALSE;
 			/* replacing:
 			// an unopened file is readable when it exists, is not a directory and has the 'r' access flag set
 			// I suppose an open file is also readable when it has not been opened in write-only mode
@@ -5339,8 +5340,8 @@ long long fIsWriteable(Mfile const * const _file,bool report){
 		}else{ // not an opened file!!
 			// anything that is not an existing regular file is not considered readable
 			result=fIsRegularFile(_file,report); // NOTE will call fExists() as well
-			if(result==M_TRUE&&!access(_file->_name,W_OK))result=M_FALSE;
-			/* replacing:
+			if(result==M_TRUE&&!access((char const *)string(_file->_name),W_OK))result=M_FALSE;
+			/* replacing
 			// an unopened file is readable when it exists, is not a directory and has the 'r' access flag set
 			// I suppose an open file is also readable when it has not been opened in write-only mode
 			if(_file->staterrno<0)fUpdateStats(_file,false);
@@ -5545,7 +5546,7 @@ long long fClosed(Mfile * const file,Mallocationowner owner_file,bool report){
  * @param numberOfBytes the maximum number of bytes to read
  * @return Mstring* the bytes read
  */
-Mstring* fRead(Mfile const * const file/*,Mallocationowner owner_file*/,long long numberOfBytes){Mallocationowner owner=getOwner(__LINE__);
+Mstring* fRead(Mfile const * const file/*,Mallocationowner owner_file*/,long long numberOfBytes){DECLARE_OWNER(__LINE__);
 	Mstring* _bytesRead=NULL;
 	if(file!=NULL){
 		// before checking the mode to see if the file can be read from, we might need to open it
@@ -5638,7 +5639,7 @@ static void reportFileReadErrorCode(Mfile const * const file,long long errorCode
  * @param file the file to read the text line from
  * @return Mstring* the single text line (without EOLN)
  */
-Mstring* fReadLine(Mfile const * const file/*,Mallocationowner owner_file*/){Mallocationowner owner=getOwner(__LINE__);
+Mstring* fReadLine(Mfile const * const file/*,Mallocationowner owner_file*/){DECLARE_OWNER(__LINE__);
 	Mstring* _bytesRead=NULL;
 	if(file!=NULL){
 		if(file->_f!=NULL){
@@ -5760,7 +5761,7 @@ Mstring* fReadLine(Mfile const * const file/*,Mallocationowner owner_file*/){Mal
  * @param file
  * @return Mlist* the list of lines read from \p file
  */
-long long fReadLines(Mfile const * const file/*,Mallocationowner owner_file*/,long long numberOfLines,Mlist* linesReadList,Mallocationowner owner_linesReadList,bool report){Mallocationowner owner=getOwner(__LINE__);
+long long fReadLines(Mfile const * const file/*,Mallocationowner owner_file*/,long long numberOfLines,Mlist* linesReadList,Mallocationowner owner_linesReadList,bool report){DECLARE_OWNER(__LINE__);
 	long long result=M_LL_INVALID;
 	if((numberOfLines==M_LL_INVALID||numberOfLines>=0)&&file!=NULL&&linesReadList!=NULL){
 		if(file->_f!=NULL){
@@ -6118,7 +6119,7 @@ static long long fWriteChars(FILE * const file,char const * const chars){
  * @param chars
  * @return long long the number of characters not written, or M_LL_INVALID when the input is incorrect (e.g. when we can't write to the ouput file)
  */
-long long fWriteCharsToFile(Mfile const * const file/*,Mallocationowner owner_file*/,char const * const chars,bool writeEoln){Mallocationowner owner=getOwner(__LINE__);
+long long fWriteCharsToFile(Mfile const * const file/*,Mallocationowner owner_file*/,char const * const chars,bool writeEoln){DECLARE_OWNER(__LINE__);
 	long long result=M_LL_INVALID;
 	if(file!=NULL&&chars!=NULL){
 		if(file->_f!=NULL){
@@ -6229,7 +6230,7 @@ long long fWriteBytesToFile(Mfile const * const file,Mstring const * const str,b
  * @param textToWrite
  * @return long long the number of bytes not written
  */
-long long fWriteTextToFile(Mfile const * const file,Mtext const * const textToWrite,bool writeEoln){Mallocationowner owner=getOwner(__LINE__); // returns amount of bytes not written
+long long fWriteTextToFile(Mfile const * const file,Mtext const * const textToWrite,bool writeEoln){DECLARE_OWNER(__LINE__); // returns amount of bytes not written
 	long long notwritten=M_LL_INVALID;
 	if(file!=NULL&&textToWrite!=NULL){ // something to write
 		if(file->_f!=NULL){ // an opened file we can write to
@@ -6311,7 +6312,7 @@ long long fWriteLine(Mfile const * const file,Mstring * const towrite){ // retur
  * @param linesToWrite
  * @return long long
  */
-static long long fWriteLines(Mfile * const file,Mlist const * const linesToWrite){Mallocationowner owner=getOwner(__LINE__); // returns the number of lines not written
+static long long fWriteLines(Mfile * const file,Mlist const * const linesToWrite){DECLARE_OWNER(__LINE__); // returns the number of lines not written
 	long long result=M_LL_INVALID;
 	if(file!=NULL){
 		if(linesToWrite!=NULL){
@@ -6348,7 +6349,7 @@ static long long fWriteLines(Mfile * const file,Mlist const * const linesToWrite
 							// write dequoted
 							Mstring* _lineToWrite=owned_string(_getValueText(lineListelement->_value,true,true),owner);
 							if(_lineToWrite!=NULL){
-								if(fWriteString(file,_lineToWrite)!=0){
+								if(fWriteString(file->_f,_lineToWrite)!=0){
 									if(result>0)result=-result;
 								}
 								FREE_STRING(_lineToWrite,owner);
@@ -6436,7 +6437,7 @@ long long fSetPosition(Mfile const * const file,long long newposition){
  * @param file
  * @return long long M_TRUE on success, M_FALSE on failure
  */
-long long fPushPosition(Mfile * const file,Mallocationowner file_owner){Mallocationowner owner=getOwner(__LINE__);
+long long fPushPosition(Mfile * const file,Mallocationowner file_owner){DECLARE_OWNER(__LINE__);
 	if(file!=NULL&&file->_f!=NULL){
 		// we will need to allocate a new Mfileposition
 		Mfileposition* _fileposition=(Mfileposition*)MALLOC_1(sizeof(Mfileposition),'P',owner);
@@ -6560,7 +6561,7 @@ Mvalue* Mfflush(Mvalue const * const fileValue){
  * @param file_value
  * @return Mvalue* wrapping M_TRUE or M_FALSE
  */
-Mvalue* Mfdelete(Mvalue* fileValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfdelete(Mvalue* fileValue){DECLARE_OWNER(__LINE__);
 	long long result=M_LL_INVALID;
 	if(fileValue!=NULL){
 		Mfile* _file=(fileValue->type==VT_FILE?fileValue->value._file:(fileValue->type==VT_TEXT?owned_file(_getFile(fileValue->value._text->_c),owner):NULL));
@@ -6575,7 +6576,7 @@ Mvalue* Mfdelete(Mvalue* fileValue){Mallocationowner owner=getOwner(__LINE__);
  * @param fileValue
  * @return Mvalue* M_TRUE if \p fileValue represents a regular file, M_FALSE otherwise
  */
-Mvalue* Mfisfile(Mvalue const * const fileValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfisfile(Mvalue const * const fileValue){DECLARE_OWNER(__LINE__);
 	long long result=M_LL_INVALID;
 	if(fileValue!=NULL){
 		Mfile* _file=(fileValue->type==VT_FILE?fileValue->value._file:(fileValue->type==VT_TEXT?owned_file(_getFile(fileValue->value._text->_c),owner):NULL));
@@ -6592,7 +6593,7 @@ Mvalue* Mfisfile(Mvalue const * const fileValue){Mallocationowner owner=getOwner
  * @param fileValue
  * @return Mvalue* the file stat property map
  */
-Mvalue* Mfstat(Mvalue const * const fileValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfstat(Mvalue const * const fileValue){DECLARE_OWNER(__LINE__);
 	if(fileValue!=NULL){
 		Mfile* _file=(fileValue->type==VT_FILE?fileValue->value._file:(fileValue->type==VT_TEXT?owned_file(_getFile(fileValue->value._text->_c),owner):NULL));
 		Mmap* _fileStatPropertyMap=owned_map(_getFileStatPropertyMap(_file),owner);
@@ -6608,7 +6609,7 @@ Mvalue* Mfstat(Mvalue const * const fileValue){Mallocationowner owner=getOwner(_
  * @param fileValue
  * @return Mvalue* the type of the file \p fileValue
  */
-Mvalue* Mftype(Mvalue const * const fileValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mftype(Mvalue const * const fileValue){DECLARE_OWNER(__LINE__);
 	if(fileValue!=NULL){
 		Mfile* _file=(fileValue->type==VT_FILE?fileValue->value._file:(fileValue->type==VT_TEXT?owned_file(_getFile(fileValue->value._text->_c),owner):NULL));
 		if(fIsRegularFile(_file,true)==M_TRUE){
@@ -6648,7 +6649,7 @@ Mvalue* Mftype(Mvalue const * const fileValue){Mallocationowner owner=getOwner(_
  * @param fileValue
  * @return Mvalue* the mode of \p fileValue
  */
-Mvalue* Mfmode(Mvalue* fileValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfmode(Mvalue* fileValue){DECLARE_OWNER(__LINE__);
 	Mvalue* result=NULL;
 	if(fileValue!=NULL&&fileValue->type==VT_FILE){
 		Mstring* _modeText=owned_string(_getString("'"),owner);
@@ -6680,7 +6681,7 @@ Mvalue* Mfisbinary(Mvalue* fileValue){
  * @param mode_value
  * @return Mvalue* the mode the file was opened in
  */
-Mvalue* Mfopen(Mvalue* fileValue,Mvalue* openmodeTextValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfopen(Mvalue* fileValue,Mvalue* openmodeTextValue){DECLARE_OWNER(__LINE__);
 	// we need a valid open mode text value to start with
 	Mfile* _file=(fileValue!=NULL?(fileValue->type==VT_FILE?fileValue->value._file:(fileValue->type==VT_TEXT?owned_file(_getFile(fileValue->value._text->_c),owner):NULL)):NULL);
 	if(_file!=NULL){ // there's a Mfile
@@ -6740,7 +6741,7 @@ Mvalue* Mfopen(Mvalue* fileValue,Mvalue* openmodeTextValue){Mallocationowner own
  * @param openmodeTextValue
  * @return Mvalue*
  */
-Mvalue* Mopen(Mvalue* filenameValue,Mvalue* openmodeTextValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mopen(Mvalue* filenameValue,Mvalue* openmodeTextValue){DECLARE_OWNER(__LINE__);
 	// TODO delegating to Mfopen is probably best
 	return Mfopen(filenameValue,openmodeTextValue);
 	/* replacing:
@@ -6776,7 +6777,7 @@ Mvalue* Mopen(Mvalue* filenameValue,Mvalue* openmodeTextValue){Mallocationowner 
  * @param fileValue
  * @return Mvalue* M_TRUE if \p fileValue exists, M_FALSE otherwise
  */
-Mvalue* Mfexists(Mvalue* fileValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfexists(Mvalue* fileValue){DECLARE_OWNER(__LINE__);
 	long long result=M_LL_INVALID;
 	if(fileValue!=NULL){
 		if(fileValue->type==VT_FILE){
@@ -6800,7 +6801,7 @@ Mvalue* Mfexists(Mvalue* fileValue){Mallocationowner owner=getOwner(__LINE__);
  * @param filenameValue the name of the file
  * @return Mvalue* the file with name \p filenameValue if it exists, NULL otherwise
  */
-Mvalue* Mexists(Mvalue* filenameValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mexists(Mvalue* filenameValue){DECLARE_OWNER(__LINE__);
 	if(filenameValue!=NULL){
 		if(filenameValue->type==VT_FILE){
 			if(fExists(filenameValue->value._file,true)==M_TRUE)
@@ -6822,7 +6823,7 @@ Mvalue* Mexists(Mvalue* filenameValue){Mallocationowner owner=getOwner(__LINE__)
 	return NULL;
 }
 
-Mvalue* Misdir(Mvalue const * const filenameValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Misdir(Mvalue const * const filenameValue){DECLARE_OWNER(__LINE__);
 	long long result=M_LL_INVALID;
 	if(filenameValue!=NULL){
 		if(filenameValue->type==VT_TEXT){
@@ -6891,7 +6892,7 @@ Mvalue* Mfsize(Mvalue const * const fileValue){
 						result=fPosition(file); // determine the
 						if(fseeko(file->_f,filepos,SEEK_SET))q2outputError("Failed to return to the current position of the file");
 					}else{
-						filepos==M_LL_INVALID;
+						filepos=M_LL_INVALID;
 						q2outputError("Failed to move the file position to the end of the file to determine the file size");
 					}
 				}
@@ -6951,10 +6952,11 @@ static void openFileForReadingText(Mfile* _file){
 		}
 	}
 }*/
-
+/*
 static long long getOpenedFile(Mfile* file,char* mode){
-
+	return M_LL_INVALID;
 }
+*/
 // to allow for continued reading we should keep track of the position in the file?????? I guess we can keep a reference to the FILE pointer I suppose
 /**
  * @brief returns at most the number of bytes hosted in \p numberofbytes_value bytes read from the M file hosted in \p file_value
@@ -6963,7 +6965,7 @@ static long long getOpenedFile(Mfile* file,char* mode){
  * @param numberofbytes_value
  * @return Mvalue* the new M string containing the read bytes
  */
-Mvalue* Mfread(Mvalue* fileValue,Mvalue* numberOfBytesValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfread(Mvalue* fileValue,Mvalue* numberOfBytesValue){DECLARE_OWNER(__LINE__);
 	Mvalue* result=NULL;
 	long long numberOfBytes=(numberOfBytesValue!=NULL?getValueInteger(numberOfBytesValue):M_LL_INVALID); // the default is to read as much bytes as possible
 	if(numberOfBytes>=0||numberOfBytes==M_LL_INVALID){ // only non-negative values are considered valid
@@ -7008,7 +7010,7 @@ Mvalue* Mfread(Mvalue* fileValue,Mvalue* numberOfBytesValue){Mallocationowner ow
  * @param fileValue
  * @return Mvalue* a full text line M styring value read from the M file hosted in \p fileValue
  */
-Mvalue* Mfreadline(Mvalue* fileValue){Mallocationowner owner=getOwner(__LINE__); // reads all bytes until a new line character is encountered
+Mvalue* Mfreadline(Mvalue* fileValue){DECLARE_OWNER(__LINE__); // reads all bytes until a new line character is encountered
 	// MDH@27DEC2020: file_value really needs to be a file, although theoretically one
 	//				might want to read the first line of a file only???????
 	//				for now let's allow both although using the filename is not recommended
@@ -7059,7 +7061,7 @@ Mvalue* Mfreadline(Mvalue* fileValue){Mallocationowner owner=getOwner(__LINE__);
  * @param listValue
  * @return Mvalue* the list \p listValue or a new list with the lines that were read from \p fileValue appended
  */
-Mvalue* Mfreadlines(Mvalue* fileValue,Mvalue* numberOfLinesValue,Mvalue* listValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfreadlines(Mvalue* fileValue,Mvalue* numberOfLinesValue,Mvalue* listValue){DECLARE_OWNER(__LINE__);
 	bool report=(amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_VALUE));
 	long long numberOfLines=(numberOfLinesValue!=NULL?getValueInteger(numberOfLinesValue):M_LL_INVALID);
 	Mvalue* result=NULL;
@@ -7097,7 +7099,7 @@ Mvalue* Mfreadlines(Mvalue* fileValue,Mvalue* numberOfLinesValue,Mvalue* listVal
 								if(numberOfLines>=0&&numberOfLinesRead!=numberOfLines)
 									q2outputMessage(M_WARNING_PREFIX,"Only %lld out of the requested %lld lines read from file '%s'.",numberOfLinesRead,numberOfLines,string(_file->_name));
 								// either returning listValue or the new created list
-								result=_getValueOfList(textLinesReadBefore!=NULL?listValue:disowned_list(_textLinesRead,owner));
+								result=(textLinesReadBefore!=NULL?listValue:_getValueOfList(disowned_list(_textLinesRead,owner)));
 								// if we've reached the end of the file and we've read ALL lines, we close the file as a service to the user
 								if(fileValue->type==VT_FILE&&feof(_file->_f)){
 									if(filepos==0){
@@ -7268,7 +7270,7 @@ static void openFileForWriting(Mfile* _file){
  * @param binary whether or not the file is opened in binary (write) mode
  * @return the number of bytes not written to the output file, or M_LL_INVALID when the input is incorrect
  */
-long long fWriteValue(FILE* const file,Mvalue* valueToWrite,bool openedInBinaryMode){static Mallocationowner owner=OWNER(__LINE__); // saves creating the same owner on every occasion
+long long fWriteValue(FILE* const file,Mvalue* valueToWrite,bool openedInBinaryMode){DECLARE_OWNER(__LINE__); // saves creating the same owner on every occasion
 	long long result=M_LL_INVALID;
 	if(file!=NULL&&valueToWrite!=NULL){
 		if(openedInBinaryMode){
@@ -7360,7 +7362,7 @@ long long fWriteValue(FILE* const file,Mvalue* valueToWrite,bool openedInBinaryM
  * @param writeValue
  * @return Mvalue* the number of characters NOT written, M_LL_INVALID if writing failed
  */
-Mvalue* Mfwrite(Mvalue* fileValue,Mvalue* writeValue){Mallocationowner owner=getOwner(__LINE__); // reads all bytes until a new line character is encountered
+Mvalue* Mfwrite(Mvalue* fileValue,Mvalue* writeValue){DECLARE_OWNER(__LINE__); // reads all bytes until a new line character is encountered
 	// how about returning the number of bytes NOT written...
 	long long result=M_LL_INVALID;
 	if(writeValue!=NULL){
@@ -7466,7 +7468,7 @@ Mvalue* Mfwrite(Mvalue* fileValue,Mvalue* writeValue){Mallocationowner owner=get
  * @param lineToWriteValue the text to write
  * @return Mvalue* M_TRUE on success, M_FALSE on failure and M_LL_INVALID when \p fileValue is undefined or not a file or \p lineToWriteValue is undefined or not a text
  */
-Mvalue* Mfwriteline(Mvalue* fileValue,Mvalue* writeValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfwriteline(Mvalue* fileValue,Mvalue* writeValue){DECLARE_OWNER(__LINE__);
 	long long result=M_LL_INVALID;
 	if(writeValue!=NULL){
 		Mfile* _file=(fileValue!=NULL?(fileValue->type==VT_FILE?fileValue->value._file:(fileValue->type==VT_TEXT?owned_file(_getFile(fileValue->value._text->_c),owner):NULL)):NULL);
@@ -7530,7 +7532,7 @@ Mvalue* Mfwriteline(Mvalue* fileValue,Mvalue* writeValue){Mallocationowner owner
  * @param fileValue the file to write an end-of-line to
  * @return Mvalue* 0 on success, >0 on failure, <0 when invalid input
  */
-Mvalue* Mfnewline(Mvalue const * const fileValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfnewline(Mvalue const * const fileValue){DECLARE_OWNER(__LINE__);
 	long long result=M_LL_INVALID;
 	Mfile* _file=(fileValue!=NULL?(fileValue->type==VT_FILE?fileValue->value._file:(fileValue->type==VT_TEXT?owned_file(_getFile(fileValue->value._text->_c),owner):NULL)):NULL);
 	if(_file!=NULL){
@@ -7557,7 +7559,7 @@ Mvalue* Mfnewline(Mvalue const * const fileValue){Mallocationowner owner=getOwne
  * @param linesToWriteValue
  * @return Mvalue* M_TRUE when all lines were written successfully, M_FALSE otherwise
  */
-Mvalue* Mfwritelines(Mvalue const * const fileValue,Mvalue const * const linesToWriteValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfwritelines(Mvalue const * const fileValue,Mvalue const * const linesToWriteValue){DECLARE_OWNER(__LINE__);
 	long long result=M_LL_INVALID;
 	if(linesToWriteValue!=NULL){
 		Mfile* _file=(fileValue!=NULL?(fileValue->type==VT_FILE?fileValue->value._file:(fileValue->type==VT_TEXT?owned_file(_getFile(fileValue->value._text->_c),owner):NULL)):NULL);
@@ -7679,7 +7681,7 @@ Mvalue* Mfwritelines(Mvalue const * const fileValue,Mvalue const * const linesTo
  * @param write_value
  * @return Mvalue* the number of bytes written
  */
-Mvalue* Mfsave(Mvalue* file_value,Mvalue* write_value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfsave(Mvalue* file_value,Mvalue* write_value){DECLARE_OWNER(__LINE__);
 	long long result=M_LL_INVALID;
 	Mfile* _file=(file_value!=NULL&&file_value->type==VT_FILE?file_value->value._file:NULL);
 	if(_file!=NULL){ // something to write to
@@ -7707,7 +7709,7 @@ Mvalue* Mfload(Mvalue* file_value){
  * @param file_value
  * @return Mvalue* a new M value hosting a list of file names in \p file_value
  */
-Mvalue* Mfiles(Mvalue* file_value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfiles(Mvalue* file_value){DECLARE_OWNER(__LINE__);
 	// let's allow either a text or a file, in any case we need a foldername
 	if(file_value!=NULL){
 		char* directoryname=NULL;
@@ -7808,7 +7810,7 @@ long long isNumeric(Mvalue* _value){
  * @param _rational
  * @return Mrational* a copy of M rational \p _rational
  */
-Mrational* _getRationalCopy(Mrational const * const _rational){Mallocationowner owner=getOwner(__LINE__);
+Mrational* _getRationalCopy(Mrational const * const _rational){DECLARE_OWNER(__LINE__);
 	if(NULL==_rational)return NULL;
 	// MDH@28MAR2023: the serious thing here is that _getRational ALWAYS creates a copy of the numerator and denominator passed in
 	//                therefore what we did here is no longer necessary
@@ -7848,7 +7850,7 @@ Mrational* _getRationalCopy(Mrational const * const _rational){Mallocationowner 
  * @param value
  * @return Mrational* the wrapped M rational of \p value
  */
-Mrational* _getValueRational(Mvalue const * const value){Mallocationowner owner=getOwner(__LINE__);
+Mrational* _getValueRational(Mvalue const * const value){DECLARE_OWNER(__LINE__);
 	Mrational* _rational=NULL;
 	if(value!=NULL){
 		if(amVerboseDebugging())q2outputValue("Extracting the rational from '",value,"'.\n");
@@ -7930,7 +7932,7 @@ Mrational* _getValueRational(Mvalue const * const value){Mallocationowner owner=
  * @param value
  * @return Mrational* the M rational wrapped in \p value or a new M rational converted from whatever \p value wraps
  */
-Mrational* getValueRational(Mvalue const * const value){//Mallocationowner owner=getOwner(__LINE__);
+Mrational* getValueRational(Mvalue const * const value){//DECLARE_OWNER(__LINE__);
 	if(value!=NULL&&value->type==VT_RATIONAL)return value->value._rational;
 	return _getValueRational(value);
 }
@@ -7943,7 +7945,7 @@ Mrational* getValueRational(Mvalue const * const value){//Mallocationowner owner
  * @param owner_columnNamesArray
  * @return Mlist* a new list with \p columnNamesArray as the first element (row)
  */
-Mlist* _getTableOfArrays(Marray* columnNamesArray,Mallocationowner owner_columnNamesArray){Mallocationowner owner=getOwner(__LINE__);
+Mlist* _getTableOfArrays(Marray* columnNamesArray,Mallocationowner owner_columnNamesArray){DECLARE_OWNER(__LINE__);
 	if(columnNamesArray!=NULL){
 		Mlist* _table=owned_list(_getListOfType(VT_ARRAY),owner);
 		if(_table!=NULL){
@@ -7973,7 +7975,7 @@ Mlist* _getTableOfArrays(Marray* columnNamesArray,Mallocationowner owner_columnN
  * @param owner_columnNamesList the owner of the column names list
  * @return Mlist* the table
  */
-Mlist* _getTableOfLists(Mlist* columnNamesList/*,size_t numberOfRows*/,Mallocationowner owner_columnNamesList){Mallocationowner owner=getOwner(__LINE__);
+Mlist* _getTableOfLists(Mlist* columnNamesList/*,size_t numberOfRows*/,Mallocationowner owner_columnNamesList){DECLARE_OWNER(__LINE__);
 	if(columnNamesList!=NULL){
 		Mlist* _table=owned_list(_getListOfType(VT_LIST),owner);
 		if(_table!=NULL){
@@ -8024,7 +8026,7 @@ Mlist* _getTableOfLists(Mlist* columnNamesList/*,size_t numberOfRows*/,Mallocati
  * @param messageTypeValue
  * @return MessageCounts*
  */
-static MessageCounts* _getValueMessageCounts(Mvalue const * const messageTypeValue){Mallocationowner owner=getOwner(__LINE__);
+static MessageCounts* _getValueMessageCounts(Mvalue const * const messageTypeValue){DECLARE_OWNER(__LINE__);
 	assert(messageTypeValue!=NULL);
 	MessageCounts* _messageCounts=calloc(1,sizeof(MessageCounts));
 	if(_messageCounts!=NULL){
@@ -8130,7 +8132,7 @@ static MessageCounts* _getValueMessageCounts(Mvalue const * const messageTypeVal
  * @param returnTypeValue
  * @return Mvalue*
  */
-Mvalue* Mmessages(Mvalue const * const messageTypeValue,Mvalue const * const returnTypeValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mmessages(Mvalue const * const messageTypeValue,Mvalue const * const returnTypeValue){DECLARE_OWNER(__LINE__);
 	Messages* _messages=NULL;
 	// MDH@30AUG2024: instead of a single message type we now also allow message type count limits
 	//                which means translating messageTypeValue into a MessageCounts object
@@ -8312,7 +8314,7 @@ Mvalue* Mmessages(Mvalue const * const messageTypeValue,Mvalue const * const ret
  * @param messageCounts
  * @return Mvalue* the M value of \p messageCounts
  */
-static Mvalue* getMessageCountsValue(MessageCounts* messageCounts){Mallocationowner owner=getOwner(__LINE__);
+static Mvalue* getMessageCountsValue(MessageCounts* messageCounts){DECLARE_OWNER(__LINE__);
 	if(messageCounts!=NULL){
 		Mmap* _messagecountsMap=owned_map(__map("messagecounts"),owner);
 		if(_messagecountsMap!=NULL){
@@ -8371,7 +8373,7 @@ Mvalue* Maddmessage(Mvalue const * const messageValue){
  *
  * @return Mvalue* the message counts in a map with the message types as keys
  */
-Mvalue* Mmessagecounts(){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mmessagecounts(){DECLARE_OWNER(__LINE__);
 	Mvalue* messageCountsValue=NULL;
 	MessageCounts* _messageCounts=_getMessageCounts();
 	if(_messageCounts!=NULL){

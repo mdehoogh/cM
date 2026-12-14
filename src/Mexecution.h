@@ -225,11 +225,11 @@ void extractMantisseAndExponent(long double ld,uint64_t *mantisse,uint16_t *expo
 long double getFloatLongDouble(Mfloat const * const _float);
 Mfloat* _getFloat(long double ld);
 
-bool floatIsUndefined(Mfloat* afloat);
-bool floatIsUndefinedOrZero(Mfloat* afloat);
+bool floatIsUndefined(Mfloat const * const afloat);
+bool floatIsUndefinedOrZero(Mfloat const * const afloat);
 // copying Mfloat's
-Mfloat* _getFloatCopy(Mfloat* afloat);
-Mfloat* _getFloatNeg(Mfloat* afloat);
+Mfloat* _getFloatCopy(Mfloat const * const afloat);
+Mfloat* _getFloatNeg(Mfloat const * const afloat);
 
 // BIG INTEGER STUFF
 // TODO should be moved over to Mbiginteger.h/c

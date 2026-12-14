@@ -4,9 +4,9 @@
 
 // MDH@05DEC2020: replaced by Mtoken.h/c in v0.1.5
 extern unsigned long long M_MODULE_DEBUGGING;
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_TOKEN,id};}
-
+#endif
 extern char const * const M_ERROR_PREFIX;
 extern char const * const M_BUG_PREFIX;
 
@@ -36,8 +36,8 @@ void free_token(Mtoken* _token/*,Mallocationowner owner*/){
 /**
  * @brief returns two bitsflags set when the token and the token text in \p token are not owned by \p owner_token
  * @details bit 0 is set when the token itself is not owned by \p owner_token, bit 1 when the token text is not owned by \p owner_token
- * @param _token 
- * @param owner_token 
+ * @param _token
+ * @param owner_token
  * @return size_t 0=neither token nor token text not owned 1=only token not owned 2=only token text not owned, 3=both token and token text not owned
  */
 size_t checkToken(Mtoken const * const _token,Mallocationowner owner_token){
@@ -49,7 +49,7 @@ size_t checkToken(Mtoken const * const _token,Mallocationowner owner_token){
 	return notowned;
 }
 
-Mtoken* __token(){Mallocationowner owner=getOwner(__LINE__);
+Mtoken* __token(){DECLARE_OWNER(__LINE__);
 	return disowned_token(CALLOC_1(sizeof(Mtoken),'O',owner),owner);
 }
 
@@ -111,6 +111,6 @@ uint8_t compareTokens(Mtoken const * const token1,Mtoken const * const token2){
 	if(!string_equal(token1->text,token2->text))result|=16;
 	if(token1->argument!=token2->argument)result|=32;
 	if(token1->envid!=token2->envid)result|=64;
-	if(token->element!=token2->element)result|=128;
+	if(token1->element!=token2->element)result|=128;
 	return result;
 }

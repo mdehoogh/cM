@@ -14,8 +14,9 @@ extern char const * const M_WARNING_PREFIX;
  * @param id the file line
  * @return Mallocationowner 
  */
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_CHARS,id};}
-
+#endif
 /**
  * @brief disowns \p _chars from its current owner \p owner_chars
  * 
@@ -57,7 +58,7 @@ Mchars* owned_chars(Mchars const * const _chars,Mallocationowner owner_chars){
  * @param type the type of the items to allocate
  * @return Mchars* 
  */
-Mchars* __chars(size_t size,long long count,signed char type){Mallocationowner owner=getOwner(__LINE__);
+Mchars* __chars(size_t size,long long count,signed char type){DECLARE_OWNER(__LINE__);
 	// MDH@19MAY2020: it's a bit weird to pass the negative value of the owner id to REALLOC but this prevents us from having to call DISOWNED on the pointer returned by REALLOC
 	//				this way we get a pointer that we know who created it by disowns it immediately
 	return disowned_chars(MALLOC(size,count,(type>0?-type:type),owner),owner); // MDH@03JUN2020: force type to be negative (variable-sized)
@@ -109,7 +110,7 @@ void free_chars(Mchars const * const _chars/*,Mallocationowner owner_chars*/,siz
  * @param chars the pointer to the C string with characters to store
  * @return Mchars* the allocated pointer (or NULL on failure)
  */
-Mchars* _getChars(unsigned char const * const chars){Mallocationowner owner=getOwner(__LINE__);
+Mchars* _getChars(unsigned char const * const chars){DECLARE_OWNER(__LINE__);
 	Mchars* _chars=NULL;
 	if(chars!=NULL){
 		size_t l=1+strlen(chars);
@@ -125,7 +126,7 @@ Mchars* _getChars(unsigned char const * const chars){Mallocationowner owner=getO
 	return NULL;
 }
 
-Mchars* _getReversedChars(unsigned char const * const chars){Mallocationowner owner=getOwner(__LINE__);
+Mchars* _getReversedChars(unsigned char const * const chars){DECLARE_OWNER(__LINE__);
 	Mchars* _chars=NULL;
 	if(chars!=NULL){
 		long long l=strlen(chars);

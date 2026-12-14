@@ -21,9 +21,9 @@
 #include "Mexecution.h"
 
 extern unsigned long long M_MODULE_DEBUGGING;
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return(Mallocationowner){MI_EXECUTION,id};}
-
+#endif
 // externally (in M.c) defined constants
 extern const long long M_LL_INVALID,M_LL_MIN,M_LL_MAX,M_TRUE,M_FALSE,M_ZERO,M_POSITIVE,M_NEGATIVE;
 extern const char* const M_ERROR_PREFIX;
@@ -61,7 +61,7 @@ bool isLittleEndian(){
  * \return the newly created Mstring containing the binary representation on success, NULL on failure
  * needs to be freed with FREE_STRING() after use (e.g. of its string representation) as indicated by the _ that starts the name
  */
-Mstring* _getUint64BinaryText(uint64_t ul,char presuffix){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getUint64BinaryText(uint64_t ul,char presuffix){DECLARE_OWNER(__LINE__);
 	Mstring* _binaryText=owned_string(__string(),owner);
 	if(_binaryText){
 		Mstring* _p=_binaryText;
@@ -79,7 +79,7 @@ Mstring* _getUint64BinaryText(uint64_t ul,char presuffix){Mallocationowner owner
  * \return the newly created Mstring containing the binary representation on success, NULL on failure
  * needs to be freed with FREE_STRING() after use (e.g. of its string representation) as indicated by the _ that starts the name
  */
-Mstring* _getUint16BinaryText(uint16_t us,char presuffix){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getUint16BinaryText(uint16_t us,char presuffix){DECLARE_OWNER(__LINE__);
 	Mstring* _binaryText=owned_string(__string(),owner);
 	if(_binaryText){
 		Mstring* _p=_binaryText;
@@ -132,7 +132,7 @@ Mbiginteger* owned_biginteger(Mbiginteger* _biginteger,Mallocationowner owner_bi
  *
  * @return Mbiginteger* a pointer to a newly created big integer
  */
-Mbiginteger* __biginteger(){Mallocationowner owner=getOwner(__LINE__);
+Mbiginteger* __biginteger(){DECLARE_OWNER(__LINE__);
 	Mbiginteger* _biginteger=(Mbiginteger*)CALLOC_1(sizeof(Mbiginteger),'B',owner);
 	if(_biginteger!=NULL){
 //#ifndef __PRODUCTION__
@@ -177,7 +177,7 @@ void free_biginteger(Mbiginteger* _biginteger/*,Mallocationowner owner_bigintege
  * @param ll the int64_t long integer to wrap
  * @return Mbiginteger* the pointer to the M big integer created
  */
-Mbiginteger* _getBiginteger(int64_t ll){Mallocationowner owner=getOwner(__LINE__);
+Mbiginteger* _getBiginteger(int64_t ll){DECLARE_OWNER(__LINE__);
 	// if(ll==M_LL_INVALID)return NULL; // MDH@16DEC2020: essentially a long long could be larger so technically do not call _getBiginteger() with an invalid long long!!!!!
 	Mbiginteger* _biginteger=owned_biginteger(__biginteger(),owner);
 	// MDH@09APR2020: in the non-production version we're keeping track of the allocations and get_mpint on Mbiginteger will return what is required
@@ -192,7 +192,7 @@ Mbiginteger* _getBiginteger(int64_t ll){Mallocationowner owner=getOwner(__LINE__
  * @param _biginteger the pointer to the M big integer to negate
  * @return Mbiginteger* the negation of \p _biginteger
  */
-Mbiginteger* _getBigintegerNeg(Mbiginteger const * const _biginteger){if(!_biginteger)return NULL;Mallocationowner owner=getOwner(__LINE__);
+Mbiginteger* _getBigintegerNeg(Mbiginteger const * const _biginteger){if(!_biginteger)return NULL;DECLARE_OWNER(__LINE__);
 	Mbiginteger* _bigintegerNeg=(Mbiginteger*)owned_biginteger(__biginteger(),owner); // the result we will be returning
 	if(!_bigintegerNeg)return NULL;
 	if(mp_neg(MP_INT_POINTER(_biginteger),MP_INT_POINTER(_bigintegerNeg))!=MP_OKAY){FREE_BIGINTEGER(_bigintegerNeg,owner); return NULL;}
@@ -206,7 +206,7 @@ Mbiginteger* _getBigintegerNeg(Mbiginteger const * const _biginteger){if(!_bigin
  * @param _biginteger the pointer to a M big integer
  * @return Mbiginteger* a copy of \p _biginteger
  */
-Mbiginteger* _getBigintegerCopy(Mbiginteger const * const _biginteger){if(!_biginteger)return NULL;Mallocationowner owner=getOwner(__LINE__);
+Mbiginteger* _getBigintegerCopy(Mbiginteger const * const _biginteger){if(!_biginteger)return NULL;DECLARE_OWNER(__LINE__);
 	Mbiginteger* _bigintegerCopy=(Mbiginteger*)owned_biginteger(__biginteger(),owner);
 	if(!_bigintegerCopy)return NULL;
 	if(mp_copy(MP_INT_POINTER(_biginteger),MP_INT_POINTER(_bigintegerCopy))!=MP_OKAY){FREE_BIGINTEGER(_bigintegerCopy,owner);return NULL;}
@@ -478,7 +478,7 @@ void free_float(Mfloat* _float/*,Mallocationowner owner*/){
  * @param ll the initial value of the M integer
  * @return Minteger* the pointer to the M integer initialized to \p ll
  */
-Minteger* _getInteger(long long ll){Mallocationowner owner=getOwner(__LINE__);
+Minteger* _getInteger(long long ll){DECLARE_OWNER(__LINE__);
 	Minteger* _integer=MALLOC_1(sizeof(Minteger),'I',owner);
 	if(!_integer)return NULL;
 	_integer->ll=ll;
@@ -507,7 +507,7 @@ long double getFloatLongDouble(Mfloat const * const _float){return(_float?_float
  * @param ld the long double to wrap
  * @return Mfloat* the pointer to the new M float initialized to \p ld
  */
-Mfloat* _getFloat(long double ld){Mallocationowner owner=getOwner(__LINE__);
+Mfloat* _getFloat(long double ld){DECLARE_OWNER(__LINE__);
 	Mfloat* _float=MALLOC_1(sizeof(Mfloat),'F',owner); // change MALLOC to also allow passing in the number of items, although the production version doesn't care!!!!
 	if(!_float)return NULL;
 	_float->ld=ld;
@@ -830,7 +830,7 @@ long long areFloatsEqual(Mfloat* afloat1,Mfloat* afloat2){
  * @return true
  * @return false
  */
-bool floatIsUndefined(Mfloat* afloat){return(afloat==NULL||ldIsNaN(afloat->ld));}
+bool floatIsUndefined(Mfloat const * const afloat){return(afloat==NULL||ldIsNaN(afloat->ld));}
 /**
  * @brief returns true if \p afloat is NULL or when the M float pointed to is NaN, or zero, false otherwise
  *
@@ -838,7 +838,7 @@ bool floatIsUndefined(Mfloat* afloat){return(afloat==NULL||ldIsNaN(afloat->ld));
  * @return true
  * @return false
  */
-bool floatIsUndefinedOrZero(Mfloat* afloat){return(afloat==NULL||ldIsNaN(afloat->ld)||isFloatZero(afloat)==M_TRUE);}
+bool floatIsUndefinedOrZero(Mfloat const * const afloat){return(afloat==NULL||ldIsNaN(afloat->ld)||isFloatZero(afloat)==M_TRUE);}
 
 /**
  * @brief returns a copy of the M float pointed to by \p afloat
@@ -846,7 +846,7 @@ bool floatIsUndefinedOrZero(Mfloat* afloat){return(afloat==NULL||ldIsNaN(afloat-
  * @param afloat
  * @return Mfloat* a copy of the M float pointed to by \p afloat
  */
-Mfloat* _getFloatCopy(Mfloat* afloat){//Mallocationowner owner=getOwner(__LINE__);
+Mfloat* _getFloatCopy(Mfloat const * const afloat){//DECLARE_OWNER(__LINE__);
 	return(floatIsUndefined(afloat)?NULL:_getFloat(afloat->ld));
 }/* VALIDATED */ // only when not undefined return a copy (even when zero), NULL otherwise
 /**
@@ -855,7 +855,7 @@ Mfloat* _getFloatCopy(Mfloat* afloat){//Mallocationowner owner=getOwner(__LINE__
  * @param afloat
  * @return Mfloat* the negated M float pointer
  */
-Mfloat* _getFloatNeg(Mfloat* afloat){//Mallocationowner owner=getOwner(__LINE__);
+Mfloat* _getFloatNeg(Mfloat const * const afloat){//DECLARE_OWNER(__LINE__);
     return(floatIsUndefined(afloat)?NULL:_getFloat(-afloat->ld));
 }/* VALIDATED */ // just switching the sign of what _getRealCopy returns
 
@@ -895,7 +895,7 @@ long long isTokenUndefined(Mtoken const * const token){return(token!=NULL?M_FALS
  * @param text
  * @return Mtext* the M text pointer
  */
-Mtext* _getText(char const * const text){//Mallocationowner owner=getOwner(__LINE__);
+Mtext* _getText(char const * const text){//DECLARE_OWNER(__LINE__);
 	return(text!=NULL?(Mtext*)_strdup(text):NULL); // TODO assuming that _strdup will return a disowned text!!!
 	// _text assumed to be string(Mstring*), so we can simply copy it over with the starting quote character (" or ')
 }/* VALIDATED */
@@ -906,7 +906,7 @@ Mtext* _getText(char const * const text){//Mallocationowner owner=getOwner(__LIN
  * @param c
  * @return Mtext* the M text pointer holding a single character C string initialized to \p c
  */
-Mtext* _getCharText(char c,char quote){Mallocationowner owner=getOwner(__LINE__); // _text assumed to be string(Mstring*), so we can simply copy it over with the starting quote character (" or ')
+Mtext* _getCharText(char c,char quote){DECLARE_OWNER(__LINE__); // _text assumed to be string(Mstring*), so we can simply copy it over with the starting quote character (" or ')
 	Mtext* _charText=NULL;
 	Mstring* _charString=owned_string(__string(),owner);
 	if(_charString!=NULL){
@@ -923,7 +923,7 @@ Mtext* _getCharText(char c,char quote){Mallocationowner owner=getOwner(__LINE__)
  * @param quote the quote character
  * @return Mstring* the M string pointer initialized to the C string \text wrapped in \c quote characters
  */
-Mstring* _getQuotedTextString(char const * const text,char quote){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getQuotedTextString(char const * const text,char quote){DECLARE_OWNER(__LINE__);
 	if(text!=NULL){
 			Mstring* _quotedTextString=owned_string(_getString("_getQuotedTextString()"),owner);
 			if(_quotedTextString!=NULL){
@@ -942,7 +942,7 @@ Mstring* _getQuotedTextString(char const * const text,char quote){Mallocationown
  * @param text the C string to enquote
  * @return Mtext* the M string pointer with \t text enquoted
  */
-Mtext* _getSingleQuotedText(char const * const text){Mallocationowner owner=getOwner(__LINE__);
+Mtext* _getSingleQuotedText(char const * const text){DECLARE_OWNER(__LINE__);
 	if(NULL==text)return NULL;
 	//D output("Determining the single quoted text of '%s'.\n",text); // DEBUGGING
 	Mstring* _singleQuotedTextString=owned_string(_getQuotedTextString(text,'\''),owner);
@@ -961,7 +961,7 @@ Mtext* _getSingleQuotedText(char const * const text){Mallocationowner owner=getO
  * @param quote the quote character
  * @return Mstring* the quoted M string pointer
  */
-Mstring* _getQuotedTextCharString(char _char,char quote){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getQuotedTextCharString(char _char,char quote){DECLARE_OWNER(__LINE__);
 	Mstring* _quotedTextCharString=owned_string(_getString("_getQuotedTextCharString()"),owner);
 	if(_quotedTextCharString){
 		if((!quote||string_append_char(_quotedTextCharString,quote))&&(!_char||string_append_char(_quotedTextCharString,_char)))
@@ -977,7 +977,7 @@ Mstring* _getQuotedTextCharString(char _char,char quote){Mallocationowner owner=
  * @param _char the character to enquote
  * @return Mtext* the quoted M text pointer
  */
-Mtext* _getSingleQuotedCharText(char _char){Mallocationowner owner=getOwner(__LINE__);
+Mtext* _getSingleQuotedCharText(char _char){DECLARE_OWNER(__LINE__);
 	Mstring* _singleQuotedTextCharString=owned_string(_getQuotedTextCharString(_char,'\''),owner);
 	if(!_singleQuotedTextCharString)return NULL;
 	Mtext* _singleQuotedCharText=owned_text(_getText(string(_singleQuotedTextCharString)),owner);
@@ -1141,7 +1141,7 @@ Mstring* appendld(Mstring* const ms,long double ld){return string_append_ld(ms,l
  * @param ll the long integer to append
  * @return Mstring* the pointer to the new M string containing the text representation of long integer \p ll
  */
-Mstring* _getLongLongText(long long ll){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getLongLongText(long long ll){DECLARE_OWNER(__LINE__);
 	Mstring* _s=owned_string(__string(),owner);
 	if(!_s)return NULL;
 	Mstring* p=appendll(_s,ll);
@@ -1157,7 +1157,7 @@ Mstring* _getLongLongText(long long ll){Mallocationowner owner=getOwner(__LINE__
  * @param _integer the pointer to the M integer
  * @return Mstring* the pointer to a new M string containing the text representation of \p _integer
  */
-Mstring* _getIntegerText(Minteger const * const _integer){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getIntegerText(Minteger const * const _integer){DECLARE_OWNER(__LINE__);
 	Mstring* _s=owned_string(__string(),owner);
 	if(!_s)return NULL;
 	Mstring* p=_s;
@@ -1186,7 +1186,7 @@ extern char** Mtimezonenames;
  * @param _time the pointer to a M time
  * @return Mstring* the pointer to a new M string containing the text representation of the M time pointed to by \p _time
  */
-Mstring* _getTimeText(Mtime const * const _time){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getTimeText(Mtime const * const _time){DECLARE_OWNER(__LINE__);
 	Mstring* _s=owned_string(__string(),owner);
 	if(!_s)return NULL;
 	Mstring* p=_s;
@@ -1267,7 +1267,8 @@ static mp_err _getMpintDecimalText(mp_int const * const a,char * str,int* size){
 		// MDH: we can append the sign AFTER computing all the digits
 		bool negative=(t.sign==MP_NEG);
 		/* if it is negative output we have one less position for decimal digits */
-		if(negative){*size--;t.sign=MP_ZPOS;} // size is the number of digits we
+		// MDH@12DEC2026: *size-- AI corrected to (*size)--
+		if(negative){(*size)--;t.sign=MP_ZPOS;} // size is the number of digits we
 		digs=*size; // the number of decimal digit positions available for the magnitude
 		mp_word remainder; // called w in the original code // MDH@14SEP2026: type changed from mp_word to mp_digit which should suffice being uint64_t but a point of concern
 		mp_digit digit;
@@ -1312,7 +1313,9 @@ static mp_err _getMpintDecimalText(mp_int const * const a,char * str,int* size){
 			// one less position for decimal digits
 			if(!--digs)break;
 			// clamp but a bit faster than calling mp_clamp(&t)
-			int digitindex=t.used;while(--digitindex>=0&&t.dp[digitindex]==0u);t.used=digitindex+1;
+			int digitindex=t.used;
+			while(--digitindex>=0&&t.dp[digitindex]==0u){}
+			t.used=digitindex+1;
 			// no need to change the sign of t (as mp_clamp() does)
 			// replacing: mp_clamp(&t);
 		}while(t.used); // replacing !MP_IS_ZERO(&t)
@@ -1338,7 +1341,7 @@ static mp_err _getMpintDecimalText(mp_int const * const a,char * str,int* size){
 
 // MDH@27OCT2023: we can do binary to bcd using double dabble, let's indeed call it double dabble
 //                let's return the result in a string????
-Mtext* doubledabble_ll(long long integer){Mallocationowner owner=getOwner(__LINE__);
+Mtext* doubledabble_ll(long long integer){DECLARE_OWNER(__LINE__);
 	bool zerointeger=(integer==0);
 	Mstring *_p=NULL,*_result=owned_string(__string(),owner);
 	if(_result!=NULL){
@@ -1382,7 +1385,7 @@ Mtext* doubledabble_ll(long long integer){Mallocationowner owner=getOwner(__LINE
 	}
 	Mtext* _text=(_p!=NULL?_getText(string(_p)):NULL);
 	if(_result!=NULL)FREE_STRING(_result,owner);
-	return(_text!=NULL?disowned_text(_result,owner):NULL);
+	return(_text!=NULL?disowned_text(_text,owner):NULL);
 }
 
 // MDH@09APR2020: certain functions only know the mp_int* and not the big integer
@@ -1392,7 +1395,7 @@ Mtext* doubledabble_ll(long long integer){Mallocationowner owner=getOwner(__LINE
  * @param _mpint the pointer to a multiple precision integer
  * @return Mstring* the pointer to a new M string containing the text representation of the multiple precision integer pointed to by \p _mpint
  */
-static Mstring* _getMpintText(mp_int const * const _mpint){Mallocationowner owner=getOwner(__LINE__);
+static Mstring* _getMpintText(mp_int const * const _mpint){DECLARE_OWNER(__LINE__);
 	Mstring* _mpintText=owned_string(__string(),owner);
 	////outputChar('A');
 	if(_mpintText!=NULL){
@@ -1489,7 +1492,7 @@ static Mstring* _getMpintText(mp_int const * const _mpint){Mallocationowner owne
  * @param _biginteger the pointer to a M big integer
  * @return Mstring* the pointer to a new M string containing the text representation of the M big integer \p _biginteger
  */
-Mstring* _getBigintegerText(const Mbiginteger* _biginteger){//Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getBigintegerText(const Mbiginteger* _biginteger){//DECLARE_OWNER(__LINE__);
 	return(_biginteger!=NULL?_getMpintText(MP_INT_POINTER(_biginteger)):__string());
 }
 
@@ -1510,7 +1513,7 @@ Mbiginteger *_biLLMax=NULL;
  *
  * @return Mbiginteger*
  */
-Mbiginteger* getBigintegerLLMin(){//Mallocationowner owner=getOwner(__LINE__);
+Mbiginteger* getBigintegerLLMin(){//DECLARE_OWNER(__LINE__);
 	if(!_biLLMin){
 		if(amVerboseDebugging())q2outputInfo("Determining the big integer equivalent of the smallest small integer.");
 		_biLLMin=owned_biginteger(_getBiginteger(M_LL_MIN),owner_biLLextreme);
@@ -1592,7 +1595,7 @@ static mp_err mp_set_me(mp_int* a,uint64_t mantisse,uint16_t exponent){
  * @param exponent the base 2 exponent of the multiple precision integer
  * @return mp_err MP_ERR on failure, MP_OKAY on success
  */
-static mp_err mp_set_me_verbose(mp_int* a,uint64_t mantisse,uint16_t exponent){Mallocationowner owner=getOwner(__LINE__);
+static mp_err mp_set_me_verbose(mp_int* a,uint64_t mantisse,uint16_t exponent){DECLARE_OWNER(__LINE__);
 	if(!a)return MP_ERR;
 	int32_t exp=(exponent&0x7FFF); // cut off the sign
 	if(exp!=0){
@@ -1816,7 +1819,7 @@ long long double2long(long double ld){
  * @param _float
  * @return Mstring* the pointer to a new M string containing the text representation of M float pointed to by \p _float on success, NULL on failure
  */
-Mstring* _getFloatText(Mfloat const * const _float){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getFloatText(Mfloat const * const _float){DECLARE_OWNER(__LINE__);
 	if(!_float)return NULL;
 	Mstring* _floatText=owned_string(__string(),owner);
 	if(_floatText){
@@ -1857,7 +1860,7 @@ char hexdigit(char c){
  * @param dequoted
  * @return Mstring* the decoded C string
  */
-Mstring* _getStringOfChars(char const * const chars,char quoteChar){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getStringOfChars(char const * const chars,char quoteChar){DECLARE_OWNER(__LINE__);
 	Mstring* _stringText=owned_string(__string(),owner);
 	if(_stringText!=NULL){
 		Mstring* p=_stringText;
@@ -1934,7 +1937,7 @@ static unsigned char HEX_CHARS[]="0123456789ABCDEF";
  * @param str
  * @return Mstring* the escaped string representation of Mstring* \p str
  */
-Mstring* _getPrintableString(Mstring const * const str,char quoteChar,char quoteTypeChar){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getPrintableString(Mstring const * const str,char quoteChar,char quoteTypeChar){DECLARE_OWNER(__LINE__);
 	if(NULL==str||NULL==str->_chars)return NULL;
 	// it would be convenient to create a string with the same length as str
 	size_t strlength=string_length(str);
@@ -1978,6 +1981,7 @@ Mstring* _getPrintableString(Mstring const * const str,char quoteChar,char quote
 		if(p==NULL){q2outputError("Failed to create a readable bytes representation");FREE_STRING(_printableString,owner);return NULL;}
 		return disowned_string(_printableString,owner);
 	}
+	return NULL;
 }
 
 /**
@@ -1986,7 +1990,7 @@ Mstring* _getPrintableString(Mstring const * const str,char quoteChar,char quote
  * @param _text
  * @return Mstring*
  */
-Mstring* _getEscapedStringOfText(Mtext const * const _text,bool dequoted){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getEscapedStringOfText(Mtext const * const _text,bool dequoted){DECLARE_OWNER(__LINE__);
 	Mstring* _escapedString=(_text!=NULL?owned_string(__string(),owner):NULL);
 	if(_escapedString!=NULL){
 		/*
@@ -2024,7 +2028,7 @@ Mstring* _getEscapedStringOfText(Mtext const * const _text,bool dequoted){Malloc
  * @param dequoted the flag indicating whether or not to dequote \p _text
  * @return Mstring* the (dequoted) text represented by the M text pointed to by \p _text, NULL on failure e.g. when \p _text is NULL
  */
-Mstring* _getStringOfText(Mtext const * const _text,bool dequoted){if(NULL==_text)return NULL;Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getStringOfText(Mtext const * const _text,bool dequoted){if(NULL==_text)return NULL;DECLARE_OWNER(__LINE__);
 	Mstring* _stringText=owned_string(__string(),owner);
 	if(_stringText!=NULL){
 		Mstring* p=_stringText;
@@ -2104,7 +2108,7 @@ Mstring* _getStringOfText(Mtext const * const _text,bool dequoted){if(NULL==_tex
  *
  * @return Mstring* the pointer to a new M string holding the M_UNDEFINED_VALUE_TEXT
  */
-Mstring* _getUndefinedValueText(){//Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getUndefinedValueText(){//DECLARE_OWNER(__LINE__);
 	return _getString(M_UNDEFINED_VALUE_TEXT); // just wrapping UNDEFINED_VALUETEXT again...
 	/* replacing:
 	if(!_UNDEFINED_VALUETEXT)_UNDEFINED_VALUETEXT=string_append(__string(),UNDEFINED_VALUETEXT);
@@ -2120,7 +2124,7 @@ Mstring* _getUndefinedValueText(){//Mallocationowner owner=getOwner(__LINE__);
  * @param postfix
  * @return size_t the number of characters written
  */
-size_t outputBiginteger(char const * const prefix,Mbiginteger const * const biginteger,char const * const postfix){Mallocationowner owner=getOwner(__LINE__);
+size_t outputBiginteger(char const * const prefix,Mbiginteger const * const biginteger,char const * const postfix){DECLARE_OWNER(__LINE__);
 	size_t written=(prefix!=NULL?output("%s",prefix):0);
 	if(biginteger!=NULL){
 		Mstring* _bigintegerText=owned_string(_getBigintegerText(biginteger),owner);
@@ -2142,7 +2146,7 @@ size_t outputBiginteger(char const * const prefix,Mbiginteger const * const bigi
  * @param postfix
  * @return size_t the number of characters output
  */
-size_t q2outputBiginteger(char const * const prefix,Mbiginteger const * const biginteger,char const * const postfix){Mallocationowner owner=getOwner(__LINE__);
+size_t q2outputBiginteger(char const * const prefix,Mbiginteger const * const biginteger,char const * const postfix){DECLARE_OWNER(__LINE__);
 	size_t written=(prefix!=NULL?q2output("%s",prefix):0);
 	if(biginteger!=NULL){
 		Mstring* _bigintegerText=owned_string(_getBigintegerText(biginteger),owner);
@@ -2165,7 +2169,7 @@ size_t q2outputBiginteger(char const * const prefix,Mbiginteger const * const bi
  * @param postfix
  * @return size_t the number of characters written
  */
-size_t outputDecimal(char const * const prefix,Mdecimal const * const decimal,char const * const postfix){Mallocationowner owner=getOwner(__LINE__);
+size_t outputDecimal(char const * const prefix,Mdecimal const * const decimal,char const * const postfix){DECLARE_OWNER(__LINE__);
 	size_t written=(prefix!=NULL?output("%s",prefix):0);
 	if(decimal!=NULL){
 		Mstring* _decimalText=owned_string(_getDecimalText(decimal,false),owner);
@@ -2187,7 +2191,7 @@ size_t outputDecimal(char const * const prefix,Mdecimal const * const decimal,ch
  * @param postfix
  * @return size_t the number of characters written
  */
-size_t q2outputDecimal(char const * const prefix,Mdecimal const * const decimal,char const * const postfix){Mallocationowner owner=getOwner(__LINE__);
+size_t q2outputDecimal(char const * const prefix,Mdecimal const * const decimal,char const * const postfix){DECLARE_OWNER(__LINE__);
 	size_t written=(prefix!=NULL?q2output("%s",prefix):0);
 	if(decimal!=NULL){
 		Mstring* _decimalText=owned_string(_getDecimalText(decimal,false),owner);
@@ -2280,7 +2284,7 @@ Mfile* owned_file(struct Mfile* _file,Mallocationowner owner_file){
  * @details both the M file and its statistics pointer is zero initialized
  * @return Mfile* the pointer to a new M file
  */
-Mfile* __file(){Mallocationowner owner=getOwner(__LINE__);
+Mfile* __file(){DECLARE_OWNER(__LINE__);
 	Mfile* _file=CALLOC_1(sizeof(struct Mfile),'F',owner);
 	if(_file==NULL)return NULL;
 	_file->staterrno=INT_MIN; // this is to indicate that the stat field has not yet been set
@@ -2292,7 +2296,7 @@ Mfile* __file(){Mallocationowner owner=getOwner(__LINE__);
 }
 
 /* Mmap is not yet defined here, so we should report in another way!!!
-static Mstring* _fInfoText(Mfile* file){Mallocationowner owner=getOwner(__LINE__);
+static Mstring* _fInfoText(Mfile* file){DECLARE_OWNER(__LINE__);
 	Mmap* _filePropertyMap=owned_map(_getFilePropertyMap(file),owner);
 	Mstring* result=_getValueText(_getFilePropertyMap(file),true,true,true);
 	FREE_MAP(_filePropertyMap,owner);
@@ -2300,7 +2304,7 @@ static Mstring* _fInfoText(Mfile* file){Mallocationowner owner=getOwner(__LINE__
 }
 */
 
-Mstring* _getFilePermissionsText(mode_t perms){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getFilePermissionsText(mode_t perms){DECLARE_OWNER(__LINE__);
 	Mstring *_result=owned_string(_getString("'"),owner);
 	if(_result!=NULL){
 		Mstring* p=string_append_char(_result,(S_ISDIR(perms)) ? 'd' : ' ');
@@ -2323,7 +2327,7 @@ Mstring* _getFilePermissionsText(mode_t perms){Mallocationowner owner=getOwner(_
  * @details stores 0 in file->staterrno on success, or the error number (from errno) on failure
  * @param file
  */
-void fUpdateStats(Mfile * const file,bool report){Mallocationowner owner=getOwner(__LINE__);
+void fUpdateStats(Mfile * const file,bool report){DECLARE_OWNER(__LINE__);
 	if(file!=NULL&&file->_name!=NULL){
 		int stat_errno=file->staterrno; // the current status of the stats info
 		// MDH@08MAY2024: use fstat() instead of stat() on an opened file!!
@@ -2514,7 +2518,7 @@ Mtime* disowned_time(Mtime* _time,Mallocationowner owner_time){
  *
  * @return Mtime* the pointer to a new M time
  */
-Mtime* __time(){Mallocationowner owner=getOwner(__LINE__);
+Mtime* __time(){DECLARE_OWNER(__LINE__);
 	Mtime* _time=CALLOC_1(sizeof(struct Mtime),'T',owner);
 	return disowned_time(_time,owner);
 }
@@ -2528,7 +2532,7 @@ Mtime* __time(){Mallocationowner owner=getOwner(__LINE__);
  * @param tznindex the timezone index
  * @return Mtime*
  */
-Mtime* _getTime(char const * const source,time_t t,int16_t tzsec,int16_t tznindex){Mallocationowner owner=getOwner(__LINE__);
+Mtime* _getTime(char const * const source,time_t t,int16_t tzsec,int16_t tznindex){DECLARE_OWNER(__LINE__);
 	Mtime* _time=owned_time(__time(),owner);
 	if(_time==NULL)return NULL;
 	_time->t=t;

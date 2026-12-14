@@ -12,8 +12,9 @@ extern const char* MUTABLEVALUETYPECHARS; // the characters associated with each
 extern Mdecimalcontext* M_DECIMALCONTEXT;
 
 // MDH@22NOV2020
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_MATRIX,id};}
-
+#endif
 /*
 Miterator** getMatrixIterators(Mmatrix* matrix){
 	return NULL;
@@ -46,7 +47,7 @@ static Mmatrix getMatrix(Mvalue* matrixValue){
  * @param _value2 
  * @return long long 
  */
-/*static*/ long long smallerthan(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+/*static*/ long long smallerthan(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	// ASSERT do not call when either is a list
 	if(NULL==_value1&&NULL==_value2)return M_FALSE; // both NULL, so equal, and therefore not smaller than
 	if(NULL==_value1||NULL==_value2)return(_value1!=NULL?M_TRUE:M_FALSE); // if _value1 is NULL yes always smaller, otherwise _value2 is NULL and _value1 is never smaller
@@ -270,7 +271,7 @@ static Marray* matrixcopy(Marray* array){
  * @param array2 
  * @return Marray* the matrix product of two-dimensional numeric array \p array1 and \p array2
  */
-static Marray* matrixproduct(Marray* array1,Marray* array2){Mallocationowner owner=getOwner(__LINE__);
+static Marray* matrixproduct(Marray* array1,Marray* array2){DECLARE_OWNER(__LINE__);
 	//// assert(isANumericMatrix(array1)==M_TRUE&&isANumericMatrix(array2)==M_TRUE);
 	long long array1cols=getNumberOfMatrixColumns(array1),array2rows=getNumberOfMatrixRows(array2);
 	if(array1cols>0&&array1cols==array2rows){
@@ -325,7 +326,7 @@ static Marray* matrixproduct(Marray* array1,Marray* array2){Mallocationowner own
  * @param matrix_diagonal 
  * @return Marray* the diagonal square matrix
  */
-Marray* diagonalmatrix(Mvalue** diagonalValues,long long numberOfValues){Mallocationowner owner=getOwner(__LINE__);
+Marray* diagonalmatrix(Mvalue** diagonalValues,long long numberOfValues){DECLARE_OWNER(__LINE__);
 	if(diagonalValues!=NULL&&numberOfValues>0){
 		// every row is different but starts with being zero
 		Mvaluetype valuetype=diagonalValues[0]->type;
@@ -357,7 +358,7 @@ mpd_context_t* get_default_mpd_context(){return(M_DECIMALCONTEXT!=NULL?M_DECIMAL
  * @param valuetype 
  * @return Mvalue* the 1 value in the given value type \p valuetype
  */
-Mvalue* getValueOneOfType(Mvaluetype valuetype){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* getValueOneOfType(Mvaluetype valuetype){DECLARE_OWNER(__LINE__);
 	switch(valuetype){
 		case VT_TIME:
 		case VT_INTEGER: return _getIntegerValue(1);
@@ -376,7 +377,7 @@ Mvalue* getValueOneOfType(Mvaluetype valuetype){Mallocationowner owner=getOwner(
  * @param array1 
  * @return Marray* the inverse of matrix \p array1
  */
-static Marray* matrixinverse(Marray* array){Mallocationowner owner=getOwner(__LINE__);
+static Marray* matrixinverse(Marray* array){DECLARE_OWNER(__LINE__);
 	///////assert(isANumericMatrix(array)==M_TRUE);
 	long long numberOfArrayRows=getNumberOfMatrixRows(array);
 	if(numberOfArrayRows>0&&numberOfArrayRows==getNumberOfMatrixColumns(array)){
@@ -506,7 +507,7 @@ static Marray* matrixinverse(Marray* array){Mallocationowner owner=getOwner(__LI
  * @param _value2 
  * @return Mvalue* the product of \p _value1 and \p _value2
  */
-Mvalue* Mmultiply(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mmultiply(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1||NULL==_value2)return NULL;
 	/* MDH@25APR2023: decided NOT to do this and instead create a separate matrix multiplication
 	// two-dimensional numeric matrices should be matrix multiplied
@@ -669,7 +670,7 @@ Mvalue* Mmultiply(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwn
  * @param _value2 
  * @return Mvalue* the quotient of \p value1 and \p value2
  */
-Mvalue* Mdivide(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mdivide(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1||NULL==_value2)return NULL;
 	/*
 	if(_value1->type==VT_ARRAY&&_value2->type==VT_ARRAY)
@@ -755,7 +756,7 @@ Mvalue* Mdivide(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner
  * @param fillValue the value to put in every matrix element
  * @return Mvalue* 
  */
-Mvalue* Mmatrix(Mvalue* rowsValue,Mvalue* colsValue,Mvalue* fillValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mmatrix(Mvalue* rowsValue,Mvalue* colsValue,Mvalue* fillValue){DECLARE_OWNER(__LINE__);
 	long long numberOfRows=(NULL==rowsValue?0:getValueInteger(rowsValue));
 	long long numberOfCols=(NULL==colsValue?0:getValueInteger(colsValue));
 	// rowsValue can be NULL or a positive integer
@@ -821,7 +822,7 @@ Mvalue* Mmatrix(Mvalue* rowsValue,Mvalue* colsValue,Mvalue* fillValue){Mallocati
  * @param _value2 
  * @return Mvalue* the wrapped matrix product of M matrix \p _value1 and M matrix \p _value2
  */
-Mvalue* Mmatrixproduct(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mmatrixproduct(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1||NULL==_value2)return NULL;
 	if(_value1->type!=VT_ARRAY||_value2->type!=VT_ARRAY)return NULL;
 	if(isANumericMatrix(_value1->value._array,true)==M_TRUE||isANumericMatrix(_value2->value._array,true)==M_TRUE){
@@ -838,7 +839,7 @@ Mvalue* Mmatrixproduct(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=g
  * @param _value 
  * @return Mvalue* the (wrapped) inverse of M matrix \p _value
  */
-Mvalue* Mmatrixinverse(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mmatrixinverse(Mvalue* _value){DECLARE_OWNER(__LINE__);
 	if(NULL==_value||_value->type!=VT_ARRAY)return NULL;
 	if(isANumericMatrix(_value->value._array,true)==M_TRUE){
 		Marray* _inverse=OWNED_ARRAY(matrixinverse(_value->value._array),owner);
@@ -854,7 +855,7 @@ Mvalue* Mmatrixinverse(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__)
  * @param _value 
  * @return Mvalue* a new matrix with the values in 1-dimensional array \p _value along the diagonal
  */
-Mvalue* Mmatrixdiagonal(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mmatrixdiagonal(Mvalue* _value){DECLARE_OWNER(__LINE__);
 	if(NULL==_value)return NULL;
 	if(_value->type==VT_ARRAY){
 		Marray* _diagonalmatrix=OWNED_ARRAY(diagonalmatrix(_value->value._array->elements->values,_value->value._array->elements->count),owner);
@@ -870,7 +871,7 @@ Mvalue* Mmatrixdiagonal(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__
  * @param _value 
  * @return Mvalue* the transpose of square matrix \p _value
  */
-Mvalue* Mmatrixtranspose(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mmatrixtranspose(Mvalue* _value){DECLARE_OWNER(__LINE__);
 	if(NULL==_value)return NULL;
 	if(_value->type==VT_ARRAY){
 		// does being a matrix suffice????
@@ -939,7 +940,7 @@ Mvalue* Mmatrixtrace(Mvalue* _value){
  * @param _value 
  * @return Mvalue* the determinant of square matrix \p _value
  */
-Mvalue* Mmatrixdeterminant(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mmatrixdeterminant(Mvalue* _value){DECLARE_OWNER(__LINE__);
 	if(NULL==_value)return NULL;
 	if(_value->type==VT_ARRAY){
 		// does being a matrix suffice????

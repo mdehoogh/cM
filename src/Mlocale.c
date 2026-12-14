@@ -5,8 +5,9 @@
 #include "Mlocale.h"
 
 extern unsigned long long M_MODULE_DEBUGGING;
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return(Mallocationowner){MI_LOCALE,id};}
+#endif
 /*
 #define INT_STR_SIZE (CHAR_BIT*sizeof(int)*3/10 + 2)
 #define INT_SEP_STR_SIZE (INT_STR_SIZE * 3/2 + 1)
@@ -88,7 +89,7 @@ bool updateLocalesettingsMap(){
  * @details always updates the global local settings map
  * @return Mmap* the global locale settings map
  */
-Mmap* getLocalesettingsMap(){///////////Mallocationowner owner=getOwner(__LINE__);
+Mmap* getLocalesettingsMap(){///////////DECLARE_OWNER(__LINE__);
 	// if the current locale value is not bound somehow, we create a new one, essentially allowing external party to get a new locale value created
 	if(NULL==_localesettingsMap)
 		_localesettingsMap=owned_map(__map("getLocaleSettingsMap()"),owner_localesettingsmap);
@@ -191,7 +192,7 @@ size_t outputIntegerLocale(Minteger const * const integer){
  * @param integerText 
  * @return Mstring* the text representation of the integer represented by text \p integerText using the current locale thousand separator
  */
-static Mstring* _getIntegerTextLocale(char const * const integerText){Mallocationowner owner=getOwner(__LINE__);
+static Mstring* _getIntegerTextLocale(char const * const integerText){DECLARE_OWNER(__LINE__);
 	struct lconv *locale_ptr=localeconv();
 	char sep=(locale_ptr!=NULL?locale_ptr->thousands_sep[0]:'\0');
 	if(!sep){/*D output("No separator!"); D*/return NULL;} // this is easiest, so that integerText will simply be output instead
@@ -222,7 +223,7 @@ static Mstring* _getIntegerTextLocale(char const * const integerText){Mallocatio
  * @param biginteger 
  * @return size_t the number of characters written
  */
-size_t outputBigintegerLocale(Mbiginteger const * const biginteger){Mallocationowner owner=getOwner(__LINE__);
+size_t outputBigintegerLocale(Mbiginteger const * const biginteger){DECLARE_OWNER(__LINE__);
 	size_t written=0;
 	Mstring* _bigintegerText=owned_string(_getBigintegerText(biginteger),owner);
 	if(_bigintegerText!=NULL){
@@ -255,7 +256,7 @@ static Mstring* _getFloatTextLocale(char const * const floatText){
  * @param _float 
  * @return size_t the number of characters output
  */
-size_t outputFloatLocale(Mfloat const * const _float){Mallocationowner owner=getOwner(__LINE__);
+size_t outputFloatLocale(Mfloat const * const _float){DECLARE_OWNER(__LINE__);
 	size_t written=0;
 	Mstring* _floatText=owned_string(_getFloatText(_float),owner);
 	if(_floatText!=NULL){
@@ -276,7 +277,7 @@ size_t outputFloatLocale(Mfloat const * const _float){Mallocationowner owner=get
  * @param fixedpoint 
  * @return size_t the number of characters written
  */
-size_t outputDecimalLocale(Mdecimal const * const _decimal,bool fixedpoint){Mallocationowner owner=getOwner(__LINE__);
+size_t outputDecimalLocale(Mdecimal const * const _decimal,bool fixedpoint){DECLARE_OWNER(__LINE__);
 	size_t written=0;
 	Mstring* _decimalText=owned_string(_getDecimalText(_decimal,fixedpoint),owner);
 	if(_decimalText!=NULL){

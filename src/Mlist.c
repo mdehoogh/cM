@@ -1,9 +1,9 @@
 #include "Mlist.h"
 
 extern unsigned long long M_MODULE_DEBUGGING;
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_LIST,id};}
-
+#endif
 extern long long M_LL_INVALID,M_TRUE,M_FALSE;
 extern long double M_LD_NAN;
 extern char const * const M_ERROR_PREFIX;
@@ -72,7 +72,7 @@ Miterator getListiterator(Mlist* list){
  * @param fillValue 
  * @return Mvalue* a wrapped list with \p lengthValue elements with value \p fillValue
  */
-Mvalue* Mcreatelist(Mvalue* lengthValue,Mvalue* fillValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mcreatelist(Mvalue* lengthValue,Mvalue* fillValue){DECLARE_OWNER(__LINE__);
 	if(lengthValue!=NULL){
 		long long length=getValueInteger(lengthValue);
 		if(length>=0){
@@ -156,7 +156,7 @@ Mvalue* Mempty(Mvalue* value){
  * @param value 
  * @return Mvalue* a wrapper to a new M list containing the keys of the M map or the indices of the M list wrapped in \p value
  */
-Mvalue* Mkeys(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mkeys(Mvalue* value){DECLARE_OWNER(__LINE__);
 	Mlist* _keysList=NULL;
 	if(value!=NULL){
 		if(value->type==VT_MAP)_keysList=owned_list(_getMapAttributes(value->value._map),owner);
@@ -316,7 +316,7 @@ Mvalue* removedFromList(Mlist* list,Mallocationowner owner_list,long long listIn
  * @param listIndexValue
  * @returns the removed element (if any), or NULL otherwise
  */
-Mvalue* Mremoved(Mvalue* listValue,Mvalue* listIndexValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mremoved(Mvalue* listValue,Mvalue* listIndexValue){DECLARE_OWNER(__LINE__);
 	Mvalue* removedValue=NULL;
 	if(listValue!=NULL&&listValue->type==VT_LIST){
 		Mlist* list=listValue->value._list;
@@ -387,7 +387,7 @@ Mvalue* Mremoved(Mvalue* listValue,Mvalue* listIndexValue){Mallocationowner owne
  * @param maximumNumberOfElementsToFindValue
  * @return the M list of indices of the matching elements
  */
-Mvalue* Mfind(Mvalue* listValue,Mvalue* listElementValue,Mvalue* maximumNumberOfElementsToFindValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfind(Mvalue* listValue,Mvalue* listElementValue,Mvalue* maximumNumberOfElementsToFindValue){DECLARE_OWNER(__LINE__);
 	Mvalue* _findValue=NULL;
 	if(listValue!=NULL&&listValue->type==VT_LIST){
 		Mlist* list=listValue->value._list;
@@ -462,7 +462,7 @@ Mvalue* Mlast(Mvalue* listValue){ // return the last value
  * @param iterator 
  * @return Mmap* the integer sample statistics M map from integer value present in M iterator \p iterator
  */
-Mmap* _getIntegerSampleStatisticsMap(Miterator* iterator){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getIntegerSampleStatisticsMap(Miterator* iterator){DECLARE_OWNER(__LINE__);
 	Mmap* _statisticsMap=owned_map(_getMapOfType(VT_UNDEFINED),owner);
 	if(_statisticsMap!=NULL){
 		if(amVerbose())output("Computing integer sample statistics.\n");
@@ -569,7 +569,7 @@ Mmap* _getIntegerSampleStatisticsMap(Miterator* iterator){Mallocationowner owner
 	outputMemoryError("Failed to create a map to store statistics in.");
 	return NULL;
 }
-Mmap* _getBigintegerSampleStatisticsMap(Miterator* iterator){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getBigintegerSampleStatisticsMap(Miterator* iterator){DECLARE_OWNER(__LINE__);
 	Mmap* _statisticsMap=owned_map(_getMapOfType(VT_UNDEFINED),owner);
 	if(_statisticsMap!=NULL){
 		if(amVerbose())output("Computing big integer sample statistics.\n");
@@ -668,7 +668,7 @@ Mmap* _getBigintegerSampleStatisticsMap(Miterator* iterator){Mallocationowner ow
  * @param iterator 
  * @return Mmap* the map with sample statistics of the M decimal iterator \p iterator
  */
-Mmap* _getDecimalSampleStatisticsMap(Miterator* iterator){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getDecimalSampleStatisticsMap(Miterator* iterator){DECLARE_OWNER(__LINE__);
 	Mmap* _statisticsMap=owned_map(_getMapOfType(VT_UNDEFINED),owner);
 	if(_statisticsMap!=NULL){
 		if(amVerbose())output("Computing decimal sample statistics.\n");
@@ -683,7 +683,7 @@ Mmap* _getDecimalSampleStatisticsMap(Miterator* iterator){Mallocationowner owner
  * @param iterator 
  * @return Mmap* 
  */
-Mmap* _getRationalSampleStatisticsMap(Miterator* iterator){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getRationalSampleStatisticsMap(Miterator* iterator){DECLARE_OWNER(__LINE__);
 	Mmap* _statisticsMap=owned_map(_getMapOfType(VT_UNDEFINED),owner);
 	if(_statisticsMap!=NULL){
 		if(amVerbose())output("Computing rational sample statistics.\n");
@@ -698,7 +698,7 @@ Mmap* _getRationalSampleStatisticsMap(Miterator* iterator){Mallocationowner owne
  * @param iterator 
  * @return Mmap* a map with sample statistics of an M iterator of float values
  */
-Mmap* _getFloatSampleStatisticsMap(Miterator* iterator){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getFloatSampleStatisticsMap(Miterator* iterator){DECLARE_OWNER(__LINE__);
 	Mmap* _statisticsMap=owned_map(_getMapOfType(VT_UNDEFINED),owner);
 	if(_statisticsMap!=NULL){
 		if(amVerbose())output("Computing float sample statistics.\n");

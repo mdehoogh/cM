@@ -1,9 +1,9 @@
 #include "Msettings.h"
 
 extern unsigned long long M_MODULE_DEBUGGING;
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return(Mallocationowner){MI_SETTINGS,id};}
-
+#endif
 extern char const * const M_ERROR_PREFIX;
 extern char const * const M_INFO_PREFIX;
 

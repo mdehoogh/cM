@@ -9,9 +9,9 @@
 #include "Menvironment.h"
 
 extern unsigned long long M_MODULE_DEBUGGING;
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_ENVIRONMENT,id};}
-
+#endif
 // externally (in M.c) defined constants
 extern const long long M_LL_INVALID,M_LL_MIN,M_LL_MAX,M_TRUE,M_FALSE;
 extern const long double M_LD_Q_EPS; // the threshold for accepting a rational approximation of a long double

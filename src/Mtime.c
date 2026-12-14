@@ -4,9 +4,9 @@
 #include "Mtime.h"
 
 extern unsigned long long M_MODULE_DEBUGGING;
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_TIME,id};}
-
+#endif
 extern char const * const M_ERROR_PREFIX;
 extern char const * const M_WARNING_PREFIX;
 extern char const * const M_BUG_PREFIX;
@@ -34,7 +34,7 @@ char** Mtimezonenames=NULL;Mallocationowner owner_timezonenames=(Mallocationowne
  * @param tzn 
  * @return uint16_t the (positive) index of timezone with name \p pzn, or 0 on failure
  */
-static uint16_t _gettznindex(char* tzn){Mallocationowner owner=getOwner(__LINE__);
+static uint16_t _gettznindex(char* tzn){DECLARE_OWNER(__LINE__);
 	if(NULL==tzn)return 0;
 	if(NULL==Mtimezonenames){
 		Mtimezonenames=MALLOC(sizeof(char*),1,-'t',owner_timezonenames);
@@ -107,7 +107,7 @@ static int16_t _tznset(char* tzn){
  * @param tzuser 
  * @return Mtime* the M time represented by \p iso8601, NULL on failure
  */
-static Mtime* _parsedTime(char const * const iso8601,char const * const tzuser){Mallocationowner owner=getOwner(__LINE__);
+static Mtime* _parsedTime(char const * const iso8601,char const * const tzuser){DECLARE_OWNER(__LINE__);
 	///if(NULL==iso8601)return NULL;
 	size_t l=(iso8601!=NULL?strlen(iso8601):0);
 	if(l==0){q2outputError("Missing or incorrect ISO8601 timestamp");return NULL;}
@@ -282,7 +282,7 @@ Mvalue* Mnow(){
  * @param _tznValue 
  * @return Mvalue* 
  */
-Mvalue* Mcalendartime(Mvalue* _timeValue,Mvalue* _tznValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mcalendartime(Mvalue* _timeValue,Mvalue* _tznValue){DECLARE_OWNER(__LINE__);
 	// let's accept any text that conforms to ISO8601 i.e. a calendar date with timezone information of the format <date><time><timezone> where <time>should start with T and <timezone> with either - or + or Z
 	Mvalue* result=NULL;
 	if(_timeValue!=NULL){
@@ -419,7 +419,7 @@ static char* readint(char const * const intt,int * i){
  * @param _tznValue 
  * @return Mvalue* the M time wrapper equivalent to ISO8601 timestamp text in \p _timetextValue
  */
-Mvalue* Mparsetime(Mvalue* _timetextValue,Mvalue* _tznValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mparsetime(Mvalue* _timetextValue,Mvalue* _tznValue){DECLARE_OWNER(__LINE__);
 	// let's accept any text that conforms to ISO8601 i.e. a calendar date with timezone information of the format <date><time><timezone> where <time>should start with T and <timezone> with either - or + or Z
 	Mvalue* result=NULL;
 	if(_timetextValue!=NULL){

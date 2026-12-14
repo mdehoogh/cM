@@ -3,9 +3,9 @@
 #include <limits.h>
 
 extern unsigned long long M_MODULE_DEBUGGING;
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_TOKEN,id};}
-
+#endif
 extern char const * const M_ERROR_PREFIX;
 extern char const * const M_BUG_PREFIX;
 
@@ -74,7 +74,7 @@ void free_token(Mtoken* _token/*,Mallocationowner owner*/){
  * 
  * @return Mtoken* the pointer to the new M token
  */
-Mtoken* __token(){Mallocationowner owner=getOwner(__LINE__);
+Mtoken* __token(){DECLARE_OWNER(__LINE__);
 	return disowned_token(CALLOC_1(sizeof(Mtoken),'O',owner),owner);
 }
 

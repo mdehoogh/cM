@@ -4,9 +4,9 @@
 #include "Mfunctions.h"
 
 extern unsigned long long M_MODULE_DEBUGGING;
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_FUNCTIONS,id};}
-
+#endif
 extern char const * const VALUETYPENAMES[];
 extern char const * const M_ERROR_PREFIX;
 extern char const * const M_INFO_PREFIX;
@@ -29,7 +29,7 @@ returns the largest integer equal to or smaller than \p _value
  * @param _value 
  * @return Mvalue* the floor of \p _value
  */
-Mvalue* Mfloor(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfloor(Mvalue* _value){DECLARE_OWNER(__LINE__);
 	if(_value!=NULL){
 		if(_value->type==VT_INTEGER||_value->type==VT_BIGINTEGER)return _value;
 		/* replacing:
@@ -53,7 +53,7 @@ Mvalue* Mfloor(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
  * @param _value 
  * @return Mvalue* the trunc of \p _value
  */
-Mvalue* Mtrunc(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mtrunc(Mvalue* _value){DECLARE_OWNER(__LINE__);
 	if(_value!=NULL){
 		if(_value->type==VT_INTEGER||_value->type==VT_BIGINTEGER)return _value;
 		/* replacing:
@@ -75,7 +75,7 @@ Mvalue* Mtrunc(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
  * @param _value 
  * @return the ceil of \p _value
  */
-Mvalue* Mceil(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mceil(Mvalue* _value){DECLARE_OWNER(__LINE__);
 	if(_value!=NULL){
 		if(_value->type==VT_INTEGER||_value->type==VT_BIGINTEGER)return _value;
 		/* replacing:
@@ -98,7 +98,7 @@ Mvalue* Mceil(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
  * @param _decimal 
  * @return Mbiginteger* the big integer nearest to M decimal \p _decimal
  */
-static Mbiginteger* _getRoundedDecimalInteger(Mdecimal* _decimal){Mallocationowner owner=getOwner(__LINE__);
+static Mbiginteger* _getRoundedDecimalInteger(Mdecimal* _decimal){DECLARE_OWNER(__LINE__);
 	Mbiginteger* _roundedDecimalInteger=NULL;
 	if(_decimal!=NULL){
 		Mdecimalcontext* decimalcontext=getDecimalcontext(_decimal->prec);
@@ -129,7 +129,7 @@ static Mbiginteger* _getRoundedDecimalInteger(Mdecimal* _decimal){Mallocationown
  * @param _value 
  * @return Mvalue* the round of \p _value
  */
-Mvalue* Mround(Mvalue* _value){//Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mround(Mvalue* _value){//DECLARE_OWNER(__LINE__);
 	if(_value!=NULL){
 		if(_value->type==VT_INTEGER||_value->type==VT_BIGINTEGER)return _value;
 		/* replacing:
@@ -151,7 +151,7 @@ Mvalue* Mround(Mvalue* _value){//Mallocationowner owner=getOwner(__LINE__);
  * @param _value 
  * @return Mvalue* the sine of \p _value
  */
-Mvalue* Msin(Mvalue* _value){//Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Msin(Mvalue* _value){//DECLARE_OWNER(__LINE__);
 	if(_value!=NULL){
 		if(amVerbose()){
 			q2outputValue("Applying sin() to '",_value,"' of type ");
@@ -256,7 +256,7 @@ Mvalue* Msin(Mvalue* _value){//Mallocationowner owner=getOwner(__LINE__);
  * @param _value 
  * @return Mvalue* the cordic sine of \p value
  */
-Mvalue* Mcordicsin(Mvalue* _value){//Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mcordicsin(Mvalue* _value){//DECLARE_OWNER(__LINE__);
 	if(_value!=NULL){
 		if(amVerbose()){
 			q2outputValue("Applying cordicsin() to '",_value,"' of type ");
@@ -279,7 +279,7 @@ Mvalue* Mcordicsin(Mvalue* _value){//Mallocationowner owner=getOwner(__LINE__);
  * @param _value 
  * @return Mvalue* 
  */
-Mvalue* Mcordiccos(Mvalue* _value){//Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mcordiccos(Mvalue* _value){//DECLARE_OWNER(__LINE__);
 	if(_value){
 		if(amVerbose()){
 			q2outputValue("Applying cordiccos() to '",_value,"' of type ");
@@ -303,7 +303,7 @@ Mvalue* Mcordiccos(Mvalue* _value){//Mallocationowner owner=getOwner(__LINE__);
  * @param _value 
  * @return Mvalue* the cosine of \p _value
  */
-Mvalue* Mcos(Mvalue*  _value){//Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mcos(Mvalue*  _value){//DECLARE_OWNER(__LINE__);
 	if(_value!=NULL){
 		if(_value->type==VT_FLOAT)return _getFloatValue(cosl(_value->value._float->ld));
 		if(_value->type==VT_INTEGER)return _getFloatValue(cos(_value->value._integer->ll));
@@ -321,7 +321,7 @@ Mvalue* Mcos(Mvalue*  _value){//Mallocationowner owner=getOwner(__LINE__);
  * @param _value 
  * @return Mvalue* the tangens of \p _value
  */
-Mvalue* Mtan(Mvalue*  _value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mtan(Mvalue*  _value){DECLARE_OWNER(__LINE__);
 	if(_value!=NULL){
 		// composite application
 		if(_value->type==VT_ARRAY)return _getValueOfArray(appliedToArray(_value->value._array,Mtan,VT_UNDEFINED));
@@ -348,7 +348,7 @@ Mvalue* Mtan(Mvalue*  _value){Mallocationowner owner=getOwner(__LINE__);
  * @param _value 
  * @return Mvalue* the hyperbolic cosine of \p _value 
  */
-Mvalue* Mcosh(Mvalue*  _value){//Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mcosh(Mvalue*  _value){//DECLARE_OWNER(__LINE__);
 	if(_value!=NULL){
 		if(_value->type==VT_FLOAT)return _getFloatValue(coshl(_value->value._float->ld));
 		if(_value->type==VT_INTEGER)return _getFloatValue(cosh(_value->value._integer->ll));
@@ -364,7 +364,7 @@ Mvalue* Mcosh(Mvalue*  _value){//Mallocationowner owner=getOwner(__LINE__);
  * @param _value 
  * @return Mvalue* the hyperbolic sine of \p _value
  */
-Mvalue* Msinh(Mvalue*  _value){//Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Msinh(Mvalue*  _value){//DECLARE_OWNER(__LINE__);
 	if(_value!=NULL){
 		if(_value->type==VT_FLOAT)return _getFloatValue(sinhl(_value->value._float->ld));
 		if(_value->type==VT_INTEGER)return _getFloatValue(sinh(_value->value._integer->ll));
@@ -374,7 +374,7 @@ Mvalue* Msinh(Mvalue*  _value){//Mallocationowner owner=getOwner(__LINE__);
 	}
 	return NULL;
 }/* VALIDATED */
-Mvalue* Mtanh(Mvalue*  _value){//Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mtanh(Mvalue*  _value){//DECLARE_OWNER(__LINE__);
 	if(_value!=NULL){
 		if(_value->type==VT_FLOAT)return _getFloatValue(tanhl(_value->value._float->ld));
 		if(_value->type==VT_INTEGER)return _getFloatValue(tanh(_value->value._integer->ll));
@@ -390,7 +390,7 @@ Mvalue* Mtanh(Mvalue*  _value){//Mallocationowner owner=getOwner(__LINE__);
  * @param _value 
  * @return Mvalue* the exp of \p _value
  */
-Mvalue* Mexp(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mexp(Mvalue* _value){DECLARE_OWNER(__LINE__);
 	if(_value!=NULL){
 		if(_value->type==VT_FLOAT)return _getFloatValue(expl(_value->value._float->ld));
 		if(_value->type==VT_INTEGER)return _getFloatValue(exp(_value->value._integer->ll));
@@ -423,7 +423,7 @@ Mvalue* Mexp(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
  * @param _value 
  * @return Mvalue* the decimal exp of \p _value
  */
-Mvalue* Mdexp(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mdexp(Mvalue* _value){DECLARE_OWNER(__LINE__);
 	if(_value!=NULL){
 		if(_value->type==VT_FLOAT)return _getFloatValue(expl(_value->value._float->ld));
 		if(_value->type==VT_INTEGER)return _getFloatValue(exp(_value->value._integer->ll));
@@ -446,7 +446,7 @@ Mvalue* Mdexp(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
  * @param _value 
  * @return Mvalue* returns the natural logarithm of \p _value
  */
-Mvalue* Mlog(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mlog(Mvalue* _value){DECLARE_OWNER(__LINE__);
 	if(_value!=NULL){
 		if(_value->type==VT_FLOAT)return _getFloatValue(logl(_value->value._float->ld));
 		if(_value->type==VT_INTEGER)return _getFloatValue(log(_value->value._integer->ll));
@@ -477,7 +477,7 @@ Mvalue* Mlog(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
  * @param _value 
  * @return Mvalue* the log10 of \p _value
  */
-Mvalue* Mlog10(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mlog10(Mvalue* _value){DECLARE_OWNER(__LINE__);
 	if(_value!=NULL){
 		if(_value->type==VT_FLOAT)return _getFloatValue(log10l(_value->value._float->ld));
 		if(_value->type==VT_INTEGER)return _getFloatValue(log10(_value->value._integer->ll));
@@ -508,7 +508,7 @@ Mvalue* Mlog10(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
  * @param _value 
  * @return Mvalue* the sqrt of \p _value
  */
-Mvalue* Msqrt(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Msqrt(Mvalue* _value){DECLARE_OWNER(__LINE__);
 	if(_value!=NULL){
 		if(_value->type==VT_FLOAT)return _getFloatValue(sqrtl(_value->value._float->ld));
 		if(_value->type==VT_INTEGER)return _getFloatValue(sqrt(_value->value._integer->ll));
@@ -580,7 +580,7 @@ static Mvalue* powll(long long ll1,long long ll2){
  * @param _exponentValue 
  * @return Mvalue* \p _value to the power of \p _exponentValue
  */
-Mvalue* Mpow(Mvalue* _value,Mvalue* _exponentValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mpow(Mvalue* _value,Mvalue* _exponentValue){DECLARE_OWNER(__LINE__);
 	if(_value!=NULL&&_exponentValue!=NULL){
 		if(_value->type==VT_INTEGER&&_exponentValue->type==VT_INTEGER)return powll(_value->value._integer->ll,_exponentValue->value._integer->ll);
 		if(_value->type==VT_FLOAT&&_exponentValue->type==VT_FLOAT)return _getFloatValue(powl(_value->value._float->ld,_exponentValue->value._float->ld));
@@ -595,7 +595,7 @@ Mvalue* Mpow(Mvalue* _value,Mvalue* _exponentValue){Mallocationowner owner=getOw
  * @param _value 
  * @return Mvalue* the logical not of \p _value
  */
-Mvalue* Mnot(Mvalue* _value){//Mallocationowner owner=getOwner(__LINE__); // not a value
+Mvalue* Mnot(Mvalue* _value){//DECLARE_OWNER(__LINE__); // not a value
 	if(_value!=NULL){
 		if(_value->type==VT_INTEGER)return _getIntegerValue(!_value->value._integer->ll);
 		if(_value->type==VT_ARRAY)return _getValueOfArray(appliedToArray(_value->value._array,Mnot,VT_UNDEFINED));
@@ -611,7 +611,7 @@ Mvalue* Mnot(Mvalue* _value){//Mallocationowner owner=getOwner(__LINE__); // not
  * @param _value 
  * @return Mvalue* the binary not of \p _value
  */
-Mvalue* Mbnot(Mvalue* _value){//Mallocationowner owner=getOwner(__LINE__); // not a value
+Mvalue* Mbnot(Mvalue* _value){//DECLARE_OWNER(__LINE__); // not a value
 	if(_value!=NULL){
 		if(_value->type==VT_INTEGER)return _getIntegerValue(~_value->value._integer->ll);
 		if(_value->type==VT_ARRAY)return _getValueOfArray(appliedToArray(_value->value._array,Mbnot,VT_UNDEFINED));
@@ -753,7 +753,7 @@ Mvalue* Mlen(Mvalue* _value){
  * @param newlength_value 
  * @return Mvalue* M_TRUE if the length of \p _value was successfully set to \p newlength_value, M_FALSE or M_LL_INVALID otherwise
  */
-Mvalue* Msetlen(Mvalue* _value,Mvalue* newlength_value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Msetlen(Mvalue* _value,Mvalue* newlength_value){DECLARE_OWNER(__LINE__);
 	// a length should always be a nonnegative integer
 	long long result=M_LL_INVALID;
 	if(_value!=NULL){
@@ -908,7 +908,7 @@ Mvalue* Msetlen(Mvalue* _value,Mvalue* newlength_value){Mallocationowner owner=g
  * @param textcount 
  * @return char** the C strings splitting \p textsValue and the number of texts returned in \p *textcount
  */
-static char** _getTexts(Mvalue* textsValue,unsigned long long * textcount){Mallocationowner owner=getOwner(__LINE__);
+static char** _getTexts(Mvalue* textsValue,unsigned long long * textcount){DECLARE_OWNER(__LINE__);
 	char** _texts=NULL;
 	if(textcount!=NULL){
 		*textcount=0;
@@ -1022,7 +1022,7 @@ static void freetexts(char** const texts,unsigned long long textcount,Mallocatio
  * @param itemwrappercount 
  * @return Mlist* 
  */
-static Mlist* splits(char** const texts,unsigned long long textcount,char** const separators,unsigned long long separatorcount,char** const itemwrappers,unsigned long long itemwrappercount){Mallocationowner owner=getOwner(__LINE__);
+static Mlist* splits(char** const texts,unsigned long long textcount,char** const separators,unsigned long long separatorcount,char** const itemwrappers,unsigned long long itemwrappercount){DECLARE_OWNER(__LINE__);
 	if(texts!=NULL&&textcount>0&&separators!=NULL&&separatorcount>0){
 		// every element in the split text list will be a list (of texts)
 		Mlist* _splitTextsList=owned_list(_getListOfType(VT_LIST),owner);
@@ -1130,7 +1130,7 @@ static Mlist* splits(char** const texts,unsigned long long textcount,char** cons
  * @param _itemwrapperValue 
  * @return Mvalue* \p _textValue split using separators in \p _separatorValue and item wrappers in \p _itemwrapperValue
  */
-Mvalue* Msplit(Mvalue* _textValue,Mvalue* _separatorValue,Mvalue* _itemwrapperValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Msplit(Mvalue* _textValue,Mvalue* _separatorValue,Mvalue* _itemwrapperValue){DECLARE_OWNER(__LINE__);
 	bool report=(amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_FUNCTIONS));
 	if(_textValue!=NULL&&_separatorValue!=NULL){
 		Mlist* _splitTextsList=NULL;
@@ -1232,7 +1232,7 @@ Mvalue* Mfacd(Mvalue* _value){
  * @param _value 
  * @return Mvalue* 
  */
-Mvalue* Mfac(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mfac(Mvalue* _value){DECLARE_OWNER(__LINE__);
 	if(NULL==_value){
 		if(amVerboseDebugging())
 			q2outputInfo("No argument to factorial() function!");
@@ -1312,7 +1312,7 @@ Mvalue* Mfac(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
  * @param _value 
  * @return Mvalue* the number of characters written
  */
-Mvalue* Moutput(Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Moutput(Mvalue* _value){DECLARE_OWNER(__LINE__);
 	Mstring* _valueText=owned_string(_getValueText(_value,true,true),owner);
 	long long result=string_length(_valueText);
 	if(result>0)output("%s",string(_valueText));
@@ -1413,7 +1413,7 @@ const Mbiginteger* getBigintegerRandMaxPlusOne(){
  * 
  * @return Mvalue* a random M big integer in [0,RAND_MAX]
  */
-Mvalue* Mrand(){Mallocationowner owner=getOwner(__LINE__); // to return a random value between 0 and 1
+Mvalue* Mrand(){DECLARE_OWNER(__LINE__); // to return a random value between 0 and 1
 	Mbiginteger* _randmaxplusone=getBigintegerRandMaxPlusOne();
 	if(_randmaxplusone!=NULL){
 		Mbiginteger* _num=owned_biginteger(_getBiginteger(rand()),owner);
@@ -1433,7 +1433,7 @@ Mvalue* Mrand(){Mallocationowner owner=getOwner(__LINE__); // to return a random
  * @param upper the upper bound to the returned integer
  * @return long long a non-negative random integer below \b upper
  */
-static long long randominteger(long long upper){Mallocationowner owner=getOwner(__LINE__);
+static long long randominteger(long long upper){DECLARE_OWNER(__LINE__);
 	// ASSERT upper should be in (0,RAND_MAX]
 	long long r=M_LL_INVALID;
 	Mbiginteger* _randmaxplusone=getBigintegerRandMaxPlusOne(); // will remain owned so the rational will not free it
@@ -1470,7 +1470,7 @@ static long long randominteger(long long upper){Mallocationowner owner=getOwner(
  * @param _upperValue 
  * @return Mvalue* a random integer in [0,_upperValue], or M_LL_INVALID on failure
  */
-Mvalue* Mirand(Mvalue* _upperValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mirand(Mvalue* _upperValue){DECLARE_OWNER(__LINE__);
 	if(_upperValue!=NULL){
 		if(_upperValue->type==VT_ARRAY)return _getValueOfArray(appliedToArray(_upperValue->value._array,Mirand,VT_UNDEFINED));
 		if(_upperValue->type==VT_LIST)return _getValueOfList(appliedToList(_upperValue->value._list,Mirand,VT_UNDEFINED));
@@ -1491,7 +1491,7 @@ Mvalue* Mirand(Mvalue* _upperValue){Mallocationowner owner=getOwner(__LINE__);
  * @param _countValue 
  * @return Mvalue* a list with \p _countValue random integer values
  */
-Mvalue* Mrands(Mvalue* _countValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mrands(Mvalue* _countValue){DECLARE_OWNER(__LINE__);
 	long long count=getValueInteger(_countValue);
 	if(count>0){
 		Marray* _randarray=owned_array(_getArray("Mrands",count,NULL),owner);
@@ -1516,7 +1516,7 @@ Mvalue* Mrands(Mvalue* _countValue){Mallocationowner owner=getOwner(__LINE__);
  * @param _upperValue 
  * @return Mvalue* an array of \p _countValue random integers in [0,_upperValue]
  */
-Mvalue* Mirands(Mvalue* _countValue,Mvalue* _upperValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mirands(Mvalue* _countValue,Mvalue* _upperValue){DECLARE_OWNER(__LINE__);
 	long long count=getValueInteger(_countValue);
 	if(count>0){
 		long long upper=getValueInteger(_upperValue);
@@ -1562,7 +1562,7 @@ Mvalue* Msrand(Mvalue* _seedValue){
 }
 
 // MDH@14OCT2025: some Collatz Conjecture functions
-Mvalue* Mcollatz(Mvalue* oddValue,Mvalue* oddsOnlyValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mcollatz(Mvalue* oddValue,Mvalue* oddsOnlyValue){DECLARE_OWNER(__LINE__);
 	Mvalue* resultValue=NULL;
 	if(oddValue!=NULL){
 		long long oddsOnly=getValueInteger(oddsOnlyValue);
@@ -1628,7 +1628,7 @@ Mvalue* Mcollatz(Mvalue* oddValue,Mvalue* oddsOnlyValue){Mallocationowner owner=
 	return resultValue;
 }
 
-Mvalue* Mccworstodds(Mvalue* maxstepsValue,Mvalue* minstepsValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mccworstodds(Mvalue* maxstepsValue,Mvalue* minstepsValue){DECLARE_OWNER(__LINE__);
 	Mlist* _resultList=NULL;
 	if(maxstepsValue!=NULL){
 		long long minsteps=getValueInteger(minstepsValue);

@@ -14,8 +14,9 @@ extern volatile sig_atomic_t continue_executing,continue_inputting;
 // we can define the module ids in an enumeration
 
 // MDH@18MAY2020: every 'module' i.e. file should get a unique module id to be used for generating pointer ownership ids
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return(Mallocationowner){MI_SHELL,id};}
-
+#endif
 Mvalue* NULL_value=NULL;
 // prototype definition of getValueOfExpression() so we can call it from getValueOfList() and getValueOfMap()
 
@@ -2257,12 +2258,14 @@ Mtoken* commandCharacterAppended(Mcommand* command/*,Mallocationowner owner_comm
 
 		// MDH@29FEB2024: a binary operator token is never 3 characters
 		if(newTokenType>=TT_BINARY_aeru&&newTokenType<=TT_BINARY_Aeru&&newTokenType==lastCommandToken->type){
-			(*inputInfoFunction)("Binary operator continuation.");
+			if(inputInfoFunction)
+				(*inputInfoFunction)("Binary operator continuation.");
 			if(lastCommandToken->significantCharacterCount>=2||string_length(lastCommandToken->text)>=2){
 				finishToken(lastCommandToken);
 				newTokenType=TT_ERROR;
 				/////if(*inputErrorFunction)
-				(*inputErrorFunction)("A binary operator may contain at most 2 characters.");
+				if(inputErrorFunction)
+					(*inputErrorFunction)("A binary operator may contain at most 2 characters.");
 				// TODO should be finish the binary operator token?????
 			}
 		}
@@ -2487,6 +2490,7 @@ Mtoken* commandCharacterAppended(Mcommand* command/*,Mallocationowner owner_comm
 									(*inputErrorFunction)("Failed to register function call '%s'.",functionName);
 								*/
 							}else
+								if(inputErrorFunction)
 								(*inputErrorFunction)("No function in front of function call.");
 							break;
 						case TT_END_OF_FUNCTION_CALL:
@@ -2818,7 +2822,7 @@ size_t checkCommand(Mcommand const * const command,Mallocationowner owner_comman
 			notownedtoken=checkToken(token,owner_command);
 			if(notownedtoken){
 				if(notownedtoken&1)
-					q2output("Token '%s' not owned!",(token->text!=NULL?string(token->text):'?'));
+					q2output("Token '%s' not owned!",(token->text!=NULL?string(token->text):"?"));
 				notowned+=2;
 			}
 			token=token->next;
@@ -7025,7 +7029,7 @@ Mvaluereference* _getValueReference(char* info,TokenType endTokenTypes[],uint8_t
 								// MDH@02NOV2019: making the list weak
 								functionCallArgumentList=owned_list(listMadeWeak(_getListOfType(VT_UNDEFINED)),owner); // creating a list
 								if(functionCallArgumentList!=NULL&&appendedToList(functionCallArgumentList,owner,_functionArgumentsValue,M_LL_INVALID)<=0){
-									q2outputMessage(M_ERROR_PREFIX,"Failed to create the to %s expression list.\n",string(_significantTokenText));
+									q2outputMessage(M_ERROR_PREFIX,"Failed to create the to %s expression list.\n",_significantTokenText);
 									FREE_LIST(functionCallArgumentList,owner);
 									functionCallArgumentList=NULL; // so nothing will get done!!
 								}
@@ -7563,9 +7567,10 @@ long double getRealPowerValue(long double base,Mvalue* _powerValue){
 			case VT_DECIMAL:return powl(base,getDecimalLongDouble(_powerValue->value._decimal));
 			case VT_RATIONAL:
 				{
-					long double power=powl(mp_get_long_double(_powerValue->value._rational->num),power);
+					// MDH@12DEC2026 TODO is this correct
+					long double power=mp_get_long_double(_powerValue->value._rational->num);
 					if(_powerValue->value._rational->den!=NULL)
-						power/=powl(mp_get_long_double(_powerValue->value._rational->den),power);
+						power/=mp_get_long_double(_powerValue->value._rational->den);
 					return powl(base,power);
 				}
 			case VT_FLOAT:return powl(base,_powerValue->value._float->ld);
@@ -10057,9 +10062,10 @@ static Marray* _getScalarRangeArray(Mvalue* firstRangeValue,Mvalue* lastRangeVal
 						if(report){
 							q2outputValue("Determining the integers in [",integerrangeValue,",");
 							q2outputValue(NULL,lastIntegerRangeValue,"].\n");
+							/*
 							if(inputCharReadFunction){
 								char c;output("%s...","Press Ctrl-C to stop or any other key to continue");(*inputCharReadFunction)(&c);if(c==3)return NULL;
-							}
+							}*/
 						}
 						long long lastRangeInteger=getValueInteger(lastIntegerRangeValue);
 						if(lastRangeInteger==M_LL_INVALID)return NULL;
@@ -10146,7 +10152,7 @@ Mvalue* Mrange(Mvalue* fromValue,Mvalue* toValue,Mvalue* stepValue){DECLARE_OWNE
 		if(NULL==stepValue)stepValue=getValueOneOfType(fromValue->type);
 		if(stepValue!=NULL){
 			Mvalue* lastRangeValue=fromValue;
-			while(1){
+			while(continue_executing){
 				Mvalue* nextRangeValue=Madd(lastRangeValue,stepValue);
 				if(NULL==nextRangeValue){q2outputError("Failed to complete the range of values");break;}
 				// if _nextRangeDecimal is above (or below) toDecimal we do NOT add it
@@ -10158,6 +10164,10 @@ Mvalue* Mrange(Mvalue* fromValue,Mvalue* toValue,Mvalue* stepValue){DECLARE_OWNE
 					break;
 				}
 				lastRangeValue=nextRangeValue;
+			}
+			if(!continue_executing){
+				FREE_LIST(_rangeList,owner);
+				return NULL;
 			}
 		}else
 			q2outputError("Failed to initialize the unit increment");
@@ -10207,7 +10217,7 @@ Mvalue* Mdrange(Mvalue* fromValue,Mvalue* toValue,Mvalue* stepValue){DECLARE_OWN
 		}
 		if(_stepDecimal!=NULL){
 			Mdecimal* lastRangeDecimal=fromDecimal;
-			while(1){
+			while(continue_executing){
 				Mdecimal* _nextRangeDecimal=owned_decimal(_getDecimalSum(lastRangeDecimal,_stepDecimal),owner);
 				if(NULL==_nextRangeDecimal){q2outputError("Failed to complete the range of values");break;}
 				// if _nextRangeDecimal is above (or below) toDecimal we do NOT add it
@@ -10224,6 +10234,10 @@ Mvalue* Mdrange(Mvalue* fromValue,Mvalue* toValue,Mvalue* stepValue){DECLARE_OWN
 			}
 			// free _stepDecimal if we created it here
 			if(stepDecimal==NULL)FREE_DECIMAL(_stepDecimal,owner);
+			if(!continue_executing){
+				FREE_LIST(_rangeList,owner);
+				return NULL;
+			}
 		}else
 			q2outputError("Failed to initialize the unit increment");
 	}
@@ -10240,6 +10254,7 @@ Mvalue* Mdrange(Mvalue* fromValue,Mvalue* toValue,Mvalue* stepValue){DECLARE_OWN
  */
 Mvalue* Mirange(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	if(NULL==_value1||NULL==_value2)return NULL;
+	// DEBUGGING outputValue("'",_value1,"' ");outputValue("'",_value2,"'");
 	if(_value1->type==VT_MAP||_value2->type==VT_MAP)return NULL; // neither operand can be a map for sure
 	if(_value1->type==VT_REFERENCE||_value2->type==VT_REFERENCE)return NULL; // neither operand can be a reference for sure
 	if(_value1->type==VT_FUNCTION||_value2->type==VT_FUNCTION)return NULL; // neither operand can be a function for sure
@@ -10359,6 +10374,7 @@ Mvalue* Mirange(Mvalue* _value1,Mvalue* _value2){DECLARE_OWNER(__LINE__);
 	}
 	if(_value2->type==VT_LIST)return _appliedToList2(_value1,_value2->value._list,Mirange,false);
 	// now we're dealing with scalars
+	// DEBUGGING output("Dealing with scalars.\n");
 	return _getValueOfArray(_getScalarRangeArray(_value1,_value2,&up));
 	// replacing: return _getValueOfList(_getScalarRangeList(_value1,_value2,&up));
 	// it depends on whether _value1 is smaller than _value2 whether we'll be going up or down
@@ -14783,7 +14799,7 @@ Mvalue* Mmemstats(){DECLARE_OWNER(__LINE__);
 				if(NULL==_typeSizesMap)continue;
 				size_t categoryCount=typeSizes[0].class;
 				for(size_t categoryIndex=1;categoryIndex<=categoryCount;categoryIndex++){
-					snprintf(countindexString,20,"%d",typeSizes[categoryIndex].class);
+					snprintf(countindexString,20,"%zu",typeSizes[categoryIndex].class);
 					if(appendedToMap(_typeSizesMap,owner,countindexString,_getIntegerValue(typeSizes[categoryIndex].count))!=M_TRUE)
 						q2outputMessage(M_ERROR_PREFIX,"Failed to register the number of allocations of type #%d of size '%s'.",countIndex,countindexString);
 				}
@@ -17264,7 +17280,7 @@ bool shellInitialized(char const * const settingCharacters,char const * const lo
 //                them in a separate module at some point
 const int8_t NUMBER_OF_BLOCK_KEYWORDS=7;
 
-const enum BLOCK_KEYWORD_INDICES {M_KW_FOR,M_KW_WHILE,M_KW_IF,M_KW_ELIF,M_KW_ELSE,M_KW_END,M_KW_ENDALL};
+enum BLOCK_KEYWORD_INDICES {M_KW_FOR,M_KW_WHILE,M_KW_IF,M_KW_ELIF,M_KW_ELSE,M_KW_END,M_KW_ENDALL};
 
 const char * const BLOCK_KEYWORDS[NUMBER_OF_BLOCK_KEYWORDS]={"for","while","if","elif","else","end","endall"};
 

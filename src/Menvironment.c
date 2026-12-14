@@ -9,9 +9,9 @@
 #include "Menvironment.h"
 
 extern unsigned long long M_MODULE_DEBUGGING;
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_ENVIRONMENT,id};}
-
+#endif
 // externally (in M.c) defined constants
 extern const long long M_LL_INVALID,M_LL_MIN,M_LL_MAX,M_TRUE,M_FALSE;
 extern const long double M_LD_Q_EPS; // the threshold for accepting a rational approximation of a long double
@@ -39,12 +39,12 @@ extern const char * const M_LOCALE_SETTINGS_VARIABLE_NAME; // MDH@05DEC2020
 // MDH@03FEB2020: now wrapped inside a value
 /**
  * @brief the global M value wrapping the execution environment
- * 
+ *
  */
 static Mvalue* _executionEnvironmentValue=NULL;
 /**
  * @brief returns the current execution environment
- * 
+ *
  * @return Menvironment* the current execution environment
  */
 Menvironment* getExecutionEnvironment(){
@@ -53,13 +53,13 @@ Menvironment* getExecutionEnvironment(){
 // MDH@31MAY2020: the execution environment hangs inside a value
 /**
  * @brief returns the owner of any execution environment
- * 
+ *
  * @return Mallocationowner the owner of any execution environment
  */
 Mallocationowner getOwnerExecutionEnvironment(){return Msubowner(getValueOwner(),1);}
 /**
  * @brief returns the name of the current execution environment
- * 
+ *
  * @return Mstring* the name of the current execution environment
  */
 Mstring* _getExecutionEnvironmentName(){
@@ -67,12 +67,12 @@ Mstring* _getExecutionEnvironmentName(){
 }
 /**
  * @brief outputs the current execution environment name prefixed by \p prefix, and suffixed by \p suffix
- * 
- * @param prefix 
- * @param suffix 
+ *
+ * @param prefix
+ * @param suffix
  * @return the number of characters output
  */
-size_t outputExecutionEnvironmentName(char* prefix,char* suffix){Mallocationowner owner=getOwner(__LINE__);
+size_t outputExecutionEnvironmentName(char* prefix,char* suffix){DECLARE_OWNER(__LINE__);
 	size_t written=0;
 	Mstring* _environmentName=owned_string(_getExecutionEnvironmentName(),owner);
 	if(_environmentName!=NULL){
@@ -87,12 +87,12 @@ size_t outputExecutionEnvironmentName(char* prefix,char* suffix){Mallocationowne
 // MDH@21OCT2020: which is a serious problem as it isn't (at least not for function execution environments) but fixed that just now
 /**
  * @brief pushes M environment \p _environment on the stack of active environments
- * 
- * @param _environment 
+ *
+ * @param _environment
  * @return true on success
  * @return false on failure
  */
-bool pushExecutionEnvironment(Menvironment * const _environment){Mallocationowner owner=getOwner(__LINE__);
+bool pushExecutionEnvironment(Menvironment * const _environment){DECLARE_OWNER(__LINE__);
 	// MDH@21APR2024: if the environment is NOT disowned we output a warning!!!
 	//                NOTE _getValueOfEnvironment will still host _environment inside a value
 	//                but this is not recommended!!!
@@ -134,7 +134,7 @@ bool pushExecutionEnvironment(Menvironment * const _environment){Mallocationowne
 //				so it can be used as 'object'
 /**
  * @brief returns the popped execution environment wrapper
- * 
+ *
  * @return Mvalue* the popped execution environment wrapper
  */
 Mvalue* popExecutionEnvironment(){
@@ -142,7 +142,7 @@ Mvalue* popExecutionEnvironment(){
 	if(NULL==_executionEnvironment){q2outputBug("No environment left to pop!");return NULL;} // nothing to pop
 	// NOTE only execution environments that have a parent can be popped!!!
 	// MDH@03FEB2020: freeing the current execution environment value will NULL the execution field (i.e. releasing the reference to the environment it points to), so by remembering it here, we can use it AFTER the free_value call
-	Mvalue* _nextExecutionEnvironmentValue=_executionEnvironment->execution; 
+	Mvalue* _nextExecutionEnvironmentValue=_executionEnvironment->execution;
 	if(NULL==_nextExecutionEnvironmentValue){q2outputBug("Can't pop the top-most environment!");return NULL;}
 	// OOPS the following is wrong because only the garbage collector is allowed to free values: free_value(_executionEnvironmentValue); // MDH@03FEB2020 replacing: free_environment(_executionEnvironment); // TODO I guess we won't be needing this execution environment any more????
 	// MDH@03FEB2020 by assigning to _executionEnvironmentValue the reference count to the environment is incremented again so it will not be 'garbage collected'!!!!
@@ -154,15 +154,15 @@ Mvalue* popExecutionEnvironment(){
 }/* NOT VALIDATED */
 /**
  * @brief returns the M value wrapping the current environment
- * 
- * @return Mvalue* 
+ *
+ * @return Mvalue*
  */
 Mvalue* getEnvironment(){
 	return _executionEnvironmentValue;
 }/* VALIDATED */
 /**
  * @brief returns the expression token of the current execution environment
- * 
+ *
  * @return Mtoken* the expression token of the current execution environment
  */
 Mtoken* getEnvironmentExpressionToken(){
@@ -172,8 +172,8 @@ Mtoken* getEnvironmentExpressionToken(){
 	return(executionEnvironment?executionEnvironment->expressionToken:NULL);
 }/* VALIDATED */
 /**
- * @brief returns the current environment expression token after updating it to the next expression token 
- * 
+ * @brief returns the current environment expression token after updating it to the next expression token
+ *
  * @return Mtoken* the current environment expression token
  */
 Mtoken* nextEnvironmentExpressionToken(){
@@ -186,8 +186,8 @@ Mtoken* nextEnvironmentExpressionToken(){
 // read access to the elements defined in an environment
 /**
  * @brief returns the total number of variables in M environment \p _environment and all its parent environments
- * 
- * @param _environment 
+ *
+ * @param _environment
  * @return uint32_t the total number of variables in M environment \p _environment and all its parent environments
  */
 uint32_t getNumberOfVariables(Menvironment const * const _environment){
@@ -200,12 +200,12 @@ uint32_t getNumberOfVariables(Menvironment const * const _environment){
 // TODO check whether to use (Mstring*)OWNED or owned_string
 /**
  * @brief returns an M string containing the names of all variables in M environment \p _environment and all its parent environments separated by \p sep
- * 
- * @param _environment 
- * @param sep 
+ *
+ * @param _environment
+ * @param sep
  * @return Mstring* the names of all variables in M environment \p _environment and all its parent environments separated by \p sep
  */
-Mstring* _getVariableNames(Menvironment const * const _environment,const char* const sep){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getVariableNames(Menvironment const * const _environment,const char* const sep){DECLARE_OWNER(__LINE__);
 	Mstring* _variableNames=NULL;
 	if(_environment!=NULL&&sep){
 		_variableNames=owned_string(__string(),owner);
@@ -240,11 +240,11 @@ Mstring* _getVariableNames(Menvironment const * const _environment,const char* c
 //				how about prefixing the name of the variable with the name of the environment it is part of???
 /**
  * @brief returns an M list containing the names of all variables in M environment \p environment
- * 
- * @param environment 
+ *
+ * @param environment
  * @return Mlist* the names of all variables in M environment \p environment
  */
-Mlist* _getVariableNamesList(Menvironment* environment){Mallocationowner owner=getOwner(__LINE__);
+Mlist* _getVariableNamesList(Menvironment* environment){DECLARE_OWNER(__LINE__);
 	if(environment!=NULL){
 		Mlist* _variableNamesList=owned_list(_getListOfType(VT_TEXT),owner);
 		if(_variableNamesList!=NULL){
@@ -271,11 +271,11 @@ Mlist* _getVariableNamesList(Menvironment* environment){Mallocationowner owner=g
 }
 /**
  * @brief returns an M map containing the names of all variables in M environment \p environment and all its parents by environment name
- * 
- * @param environment 
+ *
+ * @param environment
  * @return Mmap* the names of all variables in M environment \p environment and all its parents by environment name
  */
-Mmap* _getVariableNamesMap(Menvironment const * const environment){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getVariableNamesMap(Menvironment const * const environment){DECLARE_OWNER(__LINE__);
 	// how about returning for each environment that is active an attribute in a map?
 	// first get the map of the parent
 	Mmap* _variableNamesMap=(environment!=NULL?owned_map(_getMapOfType(VT_UNDEFINED),owner):NULL);
@@ -300,7 +300,7 @@ Mmap* _getVariableNamesMap(Menvironment const * const environment){Mallocationow
 	return NULL;
 }
 
-Mlist* getTableLines(Mlist const * const tableList,Mlist const * const minColumnWidthsList){Mallocationowner owner=getOwner(__LINE__);
+Mlist* getTableLines(Mlist const * const tableList,Mlist const * const minColumnWidthsList){DECLARE_OWNER(__LINE__);
 	if(tableList!=NULL&&(tableList->valuetype==VT_LIST||tableList->valuetype==VT_ARRAY)){
 		Mlistelement* tableListelement=tableList->_first;
 		Mvalue* tablerowValue=(tableListelement!=NULL?tableListelement->_value:NULL);
@@ -444,7 +444,7 @@ Mlist* getTableLines(Mlist const * const tableList,Mlist const * const minColumn
 							FREE_STRING(_rowString,owner);
 						}
 						/* replacing:
-						// ready to show the data rows 
+						// ready to show the data rows
 						while(tableListelement->_next!=NULL){
 							tableListelement=tableListelement->_next;
 							tablerowValue=tableListelement->_value;
@@ -516,11 +516,11 @@ Mlist* getTableLines(Mlist const * const tableList,Mlist const * const minColumn
 // MDH@25NOV2019: the first example of a list which is constructed as a table is the the values() table
 /**
  * @brief outputs an M list \p table containing a table
- * 
+ *
  * @param table the table to output
  * @return the number of characters written
  */
-size_t outputTable(Mlist const * const tableList){Mallocationowner owner=getOwner(__LINE__);
+size_t outputTable(Mlist const * const tableList){DECLARE_OWNER(__LINE__);
 	size_t written=0;
 	Mlist* _tableLinesList=owned_list(getTableLines(tableList,NULL),owner);
 	if(_tableLinesList!=NULL){
@@ -540,7 +540,7 @@ size_t outputTable(Mlist const * const tableList){Mallocationowner owner=getOwne
 }
 /**
  * @brief the hexadecimal characters strings of integer 0 through 127
- * 
+ *
  */
 const char* HEXCHARS[]={
 	"00","01","02","03","04","05","06","07","08","09","0A","0B","0C","0D","0E","0F",
@@ -554,11 +554,11 @@ const char* HEXCHARS[]={
 	};
 /** TODO
  * @brief returns an M list containing a table using the keys in \p variableNamesMapValue as variable names
- * 
- * @param variableNamesMapValue 
- * @return Mlist* 
+ *
+ * @param variableNamesMapValue
+ * @return Mlist*
  */
-Mlist* _getValuesTable(Mvalue* variableNamesMapValue){Mallocationowner owner=getOwner(__LINE__);
+Mlist* _getValuesTable(Mvalue* variableNamesMapValue){DECLARE_OWNER(__LINE__);
 	// MDH@25NOV2019: we should get the allocation types and counts asap (otherwise they will change), unless they are passed in
 	Mallocationtype* _allocationTypes=_getAllocationTypes();
 	// MDH@14APR2020 now present in the allocation types: t_count* _allocationcounts=_getAllocationCounts();
@@ -637,11 +637,11 @@ Mlist* _getValuesTable(Mvalue* variableNamesMapValue){Mallocationowner owner=get
 }
 /** TODO
  * @brief returns the values map
- * 
- * @param variableNamesMapValue 
- * @return Mmap* 
+ *
+ * @param variableNamesMapValue
+ * @return Mmap*
  */
-Mmap* _getValuesMap(Mvalue* variableNamesMapValue){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getValuesMap(Mvalue* variableNamesMapValue){DECLARE_OWNER(__LINE__);
 	Mmap* _valuesMap=(Mmap*)OWNED(_getMapOfType(VT_UNDEFINED),owner);
 	if(_valuesMap){
 		size_t numberOfAllocationTypes=getNumberOfAllocationTypes();
@@ -717,17 +717,17 @@ Mvariable* getVariable(Menvironment const * const _environment,char /*const*/ * 
 	// MDH@10MAR2020: taking care of variable names that end with @ which acts as dereference operator
 	size_t l=strlen(name);
 	// MDH@16APR2024: it's better to actually explicitly retrieve the variable map from the parent environment!! except that that map is NOT a variable itself
-	///////////if(l==1&&!strcmp(name,"`")&&_environment->_parent!=NULL)return _environment->_parent->value._environment->_variableMap; 
+	///////////if(l==1&&!strcmp(name,"`")&&_environment->_parent!=NULL)return _environment->_parent->value._environment->_variableMap;
 	// MDH@25OCT2020 removing: if(l==0){if(report)q2outputError("Undefined variable name");return NULL;}
 	// MDH@12MAR2020: if `name` refers to a property in a map variable we have to determine if that property exists or not and return it if it does
-	//				in combination with containsVariable() we decided to 
+	//				in combination with containsVariable() we decided to
 	// MDH@26SEP2023: the same as we did with predicting identifier continuation we should now also allow array/list indexes in the property name
 	char* nextPropertySeparator=strchr(name,M_PROPERTY_SEPARATOR_CHARACTER);
 	if(nextPropertySeparator!=NULL){
 		char* propertySeparator=name;
 		// the 'root' name must be a variable in the current (environment) variable map
 		*nextPropertySeparator='\0'; // MDH@26SEP2023: much easier then: propertySeparator[nextPropertySeparator-propertySeparator]='\0'; // pointer arithmetic
-		
+
 		// MDH@16APR2024: when propertySeparator starts with '`' we should skip looking for the variable in the current environment but look for the remainder in the parent environment
 		Mvariable* variable=NULL;
 		if(strlen(propertySeparator)==0||_environment->_parent==NULL||propertySeparator[0]!='`'){ // not a reference to a parent environment variable
@@ -743,7 +743,7 @@ Mvariable* getVariable(Menvironment const * const _environment,char /*const*/ * 
 		Mvalue* value=variable->_value; // should be a map, list or array
 		while(value!=NULL&&nextPropertySeparator!=NULL){
 			//////q2outputValue("'",value,"'");
-			propertySeparator=nextPropertySeparator+1; // the first position after the 'dot' so containing the 
+			propertySeparator=nextPropertySeparator+1; // the first position after the 'dot' so containing the
 			nextPropertySeparator=strchr(propertySeparator,M_PROPERTY_SEPARATOR_CHARACTER);
 			if(nextPropertySeparator!=NULL)*nextPropertySeparator='\0'; // replacing: propertySeparator[nextPropertySeparator-propertySeparator]='\0';
 			//////q2outputValue("'",value,"'");
@@ -770,6 +770,7 @@ Mvariable* getVariable(Menvironment const * const _environment,char /*const*/ * 
 			}else
 			if(value->type==VT_LIST){
 				Mlist* list=value->value._list;
+				long long index=atoll(propertySeparator); // MDH@12DEC2026 inserted because it wasn't computed here!!!
 				value=NULL;
 				Mlistelement* listelement=(list!=NULL?list->_first:NULL);
 				while(listelement!=NULL&&listelement->index<index)listelement=listelement->_next;
@@ -844,9 +845,9 @@ Mvariable* getVariable(Menvironment const * const _environment,char /*const*/ * 
 /**
  * @brief returns the name of the constant with name \p name in M environment \p _environment or one of its parents
  * @details if \p _environment is NULL the current execution environment is used
- * @param _environment 
- * @param name 
- * @param value 
+ * @param _environment
+ * @param name
+ * @param value
  * @return char* the name of the constant with name \p name in M environment \p _environment or one of its parents
  */
 char* getConstantWithValue(Menvironment const * const _environment,char * name,Mvalue* value){
@@ -881,15 +882,15 @@ char* getConstantWithValue(Menvironment const * const _environment,char * name,M
 }
 /**
  * @brief returns the text representation of the variables map in M environment \p _environment
- * 
- * @param _environment 
- * @param showcurlybraces 
- * @param showquotes 
- * @param showmissings 
- * @param showhiddenvariablevalues 
+ *
+ * @param _environment
+ * @param showcurlybraces
+ * @param showquotes
+ * @param showmissings
+ * @param showhiddenvariablevalues
  * @return Mstring* the text representation of the variables map in M environment \p _environment
  */
-Mstring* _getVariableMapText(Menvironment const * const _environment,bool showcurlybraces,bool showquotes,bool showmissings,bool showhiddenvariablevalues){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getVariableMapText(Menvironment const * const _environment,bool showcurlybraces,bool showquotes,bool showmissings,bool showhiddenvariablevalues){DECLARE_OWNER(__LINE__);
 	Menvironment* environment=(_environment!=NULL?_environment:getExecutionEnvironment());
 	Mmap* map=(environment!=NULL?environment->_variableMap:NULL);
 	Mstring* result=(map!=NULL?owned_string(__string(),owner):NULL);
@@ -908,7 +909,7 @@ Mstring* _getVariableMapText(Menvironment const * const _environment,bool showcu
 				if(showquotes)p=string_append_char(p,'\'');
 				p=string_append(p,_mapVariable->_name->chars);
 				if(showquotes)p=string_append_char(p,'\'');
-				// 
+				//
 				hidevalue=!showhiddenvariablevalues;
 				if(hidevalue){ // check if truely a variable to hide
 					long long hiddenvariableindex=M_NUMBER_OF_HIDDEN_VARIABLES;
@@ -928,7 +929,7 @@ Mstring* _getVariableMapText(Menvironment const * const _environment,bool showcu
 							/////output("Map element: %s",string(p));
 							// TODO technically NULL is also a value, so shouldn't be use the undefined value text????
 							if(_mapelementValueText!=NULL){
-								p=string_append(p,string(_mapelementValueText)); // append 
+								p=string_append(p,string(_mapelementValueText)); // append
 								FREE_STRING(_mapelementValueText,owner); // release AFTER copying over
 							}
 						}else // a 'symbolic' value
@@ -954,7 +955,7 @@ Mstring* _getVariableMapText(Menvironment const * const _environment,bool showcu
 /**
  * @brief returns M_TRUE if variable with name in \p nameValue exists in the current execution environment, M_FALSE or M_LL_INVALID otherwise
  * @details returns M_LL_INVALID if \p nameValue does not wrap a text
- * @param _nameValue 
+ * @param _nameValue
  * @return Mvalue* M_TRUE if variable with name in \p nameValue exists in the current execution environment, M_FALSE or M_LL_INVALID otherwise
  */
 Mvalue* Mvexists(Mvalue* _nameValue){
@@ -985,9 +986,9 @@ size_t getNumberOfMatchingCharacters(char const * s1,char const * s2){
 //                and not a map, and I want to accomodate for completion of map properties as well of those structures
 /**
  * @brief return the completion of variable name \p name in the current execution environment and its parents
- * 
- * @param name 
- * @param functionidentifiersaswell 
+ *
+ * @param name
+ * @param functionidentifiersaswell
  * @return Mstring* the completion of variable name \p name in the current execution environment and its parents
  */
 Mstring* _getCompletion(char * name,bool functionidentifiersaswell){
@@ -1070,7 +1071,7 @@ Mstring* _getCompletion(char * name,bool functionidentifiersaswell){
 						name=_period+1;
 					}
 					// ASSERT name does now no longer contain a period, and variableMap points to the map with variables to match with name
-					if(variableMap!=NULL){ 
+					if(variableMap!=NULL){
 						/////////outputMap("'",variableMap,"'");
 						l=strlen(name); // OOPS do NOT forget this!!!
 						////////output(name);//////outputMap(NULL,variableMap,NULL);
@@ -1152,7 +1153,7 @@ Mstring* _getCompletion(char * name,bool functionidentifiersaswell){
 											}
 										}else{ // completiontype==2
 											// don't add twice!!!
-											if(string_find_char(_completion,(*(functionname+l)),0)<0)if(NULL==string_append_char(_completion,*(functionname+l)))completiontype=0;			   
+											if(string_find_char(_completion,(*(functionname+l)),0)<0)if(NULL==string_append_char(_completion,*(functionname+l)))completiontype=0;
 										}
 										if(completiontype==0)break; // something went wrong
 									}
@@ -1191,15 +1192,15 @@ Mstring* _getCompletion(char * name,bool functionidentifiersaswell){
 /**
  * @brief adds a variable with name \p name to environment \p _environment with owner \p owner_environment of type \p valuetype and immutability \p immutable
  * @details uses the current execution environment when \p _environment is NULL
- * @param _environment 
- * @param owner_environment 
- * @param name 
- * @param valuetype 
- * @param immutable 
+ * @param _environment
+ * @param owner_environment
+ * @param name
+ * @param valuetype
+ * @param immutable
  * @return true on success
  * @return false on failure
  */
-bool addVariable(Menvironment * const _environment,Mallocationowner owner_environment,char * const name,Mvaluetype valuetype,bool immutable){Mallocationowner owner=getOwner(__LINE__);
+bool addVariable(Menvironment * const _environment,Mallocationowner owner_environment,char * const name,Mvaluetype valuetype,bool immutable){DECLARE_OWNER(__LINE__);
 	Mvariable* _variable=NULL;
 	if(name!=NULL){ // input valid MDH@25OCT2020: variable without name (i.e. strlen(name)==0) now allowed
 		// MDH@19MAR2020: if a property reference was accepted (even though the hosting variable does not exist or it's value is currently NULL) we can still create it, the map and the property in the map!!!!
@@ -1242,7 +1243,7 @@ bool addVariable(Menvironment * const _environment,Mallocationowner owner_enviro
 						Mmapelement* _lastVariableMapelement=map->_last;
 						if(_lastVariableMapelement!=NULL)
 							_lastVariableMapelement->_next=_variableMapelement;
-						else 
+						else
 							map->_first=_variableMapelement;
 						map->_last=_variableMapelement;
 						if(amVerboseDebugging())output("New map element added to environment variable map.\n");
@@ -1373,10 +1374,10 @@ bool addVariable(Menvironment * const _environment,Mallocationowner owner_enviro
 // MDH@25OCT2020: create environment with a nameless variable
 /**
  * @brief returns a new M environment
- * 
+ *
  * @return Menvironment* a new M environment
  */
-Menvironment* _getNewEnvironment(){Mallocationowner owner=getOwner(__LINE__); 
+Menvironment* _getNewEnvironment(){DECLARE_OWNER(__LINE__);
 	Menvironment* _environment=owned_environment(__environment(),owner);
 	if(_environment!=NULL){
 		// always ascertain to have a no-length variable in it
@@ -1395,7 +1396,7 @@ Menvironment* _getNewEnvironment(){Mallocationowner owner=getOwner(__LINE__);
  * @param _value
  * @returns true on success, false on failure
  */
-bool setValue(Menvironment const * const _environment,char /*const*/ * const name,Mvalue const * const _value){Mallocationowner owner=getOwner(__LINE__);
+bool setValue(Menvironment const * const _environment,char /*const*/ * const name,Mvalue const * const _value){DECLARE_OWNER(__LINE__);
 	bool report=(amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_ENVIRONMENT));
 	// NOTE _value is NOT allowed to be NULL, only created and not yet initialized variables have a _value equal to NULL
 	if(NULL==name||strlen(name)==0){q2outputError("Cannot set the value: no variable name");return false;}
@@ -1443,8 +1444,8 @@ bool setValue(Menvironment const * const _environment,char /*const*/ * const nam
 // TODO in time these essential methods might be moved to Mexecution.c/h
 /**
  * @brief returns the character equivalent of value type \p valuetype
- * @param valuetype 
- * @param immutable 
+ * @param valuetype
+ * @param immutable
  * @return char the character equivalent of value type \p valuetype
  */
 char getValueTypeCharacter(Mvaluetype valuetype,bool immutable){
@@ -1452,10 +1453,10 @@ char getValueTypeCharacter(Mvaluetype valuetype,bool immutable){
 }
 /**
  * @brief returns true if the composite value stored in \p value is immutable, false otherwise
- * 
- * @param value 
- * @return true 
- * @return false 
+ *
+ * @param value
+ * @return true
+ * @return false
  */
 bool isValueImmutable(Mvalue* value){
 	bool result=true; // by default any value is immutable
@@ -1470,14 +1471,14 @@ bool isValueImmutable(Mvalue* value){
 // MDH@14NOV2019: sometimes we need a setValue that does not use assignValue() because we do not want to copy the (composite) value passed in
 /**
  * @brief sets the value of variable with name \p name in M environment \p _environment to \p _value directly
- * 
- * @param _environment 
- * @param name 
- * @param _value 
+ *
+ * @param _environment
+ * @param name
+ * @param _value
  * @return true on success
  * @return false on failure
  */
-bool setVariable(Menvironment * const _environment,char * const name,Mvalue const * const _value){Mallocationowner owner=getOwner(__LINE__);
+bool setVariable(Menvironment * const _environment,char * const name,Mvalue const * const _value){DECLARE_OWNER(__LINE__);
 	// NOTE _value is NOT allowed to be NULL, only created and not yet initialized variables have a _value equal to NULL
 	// MDH@25OCT2020: the name of the variable may now be "" but of course it would need to exist!!!
 	if(!name){q2outputError("No variable specified to set the value of");return false;}
@@ -1523,10 +1524,10 @@ bool setVariable(Menvironment * const _environment,char * const name,Mvalue cons
 
 /**
  * @brief appends \p _value to list variable with name \p name in M environment \p _environment
- * 
- * @param _environment 
- * @param name 
- * @param _value 
+ *
+ * @param _environment
+ * @param name
+ * @param _value
  * @return long long the (positive) index of the added element, or 0 on failure
  */
 long long appendToListVariable(Menvironment const * const _environment,const char* const name,const Mvalue* const _value){
@@ -1581,12 +1582,12 @@ Mvalue** getValueHolder(Menvironment const * const _environment,char /*const*/ *
 // the names of the variables may be requested
 /**
  * @brief returns a M string containing the names of the functions in environment \p _environment and its parents separated by \p sep
- * 
- * @param _environment 
- * @param sep 
+ *
+ * @param _environment
+ * @param sep
  * @return Mstring* a M string containing the names of the functions in environment \p _environment and its parents separated by \p sep
  */
-Mstring* _getFunctionNames(Menvironment const * const _environment,const char* const sep){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getFunctionNames(Menvironment const * const _environment,const char* const sep){DECLARE_OWNER(__LINE__);
 	Mstring* _functionNames=NULL;
 	if(_environment!=NULL&&sep!=NULL){
 		_functionNames=owned_string(__string(),owner);
@@ -1620,9 +1621,9 @@ Mstring* _getFunctionNames(Menvironment const * const _environment,const char* c
 // MDH@04MAR2020: getFunction() is used to determine if some identifier name represents a function, which can now also be a variable which value is a(n anonymous) function
 /**
  * @brief returns the M function with name \p functionName in M environment \p _environment or its ancestors
- * 
- * @param _environment 
- * @param functionName 
+ *
+ * @param _environment
+ * @param functionName
  * @return Mfunction* the M function with name \p functionName in M environment \p _environment
  */
 Mfunction* getFunction(Menvironment const * _environment,char const * const functionName){
@@ -1664,7 +1665,7 @@ Mfunction* getFunction(Menvironment const * _environment,char const * const func
 /**
  * @brief returns the number of function parameters of the function with name \p functionName in the current execution environment
  * @details returns -1 if such a function does not exist or has no parameter map
- * @param functionName 
+ * @param functionName
  * @return long long the number of function parameters of the function with name \p functionName in the current execution environment
  */
 long long getNumberOfFunctionParameters(char const * const functionName){
@@ -1687,13 +1688,13 @@ Muserfunction* getUserfunction(const Menvironment* const _environment,const char
 // MDH@29OCT2020: with a local variables map now stored with the user function as well, we need to add these local variables to the returned function 'argument' map in which case they will mask any external variable with the same name
 /**
  * @brief returns a new argument map for the function \p _function using the list of argument names in \p _argumentList
- * 
- * @param _function 
- * @param _argumentList 
- * @param owner_functionargumentmap 
+ *
+ * @param _function
+ * @param _argumentList
+ * @param owner_functionargumentmap
  * @return Mmap* a new argument map for the function \p _function
  */
-Mmap* _getFunctionArgumentMap(Mfunction const * const _function,const Mlist* const _argumentList,Mallocationowner owner_functionargumentmap){Mallocationowner owner=getOwner(__LINE__);
+Mmap* _getFunctionArgumentMap(Mfunction const * const _function,const Mlist* const _argumentList,Mallocationowner owner_functionargumentmap){DECLARE_OWNER(__LINE__);
 	bool report=amVerboseDebugging();
 	Mmap* _functionArgumentMap=NULL;
 	// MDH@03MAR2020: _argumentList should also be allowed to be NULL (because then defaults would be used)
@@ -1716,7 +1717,7 @@ Mmap* _getFunctionArgumentMap(Mfunction const * const _function,const Mlist* con
 				// BUG FIX I suppose we need _variable to point to something
 				_argumentmapelement->_variable=(Mvariable*)CALLOC_1(sizeof(Mvariable),'V',owner_functionargumentmap);
 				if(NULL==_argumentmapelement->_variable){FREE_MAPELEMENT(_argumentmapelement,true,owner_functionargumentmap);break;}
-				// probably can't simply assign??? let's use _strdup then 
+				// probably can't simply assign??? let's use _strdup then
 				// MDH@17APR2020: _strdup() replaced by _getChars() as on so many other places today
 				// MDH@04AUG2024: BUG FIX: function parameter map variables COULD well be NULL (anonymous without default!!!!)
 				if(functionParameterMapelement->_variable!=NULL){
@@ -1743,7 +1744,7 @@ Mmap* _getFunctionArgumentMap(Mfunction const * const _function,const Mlist* con
 			}
 
 			// MDH@22OCT2020: let force in a list value associated with map key with name ''
-			// let's first determine such a value in the given argument list			
+			// let's first determine such a value in the given argument list
 			Mlist* _additionalFunctionArgumentList=NULL; // the list to populate with additional function arguments
 			/* MDH@22OCT2020: for now let's assume that if the '' attribute is already in there it is supposed to be the default
 			Mvalue* additionalFunctionArgumentListValue=NULL;
@@ -1757,7 +1758,7 @@ Mmap* _getFunctionArgumentMap(Mfunction const * const _function,const Mlist* con
 
 			// MDH@22OCT2020: append the additional arguments to the additional function argument list
 			//				argumentindex is now equal to the number of formal function parameters
-			//				determine the argument list element that would be an additional function argument			  
+			//				determine the argument list element that would be an additional function argument
 			if(argumentListelement!=NULL&&argumentListelement->index==argumentindex)argumentListelement=argumentListelement->_next;
 			if(argumentListelement!=NULL){ // there are additional function call arguments
 				if(report)q2outputInfo("Additional (unnamed) function call arguments defined");
@@ -1818,7 +1819,7 @@ Mmap* _getFunctionArgumentMap(Mfunction const * const _function,const Mlist* con
 //				a new function is always created on the currently executing environment
 // MDH@25JAN2023 NOTE: _getFunction add the given function to the given environment, and returns it, this means that said function will already be owned by said environment
 //                     and there's no need to change it's ownership?????
-Mfunction* _getFunction(Menvironment * const _environment,Mallocationowner owner_environment,const char* const name){Mallocationowner owner=getOwner(__LINE__);
+Mfunction* _getFunction(Menvironment * const _environment,Mallocationowner owner_environment,const char* const name){DECLARE_OWNER(__LINE__);
 	if(NULL==name||strlen(name)==0)return NULL;
 	Mfunction* _function=NULL;
 	if(_environment!=NULL){
@@ -1904,8 +1905,8 @@ Mfunction* _getFunction(Menvironment * const _environment,Mallocationowner owner
 
 /**
  * @brief returns the mutable value type of the character equivalent \p valuetypechar
- * 
- * @param valuetypechar 
+ *
+ * @param valuetypechar
  * @return Mvaluetype the mutable value type of the character equivalent \p valuetypechar
  */
 Mvaluetype getCharacterOfMutableValueType(char valuetypechar){
@@ -1915,8 +1916,8 @@ Mvaluetype getCharacterOfMutableValueType(char valuetypechar){
 }
 /**
  * @brief returns the mutable value type character equivalent of \p valuetypechar
- * 
- * @param valuetypechar 
+ *
+ * @param valuetypechar
  * @return char the mutable value type character equivalent of \p valuetypechar
  */
 char getMutableValueTypeCharacter(char valuetypechar){
@@ -1929,11 +1930,11 @@ char getMutableValueTypeCharacter(char valuetypechar){
 
 /**
  * @brief returns true if all elements of list \p list are of type \p valuetype, false otherwise
- * 
- * @param list 
- * @param valuetype 
- * @return true 
- * @return false 
+ *
+ * @param list
+ * @param valuetype
+ * @return true
+ * @return false
  */
 static bool allArrayElementsAreOfType(Marray* array,Mvaluetype valuetype){
 	// ASSERT list must NOT be NULL
@@ -1950,11 +1951,11 @@ static bool allArrayElementsAreOfType(Marray* array,Mvaluetype valuetype){
 }
 /**
  * @brief returns true if all elements of list \p list are of type \p valuetype, false otherwise
- * 
- * @param list 
- * @param valuetype 
- * @return true 
- * @return false 
+ *
+ * @param list
+ * @param valuetype
+ * @return true
+ * @return false
  */
 static bool allListElementsAreOfType(Mlist* list,Mvaluetype valuetype){
 	// ASSERT list must NOT be NULL
@@ -1971,11 +1972,11 @@ static bool allListElementsAreOfType(Mlist* list,Mvaluetype valuetype){
 }
 /**
  * @brief returns true if all map attribute values are of type \p valuetype, false otherwise
- * 
- * @param map 
- * @param valuetype 
- * @return true 
- * @return false 
+ *
+ * @param map
+ * @param valuetype
+ * @return true
+ * @return false
  */
 static bool allMapAttributesAreOfType(Mmap* map,Mvaluetype valuetype){
 	// ASSERT map must NOT be NULL
@@ -2001,13 +2002,13 @@ static bool allMapAttributesAreOfType(Mmap* map,Mvaluetype valuetype){
 /**
  * @brief returns the type of \p value
  * @details \p variableValue supposedly represents the name of a variable or a map property (which is stored as a variable)
- * @param variableValue 
+ * @param variableValue
  * @return Mvalue* the type of the variable(s) represented by \p value
  */
-Mvalue* Mvartype(Mvalue* variableValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mvartype(Mvalue* variableValue){DECLARE_OWNER(__LINE__);
 
 	if(NULL==variableValue)return NULL;
-	
+
 	// MDH@26SEP2023: arrays or lists of variable names can be requested
 	if(variableValue->type==VT_ARRAY)return _getValueOfArray(appliedToArray(variableValue->value._array,Mvartype,VT_UNDEFINED));
 	if(variableValue->type==VT_LIST)return _getValueOfList(appliedToList(variableValue->value._list,Mvartype,VT_UNDEFINED));
@@ -2027,12 +2028,12 @@ Mvalue* Mvartype(Mvalue* variableValue){Mallocationowner owner=getOwner(__LINE__
 }
 /**
  * @brief sets (and returns) the value type of \p variableName to \p valuetypeValue
- * 
- * @param variableValue 
- * @param valuetypeValue 
+ *
+ * @param variableValue
+ * @param valuetypeValue
  * @return Mvalue*  the new value type of \p variableName
  */
-Mvalue* Msetvartype(Mvalue* variableValue,Mvalue* valuetypeValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Msetvartype(Mvalue* variableValue,Mvalue* valuetypeValue){DECLARE_OWNER(__LINE__);
 	if(NULL==variableValue)return NULL;
 	if(valuetypeValue==NULL||valuetypeValue->type!=VT_TEXT)return NULL;
 
@@ -2057,7 +2058,7 @@ Mvalue* Msetvartype(Mvalue* variableValue,Mvalue* valuetypeValue){Mallocationown
 	if(NULL==variable)return NULL;
 	/////output("Done!\n");
 	/////output("Value type: '%i'.",(variable!=NULL?variable->valuetype:-1));
-	
+
 	// we should locate the character in either MUTABLE
 	char valuetypechar=valuetypeValue->value._text->_c[0]; // can be either lowercase or uppercase in both cases acceptable
 	char mutablevaluetypechar=getMutableValueTypeCharacter(valuetypechar);
@@ -2068,8 +2069,8 @@ Mvalue* Msetvartype(Mvalue* variableValue,Mvalue* valuetypeValue){Mallocationown
 }
 /**
  * @brief returns the value type of the composite value \p compositeValue
- * 
- * @param compositeValue 
+ *
+ * @param compositeValue
  * @return Mvalue* the value type of composite value \p compositeValue
  */
 Mvalue* Meltype(Mvalue* compositeValue){
@@ -2128,8 +2129,8 @@ Mvalue* Meltype(Mvalue* compositeValue){
 /**
  * @brief sets (and returns) the value type of \p compositeValue to \p valuetypeValue
  * @details \p compositeValue may also be the hame of a variable containing or referencing a composite value
- * @param compositeValue 
- * @param valuetypeValue 
+ * @param compositeValue
+ * @param valuetypeValue
  * @return Mvalue* the value type of \p compositeValue on success
  */
 Mvalue* Mseteltype(Mvalue* compositeValue,Mvalue* valuetypeValue){
@@ -2290,7 +2291,7 @@ Mvalue* Mseteltype(Mvalue* compositeValue,Mvalue* valuetypeValue){
 /**
  * @brief returns M_TRUE when \p value holds an integer, M_FALSE otherwise
  * @details returns M_LL_INVALID is \p value equals NULL
- * @param value 
+ * @param value
  * @return Mvalue* M_TRUE when \p value holds an integer, M_FALSE otherwise
  */
 Mvalue* Misaninteger(Mvalue* value){
@@ -2299,7 +2300,7 @@ Mvalue* Misaninteger(Mvalue* value){
 /**
  * @brief returns M_TRUE when \p value holds a big integer, M_FALSE otherwise
  * @details returns M_LL_INVALID is \p value equals NULL
- * @param value 
+ * @param value
  * @return Mvalue* M_TRUE when \p value holds a big integer, M_FALSE otherwise
  */
 Mvalue* Misabiginteger(Mvalue* value){
@@ -2308,7 +2309,7 @@ Mvalue* Misabiginteger(Mvalue* value){
 /**
  * @brief returns M_TRUE when \p value holds an real, M_FALSE otherwise
  * @details returns M_LL_INVALID is \p value equals NULL
- * @param value 
+ * @param value
  * @return Mvalue* M_TRUE when \p value holds an real, M_FALSE otherwise
  */
 Mvalue* Misareal(Mvalue* value){
@@ -2317,7 +2318,7 @@ Mvalue* Misareal(Mvalue* value){
 /**
  * @brief returns M_TRUE when \p value holds a decimal, M_FALSE otherwise
  * @details returns M_LL_INVALID is \p value equals NULL
- * @param value 
+ * @param value
  * @return Mvalue* M_TRUE when \p value holds a decimal, M_FALSE otherwise
  */
 Mvalue* Misadecimal(Mvalue* value){
@@ -2326,7 +2327,7 @@ Mvalue* Misadecimal(Mvalue* value){
 /**
  * @brief returns M_TRUE when \p value holds a reference, M_FALSE otherwise
  * @details returns M_LL_INVALID is \p value equals NULL
- * @param value 
+ * @param value
  * @return Mvalue* M_TRUE when \p value holds a reference, M_FALSE otherwise
  */
 Mvalue* Misareference(Mvalue* value){
@@ -2335,7 +2336,7 @@ Mvalue* Misareference(Mvalue* value){
 /**
  * @brief returns M_TRUE when \p value holds a file, M_FALSE otherwise
  * @details returns M_LL_INVALID is \p value equals NULL
- * @param value 
+ * @param value
  * @return Mvalue* M_TRUE when \p value holds a file, M_FALSE otherwise
  */
 Mvalue* Misafile(Mvalue* value){
@@ -2344,7 +2345,7 @@ Mvalue* Misafile(Mvalue* value){
 /**
  * @brief returns M_TRUE when \p value holds an environment, M_FALSE otherwise
  * @details returns M_LL_INVALID is \p value equals NULL
- * @param value 
+ * @param value
  * @return Mvalue* M_TRUE when \p value holds an environment, M_FALSE otherwise
  */
 Mvalue* Misanenvironment(Mvalue* value){
@@ -2353,7 +2354,7 @@ Mvalue* Misanenvironment(Mvalue* value){
 /**
  * @brief returns M_TRUE when \p value holds an array, M_FALSE otherwise
  * @details returns M_LL_INVALID is \p value equals NULL
- * @param value 
+ * @param value
  * @return Mvalue* M_TRUE when \p value holds an array, M_FALSE otherwise
  */
 Mvalue* Misanarray(Mvalue* value){
@@ -2362,7 +2363,7 @@ Mvalue* Misanarray(Mvalue* value){
 /**
  * @brief returns M_TRUE when \p value holds a list, M_FALSE otherwise
  * @details returns M_LL_INVALID is \p value equals NULL
- * @param value 
+ * @param value
  * @return Mvalue* M_TRUE when \p value holds a list, M_FALSE otherwise
  */
 Mvalue* Misalist(Mvalue* value){
@@ -2372,7 +2373,7 @@ Mvalue* Misalist(Mvalue* value){
 /**
  * @brief returns M_TRUE when \p value holds a map, M_FALSE otherwise
  * @details returns M_LL_INVALID is \p value equals NULL
- * @param value 
+ * @param value
  * @return Mvalue* M_TRUE when \p value holds a map, M_FALSE otherwise
  */
 Mvalue* Misamap(Mvalue* value){
@@ -2381,7 +2382,7 @@ Mvalue* Misamap(Mvalue* value){
 /**
  * @brief returns M_TRUE when \p value holds an function, M_FALSE otherwise
  * @details returns M_LL_INVALID is \p value equals NULL
- * @param value 
+ * @param value
  * @return Mvalue* M_TRUE when \p value holds an function, M_FALSE otherwise
  */
 Mvalue* Misafunction(Mvalue* value){
@@ -2390,7 +2391,7 @@ Mvalue* Misafunction(Mvalue* value){
 /**
  * @brief returns M_TRUE when \p value holds an rational, M_FALSE otherwise
  * @details returns M_LL_INVALID is \p value equals NULL
- * @param value 
+ * @param value
  * @return Mvalue* M_TRUE when \p value holds an rational, M_FALSE otherwise
  */
 Mvalue* Misarational(Mvalue* value){
@@ -2398,8 +2399,8 @@ Mvalue* Misarational(Mvalue* value){
 }
 /**
  * @brief returns M_TRUE is \p value equals NULL, M_FALSE otherwise
- * 
- * @param value 
+ *
+ * @param value
  * @return Mvalue* M_TRUE is \p value equals NULL, M_FALSE otherwise
  */
 Mvalue* Misnull(Mvalue* value){
@@ -2407,8 +2408,8 @@ Mvalue* Misnull(Mvalue* value){
 }
 /**
  * @brief returns M_FALSE is \p value equals NULL, M_TRUE otherwise
- * 
- * @param value 
+ *
+ * @param value
  * @return Mvalue* M_FALSE is \p value equals NULL, M_TRUE otherwise
  */
 Mvalue* Misnotnull(Mvalue* value){
@@ -2419,7 +2420,7 @@ Mvalue* Misnotnull(Mvalue* value){
  * @param value the value of which to return the text representing the type and immutable flag
  * @return the (text representation of) type and immutable flag of \p value
  */
-Mvalue* Mtype(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mtype(Mvalue* value){DECLARE_OWNER(__LINE__);
 	if(NULL==value)return NULL;
 
 	// MDH@04AUG2023: if value is composite we want to know the types of the contained values
@@ -2446,7 +2447,10 @@ Mvalue* Mtype(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
 				assignValue(&_mapelement1->_variable->_value,_getTextValue(string(referencedVariableName))); // NOTE _getTextValue will call _getText which will duplicate ...->chars so that's Ok
 				FREE_STRING(referencedVariableName,owner);
 			}
-			assignValue(&_mapelement2->_variable->_value,_getTextValue(_getCharText(getValueTypeCharacter(referencedVariable->valuetype,referencedVariable->unlockCode>0),'\'')));
+			// MDH@12DEC2026: must be a better way to do this
+			Mtext* _charText=owned_text(_getCharText(getValueTypeCharacter(referencedVariable->valuetype,referencedVariable->unlockCode>0),'\''),owner);
+			assignValue(&_mapelement2->_variable->_value,_getTextValue(_charText->_c));
+			FREE_TEXT(_charText,owner);
 			assignValue(&_mapelement3->_variable->_value,Mtype(referencedVariable->_value));
 		}
 		//D outputMap("Result map: ",_map,".\n");
@@ -2487,7 +2491,7 @@ Mvalue* Mtype(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
 	Mvalue* result=_getTextValue(string(_resultText));
 	FREE_STRING(_resultText,owner);
 	/* replacing:
-	char result[5]="'\0\0\0\0"; // this means that all characters (except the first) are '\0', so we won't have to append an end-of-text character!!! 
+	char result[5]="'\0\0\0\0"; // this means that all characters (except the first) are '\0', so we won't have to append an end-of-text character!!!
 	if(value!=NULL){
 		if(value->type==VT_REFERENCE){ // a variabler reference
 			Mvariable* referencedVariable=value->value._reference->variable;
@@ -2496,7 +2500,7 @@ Mvalue* Mtype(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
 		}else{ // a non-reference type
 			// MDH@05NOV2019: composite values (maps and lists) also have an element (value) type, and also have an immutable flags
 			//				i.e. noncomposite values are immutable by definition
-			//				in essence the immutability pertains to the map or list, so yes 
+			//				in essence the immutability pertains to the map or list, so yes
 			result[1]=getValueTypeCharacter(value->type,isValueImmutable(value));
 			if(value->type==VT_LIST){
 				result[2]=getValueTypeCharacter(value->value._list->valuetype,false);
@@ -2534,21 +2538,23 @@ Mvalue* Mtype(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
 // MDH@02OCT2023
 /**
  * @brief returns all types in \p value
- * 
- * @param value 
- * @return Mvalue* 
+ *
+ * @param value
+ * @return Mvalue*
  */
+/*
 Mvalue* Mtypes(Mvalue* value){
 	// any text is assumed to be a variable/property name of which all types should be returned
 	// NO, only a reference should do so returning {'':'r','r':{}}
 
 }
+*/
 // MDH@02OCT2023 END
 
 /**
  * @brief locks i.e. mutes the variables indicated by \p variableNameValue
- * 
- * @param value 
+ *
+ * @param value
  * @return Mvalue* the unlock code for the indicated variable
  */
 Mvalue* Mlock(Mvalue* variableNameValue){
@@ -2609,9 +2615,9 @@ Mvalue* Mlock(Mvalue* variableNameValue){
 }
 /**
  * @brief unlocks the variable with name \p variableNameValue locked before using unlock code \p unlockCodeValue
- * 
- * @param variableNameValue 
- * @param unlockCodeValue 
+ *
+ * @param variableNameValue
+ * @param unlockCodeValue
  * @return Mvalue* M_TRUE on success, M_FALSE on failure, M_LL_INVALID if the input was incorrect
  */
 Mvalue* Munlock(Mvalue* variableNameValue,Mvalue* unlockCodeValue){
@@ -2700,7 +2706,7 @@ Mvalue* Munlock(Mvalue* variableNameValue,Mvalue* unlockCodeValue){
 /**
  * @brief returns M_TRUE when \p variableNameValue is locked, M_FALSE otherwise
  * @details return M_LL_INVALID if \p variableNameValue can be locked/unlocked
- * @param variableNameValue 
+ * @param variableNameValue
  * @return Mvalue* M_TRUE when \p variableNameValue is locked, M_FALSE otherwise
  */
 Mvalue* Mlocked(Mvalue* variableNameValue){
@@ -2736,7 +2742,7 @@ Mvalue* Mlocked(Mvalue* variableNameValue){
 					}
 			}
 			if(variable!=NULL)
-				result=(variable->unlockCode>0?M_TRUE:M_FALSE);				
+				result=(variable->unlockCode>0?M_TRUE:M_FALSE);
 			else
 				q2outputError("Cannot unlock this type! Only variables and complex values can be (un)locked!");
 		}
@@ -2877,13 +2883,13 @@ Mvalue* Msettype(Mvalue* value,Mvalue* valuetypeValue/*Mvalue* immutableValue*/)
 
 /**
  * @brief returns true, when successfully registering no argument function \p noArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param noArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param noArgumentFunction
+ * @return true
+ * @return false
  */
 bool registerNoArgumentFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,NoArgumentFunction noArgumentFunction){
 	// MDH@01AUG2023: delegating to registerFunction prevents having to replace all completedFunction calls
@@ -2906,15 +2912,15 @@ bool registerNoArgumentFunction(Menvironment* const _environment,Mallocationowne
 // MDH@24JAN2023: the parameter map is hosted by the function and should be a subowner of the function
 /**
  * @brief returns true, when successfully registering one (value) argument function \p oneArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param oneArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param oneArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedValueFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,OneArgumentFunction oneArgumentFunction){///////Mallocationowner owner=getOwner(__LINE__);
+bool completedValueFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,OneArgumentFunction oneArgumentFunction){///////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -2933,15 +2939,15 @@ bool completedValueFunction(Menvironment* const _environment,Mallocationowner ow
 
 /**
  * @brief returns true, when successfully registering one (float) argument function \p oneArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param oneArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param oneArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedFloatFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,OneArgumentFunction oneArgumentFunction){//////Mallocationowner owner=getOwner(__LINE__);
+bool completedFloatFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,OneArgumentFunction oneArgumentFunction){//////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function){
 		// OWNED(_function,owner);
@@ -2958,15 +2964,15 @@ bool completedFloatFunction(Menvironment* const _environment,Mallocationowner ow
 }// VALIDATED
 /**
  * @brief returns true, when successfully registering one (integer) argument function \p oneArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param oneArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param oneArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedIntegerFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,OneArgumentFunction oneArgumentFunction){////Mallocationowner owner=getOwner(__LINE__);
+bool completedIntegerFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,OneArgumentFunction oneArgumentFunction){////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function){
 		// OWNED(_function,owner);
@@ -2976,7 +2982,7 @@ bool completedIntegerFunction(Menvironment* const _environment,Mallocationowner 
 		_function->_parameterMap=owned_map(_getIntegerMap("i",_getIntegerValue(M_LL_INVALID)),Msubowner(owner_environment,4)); // MDH@20JUN2019: now using the invalid value as default (to indicate a missing!!!!)
 		if(_function->_parameterMap!=NULL){
 		   if(amVerbose())output("Registered function '%s' completed.\n",functionName);
-			return true;	
+			return true;
 		}
 		q2outputMessage(M_ERROR_PREFIX,"Failed to register single integer argument function '%s'.",functionName);
 	}
@@ -2985,15 +2991,15 @@ bool completedIntegerFunction(Menvironment* const _environment,Mallocationowner 
 
 /**
  * @brief returns true, when successfully registering one (list) argument function \p oneArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param oneArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param oneArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedListFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,OneArgumentFunction oneArgumentFunction){//////Mallocationowner owner=getOwner(__LINE__);
+bool completedListFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,OneArgumentFunction oneArgumentFunction){//////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3012,15 +3018,15 @@ bool completedListFunction(Menvironment* const _environment,Mallocationowner own
 
 /**
  * @brief returns true, when successfully registering one (map) argument function \p oneArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param oneArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param oneArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedMapFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,OneArgumentFunction oneArgumentFunction){/////Mallocationowner owner=getOwner(__LINE__);
+bool completedMapFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,OneArgumentFunction oneArgumentFunction){/////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3039,15 +3045,15 @@ bool completedMapFunction(Menvironment* const _environment,Mallocationowner owne
 
 /**
  * @brief returns true, when successfully registering two (list and text) argument function \p twoArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param twoArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param twoArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedListTextFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){////////Mallocationowner owner=getOwner(__LINE__);
+bool completedListTextFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){////////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3066,15 +3072,15 @@ bool completedListTextFunction(Menvironment* const _environment,Mallocationowner
 
 /**
  * @brief returns true, when successfully registering two (token and list) argument function \p twoArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param twoArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param twoArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedTokenListFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,OneArgumentFunction oneArgumentFunction){////////Mallocationowner owner=getOwner(__LINE__);
+bool completedTokenListFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,OneArgumentFunction oneArgumentFunction){////////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3094,15 +3100,15 @@ bool completedTokenListFunction(Menvironment* const _environment,Mallocationowne
 
 /**
  * @brief returns true, when successfully registering two (integer and boolean) argument function \p twoArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param twoArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param twoArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedIntegerBooleanFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){/////Mallocationowner owner=getOwner(__LINE__);
+bool completedIntegerBooleanFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){/////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function){
 		// OWNED(_function,owner);
@@ -3121,15 +3127,15 @@ bool completedIntegerBooleanFunction(Menvironment* const _environment,Mallocatio
 
 /**
  * @brief returns true, when successfully registering two (list and function) argument function \p twoArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param twoArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param twoArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedListFunctionFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){////Mallocationowner owner=getOwner(__LINE__);
+bool completedListFunctionFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3148,15 +3154,15 @@ bool completedListFunctionFunction(Menvironment* const _environment,Mallocationo
 
 /**
  * @brief returns true, when successfully registering two (strings) argument function \p twoArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param twoArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param twoArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedStringStringFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){//////Mallocationowner owner=getOwner(__LINE__);
+bool completedStringStringFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){//////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function){
 		// OWNED(_function,owner);
@@ -3174,15 +3180,15 @@ bool completedStringStringFunction(Menvironment* const _environment,Mallocationo
 
 /**
  * @brief returns true, when successfully registering two (floats) argument function \p twoArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param twoArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param twoArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedFloatFloatFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){/////Mallocationowner owner=getOwner(__LINE__);
+bool completedFloatFloatFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){/////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3199,15 +3205,15 @@ bool completedFloatFloatFunction(Menvironment* const _environment,Mallocationown
 }// VALIDATED
 /**
  * @brief returns true, when successfully registering two (map and token) argument function \p twoArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param twoArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param twoArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedMapTokenFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){///////Mallocationowner owner=getOwner(__LINE__);
+bool completedMapTokenFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){///////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3225,15 +3231,15 @@ bool completedMapTokenFunction(Menvironment* const _environment,Mallocationowner
 
 /**
  * @brief returns true, when successfully registering two (tokens) argument function \p twoArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param twoArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param twoArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedTokenTokenFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){/////Mallocationowner owner=getOwner(__LINE__);
+bool completedTokenTokenFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){/////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3251,15 +3257,15 @@ bool completedTokenTokenFunction(Menvironment* const _environment,Mallocationown
 
 /**
  * @brief returns true, when successfully registering two (values) argument function \p twoArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param twoArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param twoArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedValueValueFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){///////Mallocationowner owner=getOwner(__LINE__);
+bool completedValueValueFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){///////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3277,15 +3283,15 @@ bool completedValueValueFunction(Menvironment* const _environment,Mallocationown
 
 /**
  * @brief returns true, when successfully registering two (integer and value) argument function \p twoArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param twoArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param twoArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedIntegerValueFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){//////Mallocationowner owner=getOwner(__LINE__);
+bool completedIntegerValueFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){//////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3303,15 +3309,15 @@ bool completedIntegerValueFunction(Menvironment* const _environment,Mallocationo
 
 /**
  * @brief returns true, when successfully registering two (value and integer) argument function \p twoArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param twoArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param twoArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedValueIntegerFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){/////Mallocationowner owner=getOwner(__LINE__);
+bool completedValueIntegerFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){/////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3329,15 +3335,15 @@ bool completedValueIntegerFunction(Menvironment* const _environment,Mallocationo
 
 /**
  * @brief returns true, when successfully registering two (list and index) argument function \p twoArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param twoArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param twoArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedListIndexFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){/////Mallocationowner owner=getOwner(__LINE__);
+bool completedListIndexFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){/////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3355,15 +3361,15 @@ bool completedListIndexFunction(Menvironment* const _environment,Mallocationowne
 
 /**
  * @brief returns true, when successfully registering two (list and value) argument function \p twoArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param twoArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param twoArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedListValueFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){/////Mallocationowner owner=getOwner(__LINE__);
+bool completedListValueFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,TwoArgumentFunction twoArgumentFunction){/////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3382,15 +3388,15 @@ bool completedListValueFunction(Menvironment* const _environment,Mallocationowne
 
 /**
  * @brief returns true, when successfully registering three (string, map and token) argument function \p threeArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param threeArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param threeArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedStringMapTokenFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,ThreeArgumentFunction threeArgumentFunction){/////Mallocationowner owner=getOwner(__LINE__);
+bool completedStringMapTokenFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,ThreeArgumentFunction threeArgumentFunction){/////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3408,15 +3414,15 @@ bool completedStringMapTokenFunction(Menvironment* const _environment,Mallocatio
 
 /**
  * @brief returns true, when successfully registering three (list, function and value) argument function \p threeArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param threeArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param threeArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedListFunctionValueFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,ThreeArgumentFunction threeArgumentFunction){//////Mallocationowner owner=getOwner(__LINE__);
+bool completedListFunctionValueFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,ThreeArgumentFunction threeArgumentFunction){//////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3434,15 +3440,15 @@ bool completedListFunctionValueFunction(Menvironment* const _environment,Malloca
 
 /**
  * @brief returns true, when successfully registering three (map, map and list) argument function \p threeArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param threeArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param threeArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedMapMapListFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,ThreeArgumentFunction threeArgumentFunction){//////Mallocationowner owner=getOwner(__LINE__);
+bool completedMapMapListFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,ThreeArgumentFunction threeArgumentFunction){//////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3460,15 +3466,15 @@ bool completedMapMapListFunction(Menvironment* const _environment,Mallocationown
 
 /**
  * @brief returns true, when successfully registering three (value, text and function) argument function \p threeArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param threeArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param threeArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedValueTextValueFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,ThreeArgumentFunction threeArgumentFunction){//////Mallocationowner owner=getOwner(__LINE__);
+bool completedValueTextValueFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,ThreeArgumentFunction threeArgumentFunction){//////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3486,15 +3492,15 @@ bool completedValueTextValueFunction(Menvironment* const _environment,Mallocatio
 
 /**
  * @brief returns true, when successfully registering three (list, function and value) argument function \p threeArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param threeArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param threeArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedValueValueValueFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,ThreeArgumentFunction threeArgumentFunction){//////Mallocationowner owner=getOwner(__LINE__);
+bool completedValueValueValueFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,ThreeArgumentFunction threeArgumentFunction){//////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3512,15 +3518,15 @@ bool completedValueValueValueFunction(Menvironment* const _environment,Mallocati
 
 /**
  * @brief returns true, when successfully registering three (list, value and integer) argument function \p threeArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param threeArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param threeArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedListValueIntegerFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,ThreeArgumentFunction threeArgumentFunction){/////Mallocationowner owner=getOwner(__LINE__);
+bool completedListValueIntegerFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,ThreeArgumentFunction threeArgumentFunction){/////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3538,15 +3544,15 @@ bool completedListValueIntegerFunction(Menvironment* const _environment,Mallocat
 
 /**
  * @brief returns true, when successfully registering three (list, value and index) argument function \p threeArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param threeArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param threeArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedListValueIndexFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,ThreeArgumentFunction threeArgumentFunction){/////Mallocationowner owner=getOwner(__LINE__);
+bool completedListValueIndexFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,ThreeArgumentFunction threeArgumentFunction){/////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3564,15 +3570,15 @@ bool completedListValueIndexFunction(Menvironment* const _environment,Mallocatio
 
 /**
  * @brief returns true, when successfully registering three (integers) argument function \p threeArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param threeArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param threeArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedThreeIntegersFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,ThreeArgumentFunction threeArgumentFunction){//////Mallocationowner owner=getOwner(__LINE__);
+bool completedThreeIntegersFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,ThreeArgumentFunction threeArgumentFunction){//////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function!=NULL){
 		// OWNED(_function,owner);
@@ -3590,15 +3596,15 @@ bool completedThreeIntegersFunction(Menvironment* const _environment,Mallocation
 
 /**
  * @brief returns true, when successfully registering four (value and 3 tokens) argument function \p fourArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param fourArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param fourArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedValueTokenTokenTokenFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,FourArgumentFunction fourArgumentFunction){////Mallocationowner owner=getOwner(__LINE__);
+bool completedValueTokenTokenTokenFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,FourArgumentFunction fourArgumentFunction){////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function){
 		// OWNED(_function,owner);
@@ -3620,15 +3626,15 @@ bool completedValueTokenTokenTokenFunction(Menvironment* const _environment,Mall
 
 /**
  * @brief returns true, when successfully registering four (tokens) argument function \p fourArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param fourArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param fourArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedTokenTokenTokenTokenFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,FourArgumentFunction fourArgumentFunction){///////Mallocationowner owner=getOwner(__LINE__);
+bool completedTokenTokenTokenTokenFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,FourArgumentFunction fourArgumentFunction){///////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function){
 		// OWNED(_function,owner);
@@ -3646,15 +3652,15 @@ bool completedTokenTokenTokenTokenFunction(Menvironment* const _environment,Mall
 
 /**
  * @brief returns true, when successfully registering five (tokens) argument function \p fiveArgumentFunction with name \p functionName in M enviroment \p _environment, false otherwise
- * 
- * @param _environment 
- * @param owner_environment 
- * @param functionName 
- * @param fiveArgumentFunction 
- * @return true 
- * @return false 
+ *
+ * @param _environment
+ * @param owner_environment
+ * @param functionName
+ * @param fiveArgumentFunction
+ * @return true
+ * @return false
  ///
-bool completedTokenTokenTokenTokenTokenFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,FiveArgumentFunction fiveArgumentFunction){/////Mallocationowner owner=getOwner(__LINE__);
+bool completedTokenTokenTokenTokenTokenFunction(Menvironment* const _environment,Mallocationowner owner_environment,const char* const functionName,FiveArgumentFunction fiveArgumentFunction){/////DECLARE_OWNER(__LINE__);
 	Mfunction* _function=_getFunction(_environment,owner_environment,functionName);
 	if(_function){
 		// OWNED(_function,owner);
@@ -3686,7 +3692,7 @@ Mvalue* _getUserfunctionValue(Muserfunction* _userfunction,bool freeonfailure){
 /**
  * @brief returns the number of function commands in the body of the function with name \p functionName
  * @details returns -1 if the function is not found or the name is undefined
- * @param functionName 
+ * @param functionName
  * @return unsigned long long the number of commands in the body of the function with name \p functionName
  */
 unsigned long long getNumberOfFunctionCommands(char const * const functionName){
@@ -3700,12 +3706,12 @@ unsigned long long getNumberOfFunctionCommands(char const * const functionName){
 // a helper function
 /**
  * @brief returns the text representation of the definition of function \p function with name \p functionName
- * 
- * @param function 
- * @param functionName 
+ *
+ * @param function
+ * @param functionName
  * @return Mstring* the text representation of the definition of function \p function with name \p functionName
  */
-Mstring* _getFunctionText(Mfunction const * const function,char const * const functionName){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getFunctionText(Mfunction const * const function,char const * const functionName){DECLARE_OWNER(__LINE__);
 	//D q2output("Get function text of '%s'\n",functionName); // DEBUGGING
 	Mstring* _s=owned_string(_getString(functionName),owner);
 	///printf("\n%s","name");
@@ -3727,7 +3733,7 @@ Mstring* _getFunctionText(Mfunction const * const function,char const * const fu
 }
 
 // MDH@26JUL2023: it's easier to pass in the argumentNames and a array literal with default values
-bool registerFunction(Menvironment * const _environment,Mallocationowner owner_environment,char const * const functionName,Function function,size_t numberOfArguments,char const * const argumentNames[],Mvalue const * const defaultValues[]){Mallocationowner owner=getOwner(__LINE__);
+bool registerFunction(Menvironment * const _environment,Mallocationowner owner_environment,char const * const functionName,Function function,size_t numberOfArguments,char const * const argumentNames[],Mvalue const * const defaultValues[]){DECLARE_OWNER(__LINE__);
 	if(numberOfArguments<=5){
 		Mmap* _argumentMap=(numberOfArguments>0?owned_map(__map("function"),owner):NULL);
 		if(numberOfArguments==0||_argumentMap!=NULL){
@@ -3766,11 +3772,11 @@ bool registerFunction(Menvironment * const _environment,Mallocationowner owner_e
 					//D output("Argument map constructed!\n");
 					_function->_parameterMap=owned_map(disowned_map(_argumentMap,owner),Msubowner(owner_environment,2));
 				}
-				Mallocationowner ownerf=getOwner(__LINE__);
-				Mstring* _functionText=owned_string(_getFunctionText(_function,functionName),ownerf);
+				///Mallocationowner ownerf=getOwner(__LINE__);
+				Mstring* _functionText=owned_string(_getFunctionText(_function,functionName),owner);
 				if(_functionText!=NULL){
 					q2outputMessage(M_INFO_PREFIX,"Function '%s' registered.",string(_functionText));
-					FREE_STRING(_functionText,ownerf);
+					FREE_STRING(_functionText,owner);
 					//D q2outputMessage(M_INFO_PREFIX,"Function text freed!\n");
 				}
 				return true;
@@ -3787,7 +3793,7 @@ bool registerFunction(Menvironment * const _environment,Mallocationowner owner_e
 }
 
 /*
-bool registerFunctionCommand(const char* const functionName,Mtoken* _command,Mallocationowner owner_command){Mallocationowner owner=getOwner(__LINE__);
+bool registerFunctionCommand(const char* const functionName,Mtoken* _command,Mallocationowner owner_command){DECLARE_OWNER(__LINE__);
 	if(!functionName||!_command)return false;
 	Mfunction* function=getFunction(getExecutionEnvironment(),functionName);
 	if(function&&function->type==FT_USER){
@@ -3808,7 +3814,7 @@ bool registerFunctionCommand(const char* const functionName,Mtoken* _command,Mal
 // MDH@10JAN2020: there's not much that can go wrong here
 /**
  * @brief returns M_TRUE on setting $ to immutable successfully, M_FALSE or M_LL_INVALID otherwise
- * 
+ *
  * @return Mvalue* M_TRUE, M_FALSE or M_LL_INVALID
  */
 Mvalue* Mbreak(){
@@ -3819,8 +3825,8 @@ Mvalue* Mbreak(){
 }
 /**
  * @brief returns M_TRUE when successfully setting the value of variable $ to \p _value and making $ immutable, M_FALSE or M_LL_INVALID otherwise
- * 
- * @param _value 
+ *
+ * @param _value
  * @return Mvalue* M_TRUE, M_FALSE or M_LL_INVALID
  */
 Mvalue* Mreturn(Mvalue* _value){
@@ -3848,18 +3854,18 @@ Mvalue* Mreturn(Mvalue* _value){
 	*/
 }/*VALIDATED */
 
-// MDH@23OCT2020: it would be neat if we could even refer to an environment in the name of the variable, 
+// MDH@23OCT2020: it would be neat if we could even refer to an environment in the name of the variable,
 //				how about returning the previous value?????? but then we wouldn't know it set succeeded????
 // MDH@25OCT2020: setting the '' automatic result variable is NOT allowed
 // MDH@25OCT2020: I suppose it's a good idea to return a 'boolean' (i.e. M_LL_INVALID, M_FALSE or M_TRUE)
 /**
  * @brief sets the value of variable with name \p _variableNameValue to \p _value in the current execution environment
- * 
- * @param _variableNameValue 
- * @param _value 
+ *
+ * @param _variableNameValue
+ * @param _value
  * @return Mvalue* M_TRUE on success, M_FALSE or M_LL_INVALID on failure
  */
-Mvalue* Mset(Mvalue* _variableNameValue,Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mset(Mvalue* _variableNameValue,Mvalue* _value){DECLARE_OWNER(__LINE__);
 	long long success=M_LL_INVALID;
 	Mstring* _variableName=owned_string(_getValueText(_variableNameValue,true,true),owner);
 	if(_variableName!=NULL&&string_length(_variableName)>0){
@@ -3874,11 +3880,11 @@ Mvalue* Mset(Mvalue* _variableNameValue,Mvalue* _value){Mallocationowner owner=g
 }
 /**
  * @brief returns the value of the variable with name \p _variableNameValue in the current execution environment
- * 
- * @param _variableNameValue 
+ *
+ * @param _variableNameValue
  * @return Mvalue* the value of the variable with name \p _variableNameValue in the current execution environment
  */
-Mvalue* Mget(Mvalue* _variableNameValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mget(Mvalue* _variableNameValue){DECLARE_OWNER(__LINE__);
 	if(_variableNameValue!=NULL){
 		Mstring* _variableName=owned_string(_getValueText(_variableNameValue,true,true),owner);
 		if(_variableName!=NULL){
@@ -3893,11 +3899,11 @@ Mvalue* Mget(Mvalue* _variableNameValue){Mallocationowner owner=getOwner(__LINE_
 
 /**
  * @brief sets the current locale to the locale name in \p _localeValue
- * 
- * @param _localeValue 
+ *
+ * @param _localeValue
  * @return Mvalue* M_TRUE on successfully changing the locale, and M_FALSE or M_LL_INVALID on failure
  */
-Mvalue* Msetlocale(Mvalue* _localeValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Msetlocale(Mvalue* _localeValue){DECLARE_OWNER(__LINE__);
 	long long result=M_LL_INVALID;
 	if(_localeValue!=NULL&&_localeValue->type==VT_TEXT){
 		result=M_FALSE;
@@ -3937,10 +3943,10 @@ Mvalue* Msetlocale(Mvalue* _localeValue){Mallocationowner owner=getOwner(__LINE_
 }
 /**
  * @brief returns the current locale
- * 
+ *
  * @return Mvalue* the current locale
  */
-Mvalue* Mlocalesettings(){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mlocalesettings(){DECLARE_OWNER(__LINE__);
 	Mvariable* localeVariable=getVariable(getExecutionEnvironment(),M_LOCALE_SETTINGS_VARIABLE_NAME,false);
 	if(localeVariable!=NULL)return localeVariable->_value;
 	q2outputMessage(M_ERROR_PREFIX,"Variable %s not found.",M_LOCALE_SETTINGS_VARIABLE_NAME);
@@ -3951,16 +3957,16 @@ Mvalue* Mlocalesettings(){Mallocationowner owner=getOwner(__LINE__);
 // MDH@01AUG2023: completedFunction now delegates to registerFunction adding 0,NULL,NULL as arguments
 /**
  * @brief registers all internal functions in M environment \p _environment
- * 
- * @param _environment 
- * @param owner_environment 
+ *
+ * @param _environment
+ * @param owner_environment
  * @return true on success
  * @return false on failure
  */
 bool registerInternalFunctions(Menvironment* const _environment,Mallocationowner owner_environment){
 
 	if(!registerFunction(_environment,owner_environment,"get",(Function*)Mget,1,(char*[]){"variable name"},(Mvalue*[]){_getTextValue("\"")}))return false; // replacing: completedFunction(...)
-	
+
 	if(!registerFunction(_environment,owner_environment,"set",(Function*)Mset,2,(char*[]){"variable name","value"},(Mvalue*[]){_getTextValue("\""),NULL}))return false; // replacing: completedFunction(...)
 	// replacing: if(!completedValueValueFunction(_environment,owner_environment,"set",Mset))return false;
 

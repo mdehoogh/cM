@@ -19,9 +19,9 @@
 
 // MDH@27FEB2020: on top of environment management we have the 'shell' for setting up the root M environment
 #include "M.h"
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_MAIN,id};}
-
+#endif
 extern unsigned long long M_MODULE_DEBUGGING;
 
 extern char const * const M_MODULE_DEBUG_CHARACTERS; // MDH@05DEC2020: as defined in Mmodule.h
@@ -1639,7 +1639,7 @@ void showPrompt(){DECLARE_OWNER(__LINE__);
 							if(currentBlock->insertToken->type==TT_FUNCTION_CALL||currentBlock->insertToken->type==TT_LISTELEMENT){
 								string_append_char(prompt,'#');promptLength++;
 								string_append(prompt,string_remainder(currentBlock->insertToken->text,1));
-								promptLength+=string_length(currentBlock->insertToken)-1;
+								promptLength+=string_length(currentBlock->insertToken->text)-1;
 							}
 						}
 					}else
@@ -2121,6 +2121,7 @@ static void outputToken(Mtoken const * const _token,Mcursormovement* _cursormove
 	/////////if(amAssisting()){resetOutputColor();outputChar('|');}
 }
 
+static bool jupyterMode=false; // MDH@13DEC2026: support for running in Jupyter mode!!!
 // MDH@30APR2019: when a function returns to a variable and the other way round
 // MDH@26JUN2020: TODO has to be reviewed!!!
 /**
@@ -2130,6 +2131,7 @@ static void outputToken(Mtoken const * const _token,Mcursormovement* _cursormove
  */
 static void reoutputToken(Mtoken const * const _token){
 	// DEBUG outputChar('X');
+	if(jupyterMode)return;
 	size_t tokenCharacterCount=(_token&&_token->text?string_length(_token->text):0);
 	if(tokenCharacterCount==0)return; // shouldn't happen though
 	// MDH@31OCT2019: this is particularly hard if the token is written over several lines
@@ -2486,8 +2488,8 @@ void updateUserInputCommandIdentifierContinuation(){DECLARE_OWNER(__LINE__);
 			}
 			//////inputInfo("Looking for the completion of '%s'.",string(_identifier));
 			// MDH@15SEP2023 TODO when should we look for functions as well, NOT when this is a reference or a property CHECK THIS!!!!
-			Mallocationowner ownerc=getOwner(__LINE__);
-			Mstring* _completionText=owned_string(_getCompletion(string(_identifier),_userInputCommand->_lastToken->type!=TT_REFERENCE&&_userInputCommand->_lastToken->type!=TT_PROPERTY),ownerc);
+			///Mallocationowner ownerc=getOwner(__LINE__);
+			Mstring* _completionText=owned_string(_getCompletion(string(_identifier),_userInputCommand->_lastToken->type!=TT_REFERENCE&&_userInputCommand->_lastToken->type!=TT_PROPERTY),owner);
 			FREE_STRING(_identifier,owner);
 			// need at least two characters (the type and something text behind it)
 			// OOPS if there's only one character in the text (just the type) which is quite possible we will need to free _completionText even then!!!
@@ -2556,7 +2558,7 @@ void updateUserInputCommandIdentifierContinuation(){DECLARE_OWNER(__LINE__);
 							inputError("There is no existing variable that can be referenced anymore.");
 					}
 				}
-				FREE_STRING(_completionText,ownerc);
+				FREE_STRING(_completionText,owner);
 			}else
 			if(amVerboseDebugging())
 				inputInfo("No identifier continuation.");
@@ -3153,21 +3155,21 @@ bool evaluateCommand(Mvalue* *resultValue){DECLARE_OWNER(__LINE__);
 	newline(); // outputValueColored() doesn't do that!!
 
 	// MDH@19AUG2024: let's now collect the same thing but without color!
-	Mallocationowner owner2,owner3,owner4;
-	Mstring* _commandResultText=owned_string(__string(),owner2=getOwner(__LINE__));
+	///Mallocationowner owner2,owner3,owner4;
+	Mstring* _commandResultText=owned_string(__string(),owner); ///2=getOwner(__LINE__));
 	if(_commandResultText!=NULL){
-		Mstring* _uncoloredCommandText=owned_string(_getCommandText(false),owner3=getOwner(__LINE__)); // MDH@13MAR2020 TODO determine later???????
+		Mstring* _uncoloredCommandText=owned_string(_getCommandText(false),owner); ///3=getOwner(__LINE__)); // MDH@13MAR2020 TODO determine later???????
 		if(_uncoloredCommandText!=NULL){
 			string_append(_commandResultText,string(_uncoloredCommandText));
 			// replacing: q2collect("%s",string(_uncoloredCommandText));
-			FREE_STRING(_uncoloredCommandText,owner3);
+			FREE_STRING(_uncoloredCommandText,owner/*3*/);
 		}else
 			string_append_char(_commandResultText,'?'); // replacing: q2collect("%sFailed to obtain the command text",M_ERROR_PREFIX);
 		string_append(_commandResultText," = "); // replacing: q2collect("%s"," = ");
-		Mstring* _resultText=owned_string(_getValueText(isValueNull(*resultValue)?NULL_value:*resultValue,false,false),owner4=getOwner(__LINE__));
+		Mstring* _resultText=owned_string(_getValueText(isValueNull(*resultValue)?NULL_value:*resultValue,false,false),owner); ///4=getOwner(__LINE__));
 		if(_resultText!=NULL){
 			string_append(_commandResultText,string(_resultText)); // replacing: q2collect("%s\n",string(_resultText));
-			FREE_STRING(_resultText,owner4);
+			FREE_STRING(_resultText,owner/*4*/);
 		}else
 			string_append_char(_commandResultText,'?'); ///q2collect("%s\n","Failed to obtain the result text");
 		// we need to collect the result so it ends up as registered message, but not output it
@@ -3175,7 +3177,7 @@ bool evaluateCommand(Mvalue* *resultValue){DECLARE_OWNER(__LINE__);
 			q2outputError("Failed to register the result message");
 		/*else
 			output("Result text: '%s'.\n",string(_commandResultText));*/
-		FREE_STRING(_commandResultText,owner2);
+		FREE_STRING(_commandResultText,owner/*2*/);
 	}else
 		q2outputError("Failed to collect the command result");
 	/*
@@ -4297,7 +4299,7 @@ int8_t finisherStackUpdatedOnAddition(char inputChar,Mtoken const * const curren
 			int8_t finisherIndex=getFinisherIndex(inputChar);
 			if(finisherIndex>=0){
 				// TODO perhaps removing the comma finishers should also be done with the other finishers????
-				if(inputChar=')'){
+				if(inputChar==')'){
 					while(string_last_char(_finisherStack)==','){
 						if(NULL==string_declength(_finisherStack)){
 							inputError("Failed to remove a comma finisher");
@@ -5474,7 +5476,8 @@ uint8_t commandCharacterAccepted(char inputChar,char *inputCharacterType,bool en
 
 	// MDH@16OCT2020: special characters that would typically result in a line break should NOT be written!!
 	if(inputChar!='\n'&&inputChar!='\r'){
-		outputChar(inputChar); ///////// replacing: outputLastTokenChar(_userInputCommand->_lastToken); // echo the last token character
+		if(!jupyterMode)
+			outputChar(inputChar); ///////// replacing: outputLastTokenChar(_userInputCommand->_lastToken); // echo the last token character
 		numberOfLineCommandCharacters++;
 	}
 
@@ -5625,7 +5628,7 @@ uint8_t commandCharacterAccepted(char inputChar,char *inputCharacterType,bool en
 			}
 			if(functionToken!=NULL||sequenceToken!=NULL){
 				finishToken(newLastCommandToEvaluateToken);
-				Mstring* _argumentPromptText=owned_string(__string(),owner);
+				Mstring* _argumentPromptText=(jupyterMode?NULL:owned_string(__string(),owner)); // MDH@14DEC2026: for now no argument prompt text in jupyterMode
 				if(_argumentPromptText!=NULL){
 					if(functionToken!=NULL){
 						Mstring* _functionNameText=owned_string(_getSignificantTokenText(functionToken),owner);
@@ -5782,7 +5785,7 @@ Mvalue* Mpython(Mvalue const * const pythonCommandValue,Mvalue const * const sys
 									if(fOpened(pythonCommandFile,getValueDataOwner(),"r",false,false)==M_TRUE)
 										opened=true;
 									else
-										q2outputMessage(M_ERROR_PREFIX,"Failed to open Python command file '%s' to execute.\n",string(pythonCommandFile));
+										q2outputMessage(M_ERROR_PREFIX,"Failed to open Python command file '%s' to execute.\n",string(pythonCommandFile->_name));
 								if(pythonCommandFile->_f!=NULL&&fIsReadable(pythonCommandFile,false)){ // the file is opened and can be read
 									q2outputMessage(NULL,"Copying the Python script lines from '%s' to the Python script file.\n",string(pythonCommandValue->value._file->_name));
 									// TODO should we close it before reading the lines from it????
@@ -5800,7 +5803,7 @@ Mvalue* Mpython(Mvalue const * const pythonCommandValue,Mvalue const * const sys
 													p=string_append(p,string(pythonCommandValue->value._file->_name)); // appending the name of the inserted file
 													p=string_append_char(p,':');
 													p=string_append_ull(p,lineIndex);
-													if(p!=NULL&&getValueInteger(Mfwrite(pythonScriptFile,_getTextValue(string(p))))!=0)
+													if(NULL==p||fWriteValue(pythonScriptFile->_f,_getTextValue(string(p)),false)!=0)
 														pythonScriptLinesWritten=false;
 													if(_sourceLineTextComment!=NULL)FREE_STRING(_sourceLineTextComment,owner);
 												}
@@ -5857,7 +5860,7 @@ Mvalue* Mpython(Mvalue const * const pythonCommandValue,Mvalue const * const sys
 									Mstring* _pythonCommandText=owned_string(_getStringOfText(arrayElementValue->value._text,true),owner);
 									if(_pythonCommandText!=NULL){
 										if(NULL==string_prepend(_pythonCommandText,"'")||
-												fWriteTextToFile(pythonScriptFile,_getTextValue(string(_pythonCommandText)),true)!=0)
+												fWriteTextToFile(pythonScriptFile,_getText(string(_pythonCommandText)),true)!=0)
 											pythonScriptLinesWritten=false;
 										FREE_STRING(_pythonCommandText,owner);
 									}else
@@ -5879,7 +5882,7 @@ Mvalue* Mpython(Mvalue const * const pythonCommandValue,Mvalue const * const sys
 									if(_pythonCommandText!=NULL){
 										// ascertain to add a FILE_EOLN to write to the Python script file as well
 										if(NULL==string_prepend(_pythonCommandText,"'")||
-												fWriteTextToFile(pythonScriptFile,_getTextValue(string(_pythonCommandText)),true)!=0)
+												fWriteTextToFile(pythonScriptFile,_getText(string(_pythonCommandText)),true)!=0)
 											pythonScriptLinesWritten=false;
 										FREE_STRING(_pythonCommandText,owner);
 									}else
@@ -6644,7 +6647,8 @@ bool preparedForUserInput(){
 
 bool userInputCommandEvaluated(){DECLARE_OWNER(__LINE__);
 	assert(_userInputCommand!=NULL);
-	outputCommandInfo(_userInputCommand); // DEBUGGING
+	if(!jupyterMode && amVerboseDebugging())
+		outputCommandInfo(_userInputCommand); // DEBUGGING
 	incrementPromptCommandCount(); // replacing: getExecutionEnvironment()->commandCount++; // increment command count BEFORE evaluating as evaluating might create a new environment!!!!!
 	Mvalue* userInputCommandResultValue=NULL;
 	bool commandEvaluated=evaluateCommand(&userInputCommandResultValue);
@@ -6845,7 +6849,7 @@ bool endSubcommandBlock(bool removeSubcommandSeparator){
 		}else{
 			// we have to set _userInputCommand to that completed command
 			_userInputCommand=getCurrentBlock()->incompleteCommand;
-			outputCommandInfo(_userInputCommand); // DEBUGGING
+			/////outputCommandInfo(_userInputCommand); // DEBUGGING
 			if(_userInputCommand!=NULL){
 				getCurrentBlock()->incompleteCommand=NULL;
 				/////output("Completed command to execute: '");outputCommand(_userInputCommand);output("'.\n");resetOutputColor();
@@ -7340,6 +7344,155 @@ void handle_sigtstp(int sig){
 	//exit_handler(); // is not going to be easy....
 }
 
+// MDH@13DEC2026: Jupyter Notebook support (this is going to be fun...)
+// MDH@2026: Headless callbacks voor Jupyter-modus (-J)
+///static bool jupyterMode=false;
+
+static bool jupyterInputCharRead(char* c){ (void)c; return false; }
+static void jupyterInputMessage(char const * const format, ...){ (void)format; }
+static size_t jupyterOutputTokenText(Mtoken const * const token){ (void)token; return 0; }
+/* replacing erroneous:
+static bool jupyterOutputTokenText(char const * const text, bool bold, uint8_t foregroundColor, uint8_t backgroundColor){
+	(void)text; (void)bold; (void)foregroundColor; (void)backgroundColor; return true;
+}
+*/
+static void jupyterReoutputToken(Mtoken const * const token){ (void)token; }
+static void jupyterUpdateAutoCompletion(bool force){ (void)force; }
+
+static void executeJupyterCell(Mallocationowner owner_userInputCommand){
+	if(_userInputCommand==NULL||_userInputCommand->_firstToken==NULL)return;
+
+	Mtoken* firstSubcommandPlaceholderToken=_userInputCommand->_firstToken;
+	while(firstSubcommandPlaceholderToken!=NULL&&firstSubcommandPlaceholderToken->type!=TT_PLACEHOLDER)
+		firstSubcommandPlaceholderToken=firstSubcommandPlaceholderToken->next;
+
+	if(firstSubcommandPlaceholderToken!=NULL){
+		if(startBlock(_userInputCommand,firstSubcommandPlaceholderToken,Msubowner(owner_userInputCommand,1))){
+			firstSubcommandPlaceholderToken->next=NULL;
+			FREE_TOKEN(firstSubcommandPlaceholderToken,owner_userInputCommand);
+			_userInputCommand=NULL;
+			incompleteCommandDepth++;
+		}else{
+			q2outputError("Failed to start subcommand block.");
+		}
+	}else if(incompleteCommandDepth>0){
+		if(addBlockCommand(_userInputCommand)){
+			Mblock* block=getCurrentBlock();
+			bool endOfBlock=(block->subcommandBlockType=='1');
+			_userInputCommand->_firstToken->next=NULL;
+			FREE_COMMAND(_userInputCommand,owner_userInputCommand);
+			_userInputCommand=NULL;
+			if(!endOfBlock){
+				Mtoken* nextInsertToken=block->insertToken->next;
+				Mtoken* listelementToken=owned_token(_getNewCommandToken(block->insertToken,TT_LISTELEMENT,false),Msubowner(owner_userInputCommand,1));
+				if(listelementToken!=NULL){
+					string_append_char(listelementToken->text,',');
+					listelementToken->significantCharacterCount=1;
+					block->insertToken=listelementToken;
+					listelementToken->next=nextInsertToken;
+					nextInsertToken->prev=listelementToken;
+				}
+			}else{
+				endSubcommandBlock(true);
+			}
+		}
+	}
+
+	if(_userInputCommand!=NULL){
+		continue_executing=true; // MDH@13DEC2026: in case user interupted the command execution
+		if(!userInputCommandEvaluated())
+			q2outputError("Failed to evaluate command.");
+	}
+}
+
+static void runJupyterLoop(Mallocationowner owner_userInputCommand){
+	int ch;
+	char inputCharType;
+	while((ch=fgetc(stdin))!=EOF){
+		if(ch=='\0'){
+			if(_userInputCommand!=NULL&&_userInputCommand->_lastToken!=NULL){
+				if(_userInputCommand->_lastToken->type==TT_FUNCTION)
+					changeFunctionTokenToAVariable(_userInputCommand,false);
+				int8_t valid=isAValidCommandIndicator(_userInputCommand,false);
+				if(valid>0){
+					executeJupyterCell(owner_userInputCommand);
+				}else{
+					q2outputMessage(M_ERROR_PREFIX,"Incomplete or invalid command at end of cell (code %d).",valid);
+					clearCommand();
+				}
+			}
+			fputc('\0',stdout);
+			fflush(stdout);
+			continue;
+		}
+		if(ch=='\r'||ch>127)continue;
+		char inputChar=(char)ch;
+		inputCharType=INPUTCHARACTERTYPES[(unsigned char)inputChar];
+		if(inputCharType=='i')continue;
+
+		if(inputCharType=='n'){
+			if(_userInputCommand!=NULL&&_userInputCommand->_lastToken!=NULL){
+				if(_userInputCommand->_lastToken->type==TT_FUNCTION)
+					changeFunctionTokenToAVariable(_userInputCommand,false);
+				int8_t valid=isAValidCommandIndicator(_userInputCommand,false);
+				if(valid>0){
+					executeJupyterCell(owner_userInputCommand);
+					continue;
+				}
+				inputCharType='W';
+				inputChar=M_NEWLINE_CHARACTER;
+			}else{
+				continue;
+			}
+		}
+
+		// Sync suggerende closers zoals ) ] } net als in de interactieve loop
+		// Net als in de normale while-loop:
+		updateUserInputCommandIdentifierContinuation();
+		string_setlength(_immediateFeedforwardText,0);
+		if(getLastTokenType()!=TT_ERROR)
+    updateUserInputCommandImmediateFeedforwardText();
+		updateAutoCompletionText();
+
+		char firstSuggestedCharacter=getFirstSuggestedCharacter();
+		if(inputChar==firstSuggestedCharacter){
+    if(removeFirstSuggestedCharacter(inputChar))
+      commandCharacterAccepted(inputChar,&inputCharType,true,true);
+		}else{
+    	commandCharacterAccepted(inputChar,&inputCharType,true,false);
+		}
+		/* replacing:
+		string_setlength(_immediateFeedforwardText,0);
+		if(getLastTokenType()!=TT_ERROR)
+			updateUserInputCommandImmediateFeedforwardText();
+		updateAutoCompletionText();
+
+		char firstSuggestedCharacter=getFirstSuggestedCharacter();
+			if(inputChar==firstSuggestedCharacter && removeFirstSuggestedCharacter(inputChar)){
+    		commandCharacterAccepted(inputChar,&inputCharType,true,true);
+			}else{
+    		commandCharacterAccepted(inputChar,&inputCharType,true,false);
+			}
+			if(inputChar==firstSuggestedCharacter){
+			bool consumed=removeFirstSuggestedCharacter(inputChar);
+			if(consumed){
+				int8_t res=commandCharacterAccepted(inputChar,&inputCharType,true,true);
+				if(res&NO_USER_INPUT_ERROR){
+					q2outputMessage(M_ERROR_PREFIX,"Syntax error near '%c'.",inputChar);
+					clearCommand();
+				}
+			}
+		}else{
+			if((commandCharacterAccepted(inputChar,&inputCharType,true,false)&NO_USER_INPUT_ERROR)!=0){
+				q2outputMessage(M_ERROR_PREFIX,"Syntax error near '%c'.",inputChar);
+				clearCommand();
+			}
+		}
+		*/
+	}
+}
+// MDH@13DEC2026 END
+
 /**
  * @brief main entry point of M
  *
@@ -7349,6 +7502,15 @@ void handle_sigtstp(int sig){
  * @return int
  */
 int main(int argc, char **argv,char* envp[]){DECLARE_OWNER(__LINE__); // using 0 is kind of an exception to the rule that every function has a positive function id
+
+	// MDH@13DEC2026: check for Jupyter Notebook execution
+	for(int arg=1;arg<argc;arg++){
+		if(strcmp(argv[arg],"--jupyter")==0||strcmp(argv[arg],"-J")==0){
+			jupyterMode=true;
+			setColorscheme(CS_LIGHT); // convenient to run with white as background color
+		}
+	}
+	// MDH@13DEC2026 END
 
 	COMMAND_PROCESSOR_AVAILABLE=system(NULL); // check if there's a command processor available
 
@@ -7433,6 +7595,41 @@ int main(int argc, char **argv,char* envp[]){DECLARE_OWNER(__LINE__); // using 0
 			}
 		}
 	}
+
+	// MDH@13DEC2026: support for Jupyter Notebook execution
+	if(jupyterMode){
+		_immediateFeedforwardText=owned_string(__string(),owner_immediateFeedforwardText);
+		_finisherStack=owned_string(__string(),owner_finisherStack);
+		_suggestedText=owned_string(__string(),owner_suggestedText);
+
+    if(!shellInitialized((_settingsCharacterText?string(_settingsCharacterText):NULL),"",Debugging,
+            jupyterInputCharRead,jupyterInputMessage,jupyterInputMessage,
+            jupyterOutputTokenText,jupyterReoutputToken,jupyterUpdateAutoCompletion,
+            NULL,getValueSize,getAllocCount)){
+        fprintf(stderr,"Failed to initialize M shell.\n");
+        exit(3);
+    }
+    if(_settingsCharacterText){FREE_STRING(_settingsCharacterText,owner);_settingsCharacterText=NULL;}
+    _Menvironment=getExecutionEnvironment();
+    // prepare an interactive session
+    if(!interactiveSessionInitialized()){
+    	q2outputError("Failed to initialize the interactive session");
+     resetOutputColor();
+     exit(2);
+    }
+    ///output("Ready for an interactive session.\n");
+    if(!blocksInitialized()){
+        fprintf(stderr,"Failed to initialize blocks.\n");
+        exit(3);
+    }
+    inputMode=IM_COMMAND;
+    // Send startup messages as initial cell output so stdout is clean for cell 1
+    fputc('\0',stdout);
+    fflush(stdout);
+    runJupyterLoop(owner_userInputCommand);
+    return 0;
+	}
+	// MDH@13DEC2026 END
 
 	// BEFORE using the command-line parameters (will effectuate wrap mode and color scheme) as it will clear the screen!
 	if(!preparedForUserInput()){
@@ -8636,10 +8833,10 @@ int main(int argc, char **argv,char* envp[]){DECLARE_OWNER(__LINE__); // using 0
 				if(_userInputCommand!=NULL&&_userInputCommand->_firstToken!=NULL){ // technically something to process (not necessarily evaluate!)
 
 					continue_executing=1;
-
+					/*
 					if(amVerboseDebugging())
 						outputCommandInfo(_userInputCommand); // now defined in Mshell.c/h
-
+					*/
 					// MDH@18MAR2024: if this user input command is a block command we should collect it in the current environment, and NOT execute it
 					//                we can determine if a user input command is a block command by keeping a global variable called incompleteCommandDepth that keeps track of the number of active blocks
 					//                however, if a block command represents the declaration of local variables it should be executed in the block design environment

@@ -3,8 +3,9 @@
 extern unsigned long long M_MODULE_DEBUGGING;
 
 // MDH@22NOV2020
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_ARRAY,id};}
-
+#endif
 extern long long M_LL_INVALID,M_TRUE,M_FALSE;
 
 // iterator support
@@ -69,7 +70,7 @@ Miterator getArrayiterator(Marray* array){
  * @param fill_value 
  * @return Mvalue* a wrapper containing an M array constructed from the input
  */
-Mvalue* Mcreatearray(Mvalue* length_value,Mvalue* fill_value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mcreatearray(Mvalue* length_value,Mvalue* fill_value){DECLARE_OWNER(__LINE__);
 	// how about allowing length_value to be a list or array to fill the array with 
 	// returns an array that can store length_value values (if possible)
 	// MDH@09APR2023: now also allowing length_value to contain an array of dimension thus indicating that this will be a multi-dimensional array (instead of a flat array)

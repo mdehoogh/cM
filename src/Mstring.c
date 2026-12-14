@@ -3,26 +3,26 @@
 #include "Mstring.h"
 
 // MDH@21JUN2019: there's no need to set the end-of-string marker until a string is returned!!!
-//				TODO if blocks is zero failed to 
+//				TODO if blocks is zero failed to
 extern unsigned long long M_MODULE_DEBUGGING;
 extern char* M_ERROR_PREFIX;
 extern long long M_LL_INVALID;
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return(Mallocationowner){MI_STRING,id};}
-
+#endif
 /** MDH@25DEC2018:
  *  this code is from the Internet to implement a mutable string
- *  however, letting string_get_all() return a string allocated on the heap which means it needs to be freed is 
+ *  however, letting string_get_all() return a string allocated on the heap which means it needs to be freed is
  *  not a good idea, as we will need to release the returned pointer afterwards
  *  therefore I change the entire thing in a null terminated string to start with!!
  */
 
 /**
  * @brief creates and returns a (mutable) Mstring*
- * 
+ *
  * @return Mstring* the created Mstring* on success, NULL on failure
  */
-Mstring* __string(){Mallocationowner owner=getOwner(__LINE__);
+Mstring* __string(){DECLARE_OWNER(__LINE__);
 	// MDH@09APR2020: because sizeof(Mstring) would not include what we need for the characters pointed to by chars, we need to allocated one BLOCK_SIZE of characters to start with
 	Mstring* ans=(Mstring*)CALLOC_1(sizeof(Mstring),'S',owner);
 	if(ans!=NULL){
@@ -54,11 +54,11 @@ Mstring* __string(){Mallocationowner owner=getOwner(__LINE__);
 
 /**
  * @brief returns a new Mstring* with \p blocks allocated blocks, or NULL on failure
- * 
- * @param blocks 
+ *
+ * @param blocks
  * @return Mstring* a new Mstring* with \p blocks allocated blocks, or NULL on failure
  */
-static Mstring* _getStringWithBlocks(size_t blocks){Mallocationowner owner=getOwner(__LINE__);
+static Mstring* _getStringWithBlocks(size_t blocks){DECLARE_OWNER(__LINE__);
 	Mstring* _str=owned_string(__string(),owner);
 	if(NULL==_str)return NULL;
 	if(blocks>_str->blocks){
@@ -73,11 +73,11 @@ static Mstring* _getStringWithBlocks(size_t blocks){Mallocationowner owner=getOw
 
 /**
  * @brief return a new Mstring* that can host a string of length \p length without new block allocations
- * 
- * @param length 
+ *
+ * @param length
  * @return Mstring* a new Mstring* that can host a string of length \p length without new block allocations
  */
-Mstring* _getStringOfLength(size_t length){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getStringOfLength(size_t length){DECLARE_OWNER(__LINE__);
 	// to get a string of length, we need length+1 characters
 	Mstring* _str=owned_string(_getStringWithBlocks(1+(length/M_BLOCK_CHARACTERS)),owner);
 	if(NULL==_str)return NULL;
@@ -86,11 +86,11 @@ Mstring* _getStringOfLength(size_t length){Mallocationowner owner=getOwner(__LIN
 
 /**
  * @brief creates and returns an Mstring* initialized using C single character \p ch
- * 
+ *
  * @param ch the character to initialize the Mstring with
  * @return Mstring* pointer to the created and initialed Mstring
  */
-Mstring* _getStringOfChar(unsigned char ch){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getStringOfChar(unsigned char ch){DECLARE_OWNER(__LINE__);
 	Mstring* _str=owned_string(_getStringWithBlocks(1),owner);
 	if(NULL==_str)return NULL;
 	_str->_chars->chars[0]=ch;
@@ -100,11 +100,11 @@ Mstring* _getStringOfChar(unsigned char ch){Mallocationowner owner=getOwner(__LI
 }
 /**
  * @brief creates and returns an Mstring* initialized using C string \p s
- * 
+ *
  * @param s the C string to initialize the Mstring with
  * @return Mstring* pointer to the created and initialed Mstring
  */
-Mstring* _getString(unsigned char const * const s){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getString(unsigned char const * const s){DECLARE_OWNER(__LINE__);
 	if(NULL==s)return NULL;
 	Mstring* ans=(Mstring*)CALLOC_1(sizeof(Mstring),'S',owner);
 	if(ans!=NULL){
@@ -144,23 +144,23 @@ Mstring* _getString(unsigned char const * const s){Mallocationowner owner=getOwn
 // MDH@17APR2020: it's best for every variable size allocation unit to have a method that will return its size to be used in a call to REALLOC as from_count
 /**
  * @brief returns the number of characters the Mstring pointed to by \p str can hold
- * 
+ *
  * @param str the Mstring
  * @return size_t the number of characters \p str can hold
  */
-static size_t getSizeOfChars(Mstring* str){return(str!=NULL&&str->_chars!=NULL?M_BLOCK_SIZE*str->blocks:0);}
-static size_t getNumberOfChars(Mstring* str){return(str!=NULL&&str->_chars!=NULL?M_BLOCK_CHARACTERS*str->blocks:0);}
+static size_t getSizeOfChars(Mstring const * const str){return(str!=NULL&&str->_chars!=NULL?M_BLOCK_SIZE*str->blocks:0);}
+static size_t getNumberOfChars(Mstring const * const str){return(str!=NULL&&str->_chars!=NULL?M_BLOCK_CHARACTERS*str->blocks:0);}
 
 // MDH@20JUN2019: instead of returning a bool (and requiring dst as second argument) we return the copy...
 // WARNING: if length==0 the entire string is returned!!!!!!
 /**
  * @brief returns a newly created Mstring pointer initialized from the first \p length characters in the Mstring pointed to by \p src
- * 
+ *
  * @param src the source Mstring
  * @param length the number of characters to copy
  * @return Mstring* the newly created Mstring pointer on success, or NULL on failure
  */
-Mstring* _stringCopy(Mstring * const src,size_t length){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _stringCopy(Mstring * const src,size_t length){DECLARE_OWNER(__LINE__);
 	if(NULL==src)return NULL;
 	// MDH@17APR2020: replacing src->chars by src->_chars->chars
 	src->_chars->chars[src->length]='\0'; // MDH@21JUN2019: mark the end of the text in the source (OOPS we would be in trouble otherwise)
@@ -190,7 +190,7 @@ Mstring* _stringCopy(Mstring * const src,size_t length){Mallocationowner owner=g
 
 /**
  * @brief disownes Mstring* \p _str from its current owner \p owner_str
- * 
+ *
  * @param _str the Mstring* to disown
  * @param owner_str the owner to disown
  * @return Mstring* the disowned Mstring*
@@ -209,7 +209,7 @@ Mstring* disowned_string(Mstring* str,Mallocationowner owner_str){
 
 /**
  * @brief turns ownership of Mstring* \p str over to \p owner_str
- * 
+ *
  * @param str the (disowned) Mstring* to change the ownership of
  * @param owner_str the new owner
  * @return Mstring* the newly owned Mstring*
@@ -227,11 +227,11 @@ Mstring* owned_string(Mstring* str,Mallocationowner owner_str){
 //				then there's str->_chars that we need to take ownership off as well
 /**
  * @brief frees the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring pointer to be freed
  * @return Mstring* the freed Mstring pointer on success, NULL otherwise
  */
-Mstring* free_string(Mstring* str/*,Mallocationowner owner_str*/){   
+Mstring* free_string(Mstring* str/*,Mallocationowner owner_str*/){
 	// in order to be able to free_chars but perhaps we do not need to disown str->_chars before calling free_chars????????
 	if(str!=NULL){
 		// MDH@17APR2020: replacing src->chars by src->_chars->chars
@@ -250,7 +250,7 @@ Mstring* free_string(Mstring* str/*,Mallocationowner owner_str*/){
 
 /**
  * @brief returns the current length (number of held characters) in the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring*
  * @return size_t the number of characters held by \p str when str is not NULL, zero otherwise
  */
@@ -258,17 +258,17 @@ size_t string_length(Mstring const * const str){return(str!=NULL?str->length:0);
 
 /**
  * @brief returns whether or not the Mstring pointed to by \p str is empty
- * 
+ *
  * @param str the Mstring*
  * @return true when the length of the Mstring is zero or when str is NULL
  * @return false when the length of the non-null Mstring is not zero
  */
-bool string_empty(Mstring const * const str){return(str!=NULL?str->length==0:true);} // MDH@17APR2020: removing 
+bool string_empty(Mstring const * const str){return(str!=NULL?str->length==0:true);} // MDH@17APR2020: removing
 
 // MDH@26FEB2018: we might want to set the length (to a smaller one)
 /**
  * @brief sets the length of the Mstring pointed to by \p str to \p length resizing Mstring is necessary padding with space characters when the length increases
- * 
+ *
  * @param str the Mstring*
  * @param length the new length of \p str
  * @return Mstring* \p str
@@ -317,7 +317,7 @@ Mstring* string_setlength(Mstring* const str,size_t length){
 
 /**
  * @brief syncs the length of the Mstring pointed to by \p str to the position of the last '\0' character in the Mstring
- * 
+ *
  * @param str the Mstring*
  * @return Mstring* \p str
  */
@@ -326,7 +326,7 @@ Mstring* string_synclength(Mstring* const str){
 		size_t l=str->length;
 		// MDH@17APR2020: str replaced by strchars
 		Mchars* strchars=str->_chars;
-		while(l>0)if(strchars->chars[--l]=='\0')break; 
+		while(l>0)if(strchars->chars[--l]=='\0')break;
 		if(l>0||strchars->chars[0]=='\0')str->length=l; // if str->chars[l] does not equal 0 (i.e. '\0') (only possible if l equals 0) we should NOT change the length
 	}
 	return str;
@@ -335,7 +335,7 @@ Mstring* string_synclength(Mstring* const str){
 /**
  * @brief decrements the length of \p str
  * @details returns NULL if \p str is empty
- * @param str 
+ * @param str
  * @return Mstring* the input string on success, NULL on failure
  */
 Mstring* string_declength(Mstring * const str){
@@ -346,7 +346,7 @@ Mstring* string_declength(Mstring * const str){
 
 /**
  * @brief 'shortens' the Mstring pointed to by \p str by \p length characters without changing any of the characters
- * 
+ *
  * @param str the Mstring*
  * @param length the new length of \p str
  * @return true when length does not exceed the current length
@@ -362,10 +362,10 @@ bool string_shorten(Mstring* const str,size_t length){
 
 /**
  * @brief return character at position \p pos of the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring*
  * @param pos the (zero-based) position of the character
- * 
+ *
  * @return char the character in the Mstring pointed to by \str at position \pos, or '\0' if that character does not exist
  */
 unsigned char string_char(Mstring const * const str,size_t pos){
@@ -375,7 +375,7 @@ unsigned char string_char(Mstring const * const str,size_t pos){
 
 /**
  * @brief returns the last character stored in the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring*
  * @return char the last character stored in the Mstring, or '\0' if \p str is NULL or of zero length
  */
@@ -387,7 +387,7 @@ unsigned char string_last_char(Mstring const * const str){
 // MDH@13OCT2020: string_last_char_count() returns the number of times str ends with c
 /**
  * @brief returns the number of characters equal to \p c in the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring*
  * @param c the character to search for
  * @return size_t the number of occurrences at the end of the Mstring equal to \p c
@@ -397,8 +397,8 @@ size_t string_last_char_count(const Mstring* const str,unsigned char c){
 	if(str!=NULL&&str->_chars!=NULL){
 		size_t l=str->length;
 		while(l>0){
-			if(str->_chars->chars[--l]!=c)break;  
-			count++;  
+			if(str->_chars->chars[--l]!=c)break;
+			count++;
 		}
 	}
 	return count;
@@ -406,7 +406,7 @@ size_t string_last_char_count(const Mstring* const str,unsigned char c){
 
 /**
  * @brief returns the character removed at position \p pos of the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring*
  * @param pos the position of the character to remove
  * @return char the removed character
@@ -431,7 +431,7 @@ unsigned char string_removed_char(Mstring* const str,size_t pos){
 
 /**
  * @brief returns the number of characters removed from the Mstring pointed to by \p str starting at position \p pos and ending at position \p pos + \p length - 1
- * 
+ *
  * @param str the Mstring*
  * @param pos the position of the first character to remove
  * @param length the maximum number of characters to remove
@@ -445,7 +445,7 @@ size_t string_removed(Mstring * const str,size_t pos,size_t length){ // MDH@03OC
 			size_t remainderpos=pos+length; // the position of the first character to move
 			if(remainderpos<l){ // l-remainderpos characters to move
 				// we can use strcpy IFF we guarantee the end-of-string character to be the terminator
-				// BUT because the arrays might overlap memmove should be used instead of strcpy as it guarantees 
+				// BUT because the arrays might overlap memmove should be used instead of strcpy as it guarantees
 				////// no need to do this when using memmove!!!!! str->chars[l]='\0';
 				removed=length; // all suggested characters will be 'removed'
 				Mchars* strchars=str->_chars; // MDH@17APR2020: replacing str by strchars
@@ -460,7 +460,7 @@ size_t string_removed(Mstring * const str,size_t pos,size_t length){ // MDH@03OC
 
 /**
  * @brief inserts the character \p c at position \p pos of the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring*
  * @param pos the position to insert \p c at
  * @param c the character to insert
@@ -473,7 +473,7 @@ Mstring* string_insert_char(Mstring* const str/*,Mallocationowner owner_str*/,si
 		if(pos<l){
 			if(pos<l-1){ // a true insert, i.e. NOT replacing the last character!!
 				////////printf("{%hu-%d}",l,str->blocks);
-				// do we need to get another block?	
+				// do we need to get another block?
 				if(l==getNumberOfChars(str)){
 					/////////printf("Realloc string_insert_char().\n");
 					// MDH@17APR2020: reallocating _chars (instead of str->chars)
@@ -508,7 +508,7 @@ Mstring* string_insert_char(Mstring* const str/*,Mallocationowner owner_str*/,si
 // MDH@23APR2020: could come in handy (similar to string_prepend)
 /**
  * @brief inserts all characters from \p pc into the Mstring pointed to by \p str starting at position \p pos
- * 
+ *
  * @param str the Mstring*
  * @param pos the first position to replace
  * @param pc the characters to insert
@@ -525,7 +525,7 @@ Mstring* string_setchars(Mstring * const str,size_t pos,char const * const pc){
 
 /**
  * @brief adds a block of characters to \p str
- * 
+ *
  * @param str the valid M string to add a block of characters to
  * @return true on success
  * @return false on failure
@@ -542,7 +542,7 @@ static bool string_blockappended(Mstring* const str){
 
 /**
  * @brief appends character \p c to the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring*
  * @param c the character to append
  * @return \p str
@@ -587,7 +587,7 @@ Mstring* string_append_char(Mstring* const str/*,Mallocationowner owner_str*/,un
 // MDH@05MAY2024: reading a text line directly into an Mstring
 /**
  * @brief appends the next line of characters read from \p file to \p str
- * @details will add new blocks to \p str until a newline character is found 
+ * @details will add new blocks to \p str until a newline character is found
  * @param str the Mstring to read into
  * @param file the file to read from
  * @param linefeedPosition the position of the first linefeed character
@@ -599,7 +599,7 @@ long long string_freadline(Mstring * const str,FILE* const file, unsigned char c
 	*linefeedCharacterPosition=NULL;
 	// NOTE there should be at least one block allocated for str (so maxLength will never be negative)
 	//////////////if(ferror(file))return 1; // let's wait for testing for ferror() after trying to read characters from the file
-	// problem: the newline character could be present in the part at the beginning of the line in which case 
+	// problem: the newline character could be present in the part at the beginning of the line in which case
 	//          there is no need to actually read more from the file
 	// ASSERT numberOfStrChars+1<numberOfChars, which means leftInBlock will be positive!!!!
 	// NOTE when str is used to read multiple lines leftInBlock could well cover more than just a single block!!!!!!
@@ -692,7 +692,7 @@ long long string_freadline(Mstring * const str,FILE* const file, unsigned char c
 		}
 	}
 	//// already did that when we read from the file!!!! string_setlength(str,numberOfStrChars); // now does write the NUL character
-	/* replacing: 
+	/* replacing:
 	str->length=numberOfStrChars; // NOTE __NOT__ writing the NUL character though!!!!
 	// we must be able to place the NUL character therefore if the string buffer is full a block should be appended for sure
 	if(numberOfStrChars<getNumberOfChars(str)||string_blockappended(str))*/
@@ -702,9 +702,9 @@ long long string_freadline(Mstring * const str,FILE* const file, unsigned char c
 /**
  * @brief moves \p numberOfCharsAtEnd bytes at the end of \p str to position \p newPosition in \p str
  * @details returns M_LL_INVALID on failure, \p numberOfCharsAtEnd otherwise
- * @param str 
- * @param numberOfCharsAtEnd 
- * @param newPosition 
+ * @param str
+ * @param numberOfCharsAtEnd
+ * @param newPosition
  * @return long long the number of character bytes moved
  */
 long long string_characters_moved(Mstring* const str,size_t oldPosition,size_t newPosition){
@@ -732,11 +732,11 @@ long long string_characters_moved(Mstring* const str,size_t oldPosition,size_t n
 }
 /**
  * @brief outputs all characters in \p str
- * 
- * @param str 
+ *
+ * @param str
  */
 void string_outputchars(Mstring const * const str,bool extended){
-	// outputs all block characters representing '\0' by 
+	// outputs all block characters representing '\0' by
 	if(NULL==str)return;
 	unsigned char* firstChar=str->_chars->chars;
 	unsigned char* firstNotChar=firstChar+getNumberOfChars(str);
@@ -775,7 +775,7 @@ void string_outputchars(Mstring const * const str,bool extended){
 // MDH@12JUL2019: we can set a specific char which should only fail if pos is larger than the length
 /**
  * @brief replaces the character at position \p pos of the Mstring pointed to by \p str by \p c
- * 
+ *
  * @param str the Mstring*
  * @param c the character to replace the current character at position \p pos
  * @param pos the position
@@ -792,7 +792,7 @@ Mstring* string_setchar(Mstring* const str,unsigned char c,size_t pos){
 
 /**
  * @brief returns a C string with maximum length \p length but containing all characters in the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring*
  * @param length the maximum number of characters to return
  * @return char* the C string being returned
@@ -812,7 +812,7 @@ char* _stringstart(const Mstring* const str,size_t length){
 //				changed it as little as possible by breaking out of the while as soon as the number of appended characters (index) exceeds count!!!!
 /**
  * @brief appends at most \p count characters in C string \p pc to the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring*
  * @param pc the C string containing the characters to append
  * @return \p str
@@ -834,7 +834,7 @@ Mstring* string_append_chars(Mstring* const str/*,Mallocationowner owner_str*/,c
 // MDH@26FEB2019: assuming cs is a zero-terminated character array
 /**
  * @brief appends all characters in C string \p pc to the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring*
  * @param pc the C string with characters to append
  * @return \p str on success, or NULL on failure
@@ -876,7 +876,7 @@ Mstring* string_append(Mstring * const str/*,Mallocationowner owner_str*/,char c
 
 /**
  * @brief prepend all characters in \p pc to the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring*
  * @param pc the C string to prepend
  * @return \p str on success, or NULL on failure
@@ -898,7 +898,7 @@ Mstring* string_prepend(Mstring* const str/*,Mallocationowner owner_str*/,char c
 // MDH@17APR2020: inserting ->_chars between str and ->chars
 /**
  * @brief returns a pointer to all (non-duplicated) characters in the Mstring pointed to by \p str starting at position \p firstpos
- * 
+ *
  * @param str the Mstring*
  * @param firstpos the position of the first character
  * @return char* the C string on success, or NULL if firstpos exceeds the length of the Mstring
@@ -914,7 +914,7 @@ unsigned char* string_remainder(Mstring* const str,size_t firstpos){
 /**
  * @brief returns the C string representation of the Mstring pointed to by \p str
  * @details will sync the Mstring by placing a '\0' character at the length position of the C string held by the Mstring
- * @param str 
+ * @param str
  * @return unsigned char* the C string pointer on success, or NULL on failure
  */
 unsigned char* string(Mstring* const str){
@@ -926,7 +926,7 @@ unsigned char* string(Mstring* const str){
 
 /**
  * @brief locates and returns the position of the first occurrence of character \p c at or after position \p pos in the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring*
  * @param c the character to find
  * @param pos the first position to investigate
@@ -951,7 +951,7 @@ long long string_find_char(const Mstring* const str,unsigned char c,size_t pos){
 
 /**
  * @brief reverses the characters in the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring*
  */
 void string_reverse(Mstring* const str){
@@ -969,7 +969,7 @@ void string_reverse(Mstring* const str){
 		strchars->chars[halfway]=strchars->chars[l-halfway];
 		strchars->chars[l-halfway]=c;
 		halfway--;
-	}   
+	}
 	//////////////printf("\nReversed: '%s'.",string(str));
 }
 
@@ -978,7 +978,7 @@ void string_reverse(Mstring* const str){
 //				this method will NOT change str->length ever, meaning that if you forget to put the character back you're in trouble
 /**
  * @brief replaces the character at position \p pos in the Mstring pointed to by \p str by character \p c
- * 
+ *
  * @param str the Mstring*
  * @param c the character to replace
  * @param pos the position of the character to replace
@@ -994,7 +994,7 @@ unsigned char string_replacedchar(Mstring * const str,unsigned char c,size_t pos
 // the number of matching character at the start
 /**
  * @brief returns the number of characters at the start of the Mstring pointed to by \p str that match starting characters in C string \p chars
- * 
+ *
  * @param str the Mstring*
  * @param chars the C string
  * @return size_t the number of matching characters
@@ -1014,12 +1014,12 @@ size_t string_number_of_matching_chars(Mstring const * const str,char const * ch
 		}
 	}
 	return numberOfMatchingCharacters;
-} 
+}
 
 // MDH@24OCT2019: return true if str1 and str2 are equal (qua contents)
 /**
  * @brief determines if the characters in the Mstring pointed to by \p str1 match the characters in the Mstring pointed to by \p str2
- * 
+ *
  * @param str1 the Mstring*
  * @param str2 the Mstring*
  * @return true when all characters are the same
@@ -1039,7 +1039,7 @@ bool string_equal(Mstring const * const str1,Mstring const * const str2){
 // MDH@13MAR2020: helper functions now implemented here (instead of in Mexecution.h/c)
 /**
  * @brief appends the text representation of \p ull to the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring*
  * @param ull the unsigned integer to append
  * @return Mstring* \p str with \p ull appended
@@ -1054,7 +1054,7 @@ Mstring* string_append_ull(Mstring* const str,unsigned long long ull){
 // helper function
 /**
  * @brief appends the text representation of \p ll to the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring*
  * @param ll the signed integer to append
  * @return Mstring* \p str with \p ll appended
@@ -1068,7 +1068,7 @@ Mstring* string_append_ll(Mstring* const str,long long ll){
 
 /**
  * @brief appends \p ld to the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring*
  * @param ld a long double to append
  * @return Mstring* \p str with \p ld appended
@@ -1105,7 +1105,7 @@ Mstring* string_append_ld(Mstring* const str,long double ld){
 	}///////else output("Without exponent: '%s'",ldText);
 
 	// ASSERT l is now on the 'e' of the exponent (if any)
-	
+
 	char* period=strchr(ldText,'.');
 	if(period){ // there's a decimal period
 		int p=(int)(period-ldText); // p is the position of the decimal point
@@ -1127,11 +1127,11 @@ Mstring* string_append_ld(Mstring* const str,long double ld){
 
 /**
  * @brief returns an Mstring* with information on the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring*
  * @return Mstring* the information Mstring*
  */
-Mstring* _string_info(Mstring* str){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _string_info(Mstring* str){DECLARE_OWNER(__LINE__);
 	Mstring* str_info=owned_string(__string(),owner);
 	if(str_info){
 		Mstring* p=str_info;
@@ -1167,7 +1167,7 @@ Mstring* _string_info(Mstring* str){Mallocationowner owner=getOwner(__LINE__);
 // MDH@16MAR2020: let's allow for determining the number of trailing elements
 /**
  * @brief determines the number of trailing \p c characters in the Mstring pointed to by \p str
- * 
+ *
  * @param str the Mstring*
  * @param c the character to use
  * @return size_t the number of \p c characters at the end of \p str
@@ -1190,7 +1190,7 @@ size_t string_trailing(Mstring* str,char c){
 // MDH@21OCT2020
 /**
  * @brief determines if the Mstring pointed to by \p str ends with the characters in C string \p pc
- * 
+ *
  * @param str the Mstring*
  * @param pc the C string
  * @return true if the Mstring pointed to by \p str ends with all characters in C string \p pc

@@ -4,9 +4,9 @@
 #include "Msystem.h"
 
 extern long long M_MODULE_DEBUGGING;
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_SYSTEM,id};}
-
+#endif
 extern char **environ;
 
 extern char const * const M_ERROR_PREFIX;
@@ -20,7 +20,7 @@ extern long long M_LL_INVALID;
  * 
  * @return Mvalue* the system environment variables in a map wrapper
  */
-Mvalue* Msystemvariables(){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Msystemvariables(){DECLARE_OWNER(__LINE__);
 	// process char** environ
 	Mmap* _environMap=owned_map(__map("Mgetenvironment"),owner);
 	if(_environMap!=NULL){
@@ -58,7 +58,7 @@ Mvalue* Msystemvariables(){Mallocationowner owner=getOwner(__LINE__);
  * @param _systemVariableValue the M value wrapping the name of the environment variable
  * @return Mvalue* the value of environment variable \p _systemVariableValue
  */
-Mvalue* Mgetenv(Mvalue* _systemVariableValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mgetenv(Mvalue* _systemVariableValue){DECLARE_OWNER(__LINE__);
 	if(_systemVariableValue!=NULL&&_systemVariableValue->type==VT_TEXT){
 		char* systemVariable=_systemVariableValue->value._text->_c;
 		if(systemVariable!=NULL)
@@ -73,7 +73,7 @@ Mvalue* Mgetenv(Mvalue* _systemVariableValue){Mallocationowner owner=getOwner(__
  * @param _value 
  * @return Mvalue* the current value of the environment variable with name wrapped in \p _systemVariableValue
  */
-Mvalue* Msetenv(Mvalue* _systemVariableValue,Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Msetenv(Mvalue* _systemVariableValue,Mvalue* _value){DECLARE_OWNER(__LINE__);
 	if(_systemVariableValue!=NULL&&_systemVariableValue->type==VT_TEXT){
 		char* systemVariable=_systemVariableValue->value._text->_c;
 		if(systemVariable!=NULL){
@@ -98,7 +98,7 @@ Mvalue* Msetenv(Mvalue* _systemVariableValue,Mvalue* _value){Mallocationowner ow
  * 
  * @return Mvalue* M_TRUE when global variable environ is NULL, M_FALSE otherwise
  */
-Mvalue* Mclearenv(){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mclearenv(){DECLARE_OWNER(__LINE__);
 	environ=NULL;
 	return _getIntegerValue(environ?M_FALSE:M_TRUE);
 }
@@ -108,7 +108,7 @@ Mvalue* Mclearenv(){Mallocationowner owner=getOwner(__LINE__);
  * @param _systemVariableValue 
  * @return Mvalue* M_TRUE when removed successfully, M_FALSE otherwise, M_LL_INVALID if the name does not denote a system variable
  */
-Mvalue* Munsetenv(Mvalue* _systemVariableValue){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Munsetenv(Mvalue* _systemVariableValue){DECLARE_OWNER(__LINE__);
 	long long result=M_LL_INVALID;
 	if(_systemVariableValue!=NULL&&_systemVariableValue->type==VT_TEXT){
 		char* systemVariable=_systemVariableValue->value._text->_c;
@@ -129,7 +129,7 @@ Mvalue* Munsetenv(Mvalue* _systemVariableValue){Mallocationowner owner=getOwner(
  * @param _value 
  * @return Mvalue* the new value of the system variable \p _systemVariableValue, or NULL on failure
  */
-Mvalue* Mputenv(Mvalue* _systemVariableValue,Mvalue* _value){Mallocationowner owner=getOwner(__LINE__);
+Mvalue* Mputenv(Mvalue* _systemVariableValue,Mvalue* _value){DECLARE_OWNER(__LINE__);
 	// NOTE to call putenv I need to construct name=value text
 	if(_systemVariableValue&&_systemVariableValue->type==VT_TEXT){
 		char* systemVariable=_systemVariableValue->value._text->_c;

@@ -6,17 +6,17 @@ extern const char * const M_ERROR_PREFIX;
 extern const char * const M_MESSAGE_PREFIX;
 extern const long double M_LD_NAN,M_LD_INF,M_LD_NEGINF; // MDH@23FEB2023: M_LD_INF and M_LD_NEGINF added and defined in Mshell.c as 1.0/0.0 and -1.0/0.0 resp.
 extern const long double M_LD_Q_EPS; // the threshold for accepting a rational approximation of a long double
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return(Mallocationowner){MI_RATIONAL,id};}
-
+#endif
 // whether or not to rationalize any rational is determined by the normalizeRationsFlag
 static bool normalizeRationalsFlag=1;
 // for the computation of the sum of two long doubles
 /**
  * @brief returns the sum of long doubles \p ld1 and \p ld2
  * @details if either is NaN, returns the other
- * @param ld1 
- * @param ld2 
+ * @param ld1
+ * @param ld2
  * @return long double the sum of \p ld1 and \p ld2
  */
 static long double ldsum(long double ld1,long double ld2){
@@ -26,8 +26,8 @@ static long double ldsum(long double ld1,long double ld2){
 /**
  * @brief returns the sum of M floats \p _float1 and \p _float2
  * @details utilizes ldsum to compute the actual sum
- * @param _float1 
- * @param _float2 
+ * @param _float1
+ * @param _float2
  * @return long double the sum of the long doubles wrapped in M floats \p _float1 and \p _float2
  */
 static long double floatsum(Mfloat* _float1,Mfloat* _float2){
@@ -40,12 +40,12 @@ static long double floatsum(Mfloat* _float1,Mfloat* _float2){
 }
 /**
  * @brief returns a pointer to a new M float containing the sum of M float \p r1 and M float \p r2
- * 
- * @param r1 
- * @param r2 
+ *
+ * @param r1
+ * @param r2
  * @return Mfloat* the pointer to the sum of the M floats pointed to by \p r1 and \p r2
  */
-static Mfloat* _floatsum(Mfloat const * const r1,Mfloat const * const r2){//Mallocationowner owner=getOwner(__LINE__);
+static Mfloat* _floatsum(Mfloat const * const r1,Mfloat const * const r2){//DECLARE_OWNER(__LINE__);
 	// if either real is defined a sum real is to be produced
 	// NOTE _getReal ALWAYS returns a real (if possible) so even when M_LD_NAN is in it
 	if(floatIsUndefinedOrZero(r2))return _getFloatCopy(r1);
@@ -57,8 +57,8 @@ static Mfloat* _floatsum(Mfloat const * const r1,Mfloat const * const r2){//Mall
 /**
  * @brief returns the long double difference of long doubles \p ld1 and \p ld2
  * @details if both \p ld1 and \p ld2 are NaN returns NaN; it \p ld1 or \p ld2 is NaN, uses it as if it equals zero
- * @param ld1 
- * @param ld2 
+ * @param ld1
+ * @param ld2
  * @return long double the long double difference of long doubles \p ld1 and \p ld2
  */
 // for the computation of the difference of two reals
@@ -70,8 +70,8 @@ static long double lddifference(long double ld1,long double ld2){
 /**
  * @brief returns the difference of M floats \p _float1 and \p _float2
  * @details if both are NULL returns NaN; if one is NaN, uses it as if it equals zero
- * @param _float1 
- * @param _float2 
+ * @param _float1
+ * @param _float2
  * @return long double the long double difference of M floats \p _float1 and \p _float2
  */
 static long double floatdifference(Mfloat* _float1,Mfloat* _float2){
@@ -86,11 +86,11 @@ static long double floatdifference(Mfloat* _float1,Mfloat* _float2){
  * @brief returns the M float difference of M floats \p r1 and \p r2
  * @details if \p r2 is zero or undefined, returns \p r1
  *          if \p r1 is zero or undefined, returns \p -r2
- * @param r1 
- * @param r2 
+ * @param r1
+ * @param r2
  * @return Mfloat* the M float representing the difference of M floats \p r1 and \p r2
  */
-static Mfloat* _floatdifference(Mfloat* r1,Mfloat* r2){//Mallocationowner owner=getOwner(__LINE__);
+static Mfloat* _floatdifference(Mfloat* r1,Mfloat* r2){//DECLARE_OWNER(__LINE__);
 	if(floatIsUndefinedOrZero(r2))return _getFloatCopy(r1);
 	if(floatIsUndefinedOrZero(r1))return _getFloatNeg(r2);
 	return _getFloat(floatdifference(r1,r2));
@@ -100,27 +100,27 @@ static Mfloat* _floatdifference(Mfloat* r1,Mfloat* r2){//Mallocationowner owner=
 /**
  * @brief returns the long double product of long doubles \p ld1 and \p ld2
  * @details if either is NaN, returns NaN
- * @param ld1 
- * @param ld2 
+ * @param ld1
+ * @param ld2
  * @return long double the long double product of \p ld1 and \p ld2
  */
 static long double ldproduct(long double ld1,long double ld2){return(isnan(ld1)||isnan(ld2)?M_LD_NAN:ld1*ld2);} // either undefined, product undefined
 /**
  * @brief returns the long double product of M floats \p r1 and \p r2
  * @details returns NaN if \p r1 or \p r2 is NULL
- * @param r1 
- * @param r2 
+ * @param r1
+ * @param r2
  * @return long double the M float product of \p ld1 and \p ld2
  */
 static long double floatproduct(Mfloat const * const r1,Mfloat const * const r2){return(r1!=NULL&&r2!=NULL?ldproduct(r1->ld,r2->ld):M_LD_NAN);} // either undefined, product undefined
 /**
  * @brief returns the M float product of the M floats \p r1 and \p r2
  * @details returns NULL if \p r1 or \p r2 is NULL
- * @param r1 
- * @param r2 
+ * @param r1
+ * @param r2
  * @return Mfloat* the M float product of \p r1 and \p r2
  */
-static Mfloat* _floatproduct(Mfloat const * const r1,Mfloat const * const r2){//Mallocationowner owner=getOwner(__LINE__);
+static Mfloat* _floatproduct(Mfloat const * const r1,Mfloat const * const r2){//DECLARE_OWNER(__LINE__);
 	return(r1!=NULL||r2!=NULL?_getFloat(floatproduct(r1,r2)):NULL);
 } // either undefined, product undefined
 
@@ -129,8 +129,8 @@ static Mfloat* _floatproduct(Mfloat const * const r1,Mfloat const * const r2){//
 /**
  * @brief returns the long double quotient of long doubles \p ld1 and \p ld2
  * @details return NaN if either is NaN, or (+/-)infinity if the \p ld2 is zero
- * @param ld1 
- * @param ld2 
+ * @param ld1
+ * @param ld2
  * @return long double the quotient of long doubles \p ld1 and \p ld2
  */
 static long double ldquotient(long double ld1,long double ld2){
@@ -138,7 +138,7 @@ static long double ldquotient(long double ld1,long double ld2){
 }
 // either undefined, quotient undefined
 static long double floatquotient(Mfloat* r1,Mfloat* r2){return(r1&&r2?ldquotient(r1->ld,r2->ld):M_LD_NAN);} // either undefined, product undefined
-static Mfloat* _floatquotient(Mfloat* r1,Mfloat* r2){//Mallocationowner owner=getOwner(__LINE__);
+static Mfloat* _floatquotient(Mfloat* r1,Mfloat* r2){//DECLARE_OWNER(__LINE__);
 	return(r1!=NULL||r2!=NULL?_getFloat(floatquotient(r1,r2)):NULL);
 } // either undefined, product undefined
 // END STATIC FUNCTIONS
@@ -146,20 +146,20 @@ static Mfloat* _floatquotient(Mfloat* r1,Mfloat* r2){//Mallocationowner owner=ge
 // MDH@27FEB2020 replacing: #include "Msession.h"
 /**
  * @brief returns the result of multiplying big integer \p a and \p b in big integer \p *c
- * 
- * @param a 
- * @param b 
- * @param _c 
+ *
+ * @param a
+ * @param b
+ * @param _c
  * @return mp_err MP_OKAY on success, MP_ERR or failure
  */
-static mp_err _bimul(Mbiginteger const * const a,Mbiginteger const * const b,Mbiginteger ** _c){//Mallocationowner owner=getOwner(__LINE__);
+static mp_err _bimul(Mbiginteger const * const a,Mbiginteger const * const b,Mbiginteger ** _c){//DECLARE_OWNER(__LINE__);
 	// assuming _c equals NULL
 	// MDH@02APR2020: big integers equal to NULL (i.e. undefined) should be considered equal to 1
 	//                which technically means that we would be returning 1 as result
 	//                HOWEVER we could safeguard against that??????
 	if(a!=NULL&&b!=NULL){
 		// MDH@24MAY2020: this is a bit of a issue, as *_c is created here, so owned here, it's probably best to disown it as well immediately because there NEVER is a local variable holding the pointer
-		*_c=__biginteger(); // NOTE disowned as we speak 
+		*_c=__biginteger(); // NOTE disowned as we speak
 		return(_c==NULL?MP_ERR:mp_mul(MP_INT_POINTER(a),MP_INT_POINTER(b),MP_INT_POINTER(*_c))); // if both big integers are defined, return the multiplication in *_c
 	}
 	if(a==NULL&&b==NULL)*_c=NULL;else
@@ -180,13 +180,13 @@ static mp_err _bimul(Mbiginteger const * const a,Mbiginteger const * const b,Mbi
 }
 /**
  * @brief returns the integer divisor of \p a and \p b in big integer \p *_c
- * 
- * @param a 
- * @param b 
- * @param _c 
+ *
+ * @param a
+ * @param b
+ * @param _c
  * @return mp_err MP_OKAY on success, MP_ERR on failure
  */
-static mp_err _bidiv(Mbiginteger const * const a,Mbiginteger const * const b,Mbiginteger ** _c){//Mallocationowner owner=getOwner(__LINE__);
+static mp_err _bidiv(Mbiginteger const * const a,Mbiginteger const * const b,Mbiginteger ** _c){//DECLARE_OWNER(__LINE__);
 	// MDH@02APR2020: TODO should we do the same here???????
 	// assuming _c equals NULL
 	if(a!=NULL||b!=NULL){
@@ -204,11 +204,11 @@ static mp_err _bidiv(Mbiginteger const * const a,Mbiginteger const * const b,Mbi
  * @param b
  * @param _c
  */
-static mp_err _bisub(Mbiginteger const * const a,Mbiginteger const * const b,Mbiginteger ** _c){//Mallocationowner owner=getOwner(__LINE__);
+static mp_err _bisub(Mbiginteger const * const a,Mbiginteger const * const b,Mbiginteger ** _c){//DECLARE_OWNER(__LINE__);
 	// assuming _c to not be NULL, and *_c to be NULL
 	if(a!=NULL&&b!=NULL&&_c!=NULL&&*_c==NULL){
 		*_c=__biginteger(); // get a big integer instance
-		if(*_c!=NULL)return mp_sub(MP_INT_POINTER(a),MP_INT_POINTER(b),MP_INT_POINTER(*_c)); 
+		if(*_c!=NULL)return mp_sub(MP_INT_POINTER(a),MP_INT_POINTER(b),MP_INT_POINTER(*_c));
 	}
 	return MP_ERR;
 }
@@ -218,11 +218,11 @@ static mp_err _bisub(Mbiginteger const * const a,Mbiginteger const * const b,Mbi
  * @param b
  * @param _c
  */
-static mp_err _biadd(Mbiginteger const * const a,Mbiginteger const * const b,Mbiginteger ** _c){Mallocationowner owner=getOwner(__LINE__);
+static mp_err _biadd(Mbiginteger const * const a,Mbiginteger const * const b,Mbiginteger ** _c){DECLARE_OWNER(__LINE__);
 	// assuming _c to not be NULL, and *_c to be NULL
 	if(a!=NULL&&b!=NULL&&_c!=NULL&&*_c==NULL){
 		*_c=__biginteger(); // get a big integer instance
-		if(*_c!=NULL)return mp_add(MP_INT_POINTER(a),MP_INT_POINTER(b),MP_INT_POINTER(*_c)); 
+		if(*_c!=NULL)return mp_add(MP_INT_POINTER(a),MP_INT_POINTER(b),MP_INT_POINTER(*_c));
 	}
 	return MP_ERR;
 }
@@ -231,13 +231,13 @@ static mp_err _biadd(Mbiginteger const * const a,Mbiginteger const * const b,Mbi
 /**
  * @brief places the product of M rationals \p a and \p b in \p c
  * @details \p a, \p b and \p c must not be NULL
- * @param c 
- * @param owner_c 
- * @param a 
- * @param b 
+ * @param c
+ * @param owner_c
+ * @param a
+ * @param b
  * @return mp_err MP_OKAY on success, MP_ERR on failure
  */
-mp_err _qmul(Mrational * const c,Mallocationowner owner_c,Mrational const * const a,Mrational const * const b){Mallocationowner owner=getOwner(__LINE__);
+mp_err _qmul(Mrational * const c,Mallocationowner owner_c,Mrational const * const a,Mrational const * const b){DECLARE_OWNER(__LINE__);
 	// MDH@03APR2020: rewriting of computing _qmul with more precise error reporting...
 	if(a==NULL||b==NULL||c==NULL){
 		q2outputError("Cannot compute the product of two rationals: input missing");
@@ -278,14 +278,14 @@ mp_err _qmul(Mrational * const c,Mallocationowner owner_c,Mrational const * cons
 }
 /**
  * @brief puts the product of M rational \p a and M big integer \p b in M rational \p c
- * 
- * @param c 
- * @param owner_c 
- * @param a 
- * @param b 
+ *
+ * @param c
+ * @param owner_c
+ * @param a
+ * @param b
  * @return mp_err MP_OKAY on success, MP_ERR on failure
  */
-mp_err _qmul_bi(Mrational * const c,Mallocationowner owner_c,Mrational const * const a,Mbiginteger const * const b){Mallocationowner owner=getOwner(__LINE__);
+mp_err _qmul_bi(Mrational * const c,Mallocationowner owner_c,Mrational const * const a,Mbiginteger const * const b){DECLARE_OWNER(__LINE__);
 	Mbiginteger *_num=NULL,*_den=NULL;
 	mp_err status=(a!=NULL&&b!=NULL&&c!=NULL?MP_OKAY:MP_ERR); // we need all input pointers
 	if(status==MP_OKAY){status=_bimul(a->den,NULL,&_den);owned_biginteger(_den,owner);} // multiply denominators
@@ -307,14 +307,14 @@ mp_err _qmul_bi(Mrational * const c,Mallocationowner owner_c,Mrational const * c
 
 /**
  * @brief places the result of the division of M rational \p a by M rational \p b in M rational \p c
- * 
- * @param c 
- * @param owner_c 
- * @param a 
- * @param b 
+ *
+ * @param c
+ * @param owner_c
+ * @param a
+ * @param b
  * @return mp_err MP_OKAY on success, MP_ERR on failure
  */
-mp_err _qdiv(Mrational * const c,Mallocationowner owner_c,Mrational const * const a,Mrational const * const b){Mallocationowner owner=getOwner(__LINE__);
+mp_err _qdiv(Mrational * const c,Mallocationowner owner_c,Mrational const * const a,Mrational const * const b){DECLARE_OWNER(__LINE__);
 	if(a==NULL||b==NULL||c==NULL)return MP_ERR;
 	Mbiginteger *_num=NULL,*_den=NULL;
 	mp_err status=_bimul(a->den,b->num,&_den); // multiply denominator of a with numerator of a
@@ -336,18 +336,18 @@ mp_err _qdiv(Mrational * const c,Mallocationowner owner_c,Mrational const * cons
 }
 /**
  * @brief computes the quotient of M rational \p a and M big integer \p b and puts the result in \p c
- * 
- * @param c 
+ *
+ * @param c
  * @param owner_c the current owner of \p c
- * @param a 
- * @param b 
+ * @param a
+ * @param b
  * @return mp_err MP_OKAY on success, MP_ERR on failure
  */
-mp_err _qdiv_bi(Mrational * const c,Mallocationowner owner_c,Mrational const * const a,Mbiginteger const * const b){Mallocationowner owner=getOwner(__LINE__);
+mp_err _qdiv_bi(Mrational * const c,Mallocationowner owner_c,Mrational const * const a,Mbiginteger const * const b){DECLARE_OWNER(__LINE__);
 	if(a==NULL||b==NULL||c==NULL)return MP_ERR;
 	Mbiginteger *_num=NULL,*_den=NULL;
 	mp_err status=_bimul(a->den,b,&_den); // multiply denominator of a with numerator of a
-	owned_biginteger(_den,owner); 
+	owned_biginteger(_den,owner);
 	if(status==MP_OKAY)if(_den==NULL||mp_iszero(MP_INT_POINTER(_den))==MP_YES)status=MP_ERR; // and the denominator should be non-zero (division by zero is not possible)
 	if(status==MP_OKAY){status=_bimul(a->num,NULL,&_num);owned_biginteger(_num,owner);} // multiply numerator of a with denominator of b
 	if(status!=MP_OKAY){ // numerator and denominator not computed both
@@ -367,14 +367,14 @@ mp_err _qdiv_bi(Mrational * const c,Mallocationowner owner_c,Mrational const * c
 // MDH@21OCT2019: TODO restyled _qsub (assuming that if num is NULL it's undefined)
 /**
  * @brief computes the difference of \p a and \p b and puts the result in \p c
- * 
- * @param c 
+ *
+ * @param c
  * @param owner_c the current owner of \p c
- * @param a 
- * @param b 
+ * @param a
+ * @param b
  * @return mp_err MP_OKAY on success, MP_ERR on failure
  */
-mp_err _qsub(Mrational * const c,Mallocationowner owner_c,Mrational const * const a,Mrational const * const b){Mallocationowner owner=getOwner(__LINE__);
+mp_err _qsub(Mrational * const c,Mallocationowner owner_c,Mrational const * const a,Mrational const * const b){DECLARE_OWNER(__LINE__);
 	bool report=amVerboseDebugging()||(M_MODULE_DEBUGGING&MM_RATIONAL);
 	mp_err status=((c!=NULL&&c->num==NULL&&c->den==NULL)&&(a!=NULL||b!=NULL)?MP_OKAY:MP_ERR); // MDH@24MAY2020: demanding that c->num and c->den are currently undefined!!!
 	if(status==MP_OKAY){ // c and at least a or b provided
@@ -394,7 +394,7 @@ mp_err _qsub(Mrational * const c,Mallocationowner owner_c,Mrational const * cons
 			if(b->num!=NULL){c->num=owned_biginteger(_getBigintegerCopy(b->num),Msubowner(owner_c,1));if(c->num==NULL)return MP_ERR;}
 			if(b->den!=NULL){c->den=owned_biginteger(_getBigintegerCopy(b->den),Msubowner(owner_c,1));if(c->den==NULL){FREE_BIGINTEGER(c->num,owner);return MP_ERR;}} // MDH@24MAY2020: do NOT forget to free c->num
 		}else{
-			outputRational(NULL,a,NULL);outputRational("-",b,"="); // DEBUGGING
+			///outputRational(NULL,a,NULL);outputRational("-",b,"="); // DEBUGGING
 			// ASSERT a and b both defined
 			if(report)
 				q2outputInfo("Subtracting two pure rationals.");
@@ -466,14 +466,14 @@ mp_err _qsub(Mrational * const c,Mallocationowner owner_c,Mrational const * cons
 
 /**
  * @brief stores the sum of M rationals \p a and \p b in uninitialized M rational \p c
- * 
- * @param c 
+ *
+ * @param c
  * @param owner_c the current owner of \p c
- * @param a 
- * @param b 
+ * @param a
+ * @param b
  * @return mp_err MP_OKAY on success, and MP_ERR on failure
  */
-mp_err _qadd(Mrational * const c,Mallocationowner owner_c,Mrational const * const a,Mrational const * const b){Mallocationowner owner=getOwner(__LINE__);
+mp_err _qadd(Mrational * const c,Mallocationowner owner_c,Mrational const * const a,Mrational const * const b){DECLARE_OWNER(__LINE__);
 	if(c==NULL||c->num!=NULL||c->den!=NULL||c->delta!=NULL)return MP_ERR;
 	// MDH@24MAY2020 TODO is someone adding the delta's??????
 	Mbiginteger *_num=NULL,*_num1=NULL,*_num2=NULL,*_den=NULL;
@@ -546,7 +546,7 @@ mp_err _qadd(Mrational * const c,Mallocationowner owner_c,Mrational const * cons
 		// register the delta sum
 		////////c->delta=_delta;
 	}
-	// TODO we have to add the 
+	// TODO we have to add the
 	return status;
 }
 /**
@@ -556,7 +556,7 @@ mp_err _qadd(Mrational * const c,Mallocationowner owner_c,Mrational const * cons
  * @param owner_b the owner of \p b
  * @result mp_err MP_OKAY on success, and MP_ERR on failure
  */
-mp_err _qcopy(Mrational * const b,Mallocationowner owner_b,Mrational const * const a){Mallocationowner owner=getOwner(__LINE__);
+mp_err _qcopy(Mrational * const b,Mallocationowner owner_b,Mrational const * const a){DECLARE_OWNER(__LINE__);
 	if(b==NULL||b->num!=NULL||b->den!=NULL||b->delta!=NULL)return MP_ERR;
 	mp_err status=(a!=NULL?MP_OKAY:MP_ERR);
 	if(status==MP_OKAY){
@@ -565,7 +565,7 @@ mp_err _qcopy(Mrational * const b,Mallocationowner owner_b,Mrational const * con
 								,*_den=(a->den?owned_biginteger(_getBigintegerCopy(a->den),owner):NULL);
 		Mfloat* _delta=(a->delta?owned_float(_getFloat(a->delta->ld),owner):NULL);
 		// if copying failed mark as error
-		if(a->num&&!_num)status=MP_ERR;else 
+		if(a->num&&!_num)status=MP_ERR;else
 		if(a->den&&!_den)status=MP_ERR;else
 		if(a->delta&&!_delta)status=MP_ERR;
 		if(status==MP_OKAY){ // copies made successfully
@@ -592,7 +592,7 @@ mp_err _qcopy(Mrational * const b,Mallocationowner owner_b,Mrational const * con
 mp_err _qcopy_bi(Mrational * const b,Mallocationowner owner_b,Mbiginteger const * const a){
 	if(NULL==b||b->num!=NULL||b->den!=NULL||b->delta!=NULL)
 		return MP_ERR;
-	Mallocationowner owner=getOwner(__LINE__);
+	DECLARE_OWNER(__LINE__);
 	mp_err status=(a!=NULL?MP_OKAY:MP_ERR);
 	if(status==MP_OKAY){
 		// get copies of numerator, denominator and delta of the source
@@ -610,14 +610,14 @@ mp_err _qcopy_bi(Mrational * const b,Mallocationowner owner_b,Mbiginteger const 
 
 /**
  * @brief returns true if M rational \p q1 equals M rational \p q2
- * 
- * @param q1 
- * @param q2 
+ *
+ * @param q1
+ * @param q2
  * @param status the cumulative error status
- * @return true 
- * @return false 
+ * @return true
+ * @return false
  */
-bool _qeq(Mrational* q1,Mrational* q2,mp_err *status){Mallocationowner owner=getOwner(__LINE__);
+bool _qeq(Mrational* q1,Mrational* q2,mp_err *status){DECLARE_OWNER(__LINE__);
 	if(*status!=MP_OKAY)return false;
 	if(q1!=NULL&&q2!=NULL){ // both rationals are defined
 		// two rationals a/b and c/d are equal if a * d == b * c
@@ -635,12 +635,12 @@ bool _qeq(Mrational* q1,Mrational* q2,mp_err *status){Mallocationowner owner=get
 
 /**
  * @brief returns the pure rational sum of pure M rationals \p q1 and \p q2
- * 
+ *
  * @param q1 a pure M rational
  * @param q2 a pure M rational
  * @return Mrational* the M rational containing the pure sum of \p q1 and \p q2
  */
-Mrational* _getPureRationalSum(Mrational const * const q1,Mrational const * const q2){Mallocationowner owner=getOwner(__LINE__);
+Mrational* _getPureRationalSum(Mrational const * const q1,Mrational const * const q2){DECLARE_OWNER(__LINE__);
 	Mrational* _pureRationalSum=NULL;
 	if(q1!=NULL&&q2!=NULL){ // rationals defined
 		if(floatIsUndefinedOrZero(q1->delta)&&floatIsUndefinedOrZero(q2->delta)){ // both are pure
@@ -651,10 +651,10 @@ Mrational* _getPureRationalSum(Mrational const * const q1,Mrational const * cons
 					// if(amVerbose())
 					q2outputError("Failed to compute the sum of two pure rationals");
 				}
-			}else 
+			}else
 			// if(amVerbose())
 				q2outputError("Failed to create the pure sum rational");
-		}else 
+		}else
 		// if(amVerbose())
 		q2outputError("Both rationals should be pure, and are not");
 	}
@@ -664,12 +664,12 @@ Mrational* _getPureRationalSum(Mrational const * const q1,Mrational const * cons
 // the following methods take rationals with deltas into account whereas the _qmul, _qdiv, _qadd and _qsub do not
 /**
  * @brief returns the true sum of M rationals \p q1 and \p q2
- * 
- * @param q1 
- * @param q2 
+ *
+ * @param q1
+ * @param q2
  * @return Mrational* the M rational containing the sum of M rationals \p q1 and \p q2
  */
-Mrational* _getRationalSum(Mrational const * const q1,Mrational const * const q2){Mallocationowner owner=getOwner(__LINE__);
+Mrational* _getRationalSum(Mrational const * const q1,Mrational const * const q2){DECLARE_OWNER(__LINE__);
 	// NOTE leaving it to _qadd to deal with NULL rational input (which should never happen though)
 	Mrational* _rational=owned_rational(__rational(),owner);
 	if(_rational!=NULL){
@@ -700,12 +700,12 @@ Mrational* _getRationalSum(Mrational const * const q1,Mrational const * const q2
 }
 /**
  * @brief returns the M rational difference of M rationals \p q1 and \p q2
- * 
- * @param q1 
- * @param q2 
+ *
+ * @param q1
+ * @param q2
  * @return Mrational* the M rational difference of M rationals \p q1 and \p q2
  */
-Mrational* _getRationalDifference(Mrational const * const q1,Mrational const * const q2){Mallocationowner owner=getOwner(__LINE__);
+Mrational* _getRationalDifference(Mrational const * const q1,Mrational const * const q2){DECLARE_OWNER(__LINE__);
 	// NOTE leaving it to _qmul to deal with NULL rational input (which should never happen though)
 	Mrational* _rational=owned_rational(__rational(),owner);
 	if(_rational!=NULL){
@@ -722,7 +722,10 @@ Mrational* _getRationalDifference(Mrational const * const q1,Mrational const * c
 			if(_rational->delta==NULL){q2outputError("Failed to compute the difference of two rational deltas");status=MP_ERR;}
 		}else
 			q2outputError("Failed to subtract two pure rationals");
-		if(status!=MP_OKAY){FREE_RATIONAL(_rational,owner);_rational=NULL;q2outputError("Failed to compute the difference of two rationals");}
+		if(status!=MP_OKAY){
+			FREE_RATIONAL(_rational,owner);_rational=NULL;
+			q2outputError("Failed to compute the difference of two rationals");
+		}
 	}else
 		q2outputError("Failed to create the rational for storing the difference of two rationals");
 	return disowned_rational(_rational,owner);
@@ -758,7 +761,7 @@ long long qcmp(Mrational const * const a,Mrational const * const b){
                 FREE_RATIONAL(_rational);
             }else
                 status=MP_MEM;
-        }else // either a or b NULL 
+        }else // either a or b NULL
         if(!a)result=MP_LT;
         else
         if(!b)result=MP_GT;
@@ -769,8 +772,8 @@ long long qcmp(Mrational const * const a,Mrational const * const b){
 // computation of the actual delta is much harder in products and quotients
 /**
  * @brief returns the long double product of long double \p ld M rational \p r
- * 
- * @param ld 
+ *
+ * @param ld
  * @param q
  * @return long double the product of long double \p ld and M rational \p q
  */
@@ -791,9 +794,9 @@ long double getLongDoubleRationalProduct(long double const ld,Mrational const * 
 }
 /**
  * @brief returns the long double quotient of long double \p ld and M rational \p q
- * 
- * @param ld 
- * @param q 
+ *
+ * @param ld
+ * @param q
  * @return long double the quotient of long double \p ld and M rational \p q
  */
 long double getLongDoubleRationalQuotient(long double const ld,Mrational const * const q){
@@ -814,9 +817,9 @@ long double getLongDoubleRationalQuotient(long double const ld,Mrational const *
 }
 /**
  * @brief returns the long double sum of long double \p ld and M rational \p q
- * 
- * @param ld 
- * @param q 
+ *
+ * @param ld
+ * @param q
  * @return long double the sum of long double \p ld and M rational \p q
  */
 long double getLongDoubleRationalSum(long double const ld,Mrational const * const q){
@@ -834,12 +837,12 @@ long double getLongDoubleRationalSum(long double const ld,Mrational const * cons
 
 /**
  * @brief returns the product of the two rationals \p q1 and \p q2
- * 
- * @param q1 
- * @param q2 
+ *
+ * @param q1
+ * @param q2
  * @return Mrational* the product of rationals \p q1 and \p q2
  */
-Mrational* _getRationalProduct(Mrational const * const q1,Mrational const * const q2){Mallocationowner owner=getOwner(__LINE__);
+Mrational* _getRationalProduct(Mrational const * const q1,Mrational const * const q2){DECLARE_OWNER(__LINE__);
 	if(q1==NULL||q2==NULL)return NULL;
 	// NOTE leaving it to _qmul to deal with NULL rational input (which should never happen though)
 	Mrational* _rational=owned_rational(__rational(),owner);
@@ -880,12 +883,12 @@ Mrational* _getRationalProduct(Mrational const * const q1,Mrational const * cons
 }
 /**
  * @brief returns the quotient of rationals \p q1 and \p q2
- * 
- * @param q1 
- * @param q2 
+ *
+ * @param q1
+ * @param q2
  * @return Mrational* the quotient of rationals \p q1 and \p q2
  */
-Mrational* _getRationalQuotient(Mrational const * const q1,Mrational const * const q2){Mallocationowner owner=getOwner(__LINE__);
+Mrational* _getRationalQuotient(Mrational const * const q1,Mrational const * const q2){DECLARE_OWNER(__LINE__);
 	// NOTE leaving it to _qdiv to deal with NULL rational input (which should never happen though)
 	if(q1==NULL||q2==NULL)return NULL;
 	Mrational* _rational=owned_rational(__rational(),owner);
@@ -916,12 +919,12 @@ Mrational* _getRationalQuotient(Mrational const * const q1,Mrational const * con
 // MDH@05NOV2019: if we want to divide a rational by a big integer
 /**
  * @brief returns the quotient of rational \p q and big integer \p b
- * 
- * @param q 
- * @param b 
+ *
+ * @param q
+ * @param b
  * @return Mrational* the quotient of rational \p q and big integer \p b
  */
-Mrational* _getRationalBigintegerQuotient(Mrational const * const q,Mbiginteger const * const b){Mallocationowner owner=getOwner(__LINE__);
+Mrational* _getRationalBigintegerQuotient(Mrational const * const q,Mbiginteger const * const b){DECLARE_OWNER(__LINE__);
 	Mrational* _rationalBigintegerQuotient=NULL;
 	if(b!=NULL&&!isBigintegerZero(b)){
 		Mbiginteger* _newnum=owned_biginteger(_getBigintegerCopy(b),owner);
@@ -933,7 +936,7 @@ Mrational* _getRationalBigintegerQuotient(Mrational const * const q,Mbiginteger 
 				FREE_BIGINTEGER(_newnum,owner);
 			}else
 				q2outputError("Failed to multiply two big integers");
-		}else 
+		}else
 			q2outputError("Failed to copy a big integer");
 	}
 	return disowned_rational(_rationalBigintegerQuotient,owner);
@@ -943,12 +946,12 @@ Mrational* _getRationalBigintegerQuotient(Mrational const * const q,Mbiginteger 
 //                the main problem here is that there will never be convergence because there is no precision given
 //                obviously the term is getting smaller and smaller
 /**
- * @brief returns the sine/cosine function of the rational \p x 
+ * @brief returns the sine/cosine function of the rational \p x
  * @details uses the ordinary Taylor polynomial approximation
  * @param x the argument of which to compute the rational approximation to the sine/cosine
  * @param sin when true, the sine of \p x is returned, otherwise the cosine of \p x
  */
-Mrational* _qsinorcos(Mrational const * const x,bool sin){Mallocationowner owner=getOwner(__LINE__);
+Mrational* _qsinorcos(Mrational const * const x,bool sin){DECLARE_OWNER(__LINE__);
 	Mrational* _sinorcos=NULL;
 	if(x!=NULL){
 		if(amVerbose())
@@ -960,7 +963,7 @@ Mrational* _qsinorcos(Mrational const * const x,bool sin){Mallocationowner owner
 		// the sine of x equals the som of an infinite number of terms multiplied by x
 		// each element of the sequence has an index, say n, but let's start with n=0
 		// each term then equals (x^4n)/(4n+1)!)*(1-(x^2)/(4n+2)*(4n+3)))
-		// so n=0: (x^0/1!)*(1-x^2/2*3), n=1: 
+		// so n=0: (x^0/1!)*(1-x^2/2*3), n=1:
 		Mrational* _intermediateResult=(amVerbose()?owned_rational(__rational(),owner):NULL);
 		Mrational *_x2=owned_rational(__rational(),owner),*_x4=owned_rational(__rational(),owner),*_1minus=owned_rational(__rational(),owner),*_sub=owned_rational(__rational(),owner),*_prevsincos=owned_rational(__rational(),owner),*_prodacc=owned_rational(__rational(),owner),*_prevprodacc=owned_rational(__rational(),owner); // parts that need to be initialized
 		Mrational *_prod=owned_rational(_getRational(NULL,NULL,M_LD_NAN,false),owner),*_multnum=owned_rational(_getRational(NULL,NULL,M_LD_NAN,false),owner),*_mult=owned_rational(_getRational(NULL,NULL,M_LD_NAN,false),owner),*_1=owned_rational(_getRational(NULL,NULL,M_LD_NAN,false),owner);
@@ -992,7 +995,7 @@ Mrational* _qsinorcos(Mrational const * const x,bool sin){Mallocationowner owner
 					else // new sine differs from previous sine: required accuracy not yet reached
 						status=_qcopy(_prevsincos,owner,_sinorcos); // update _prevsine
 					if(_intermediateResult){
-						output("Iteration %llu: ",iterations);
+						q2output("Iteration %llu: ",iterations);
 						istatus=_qcopy(_intermediateResult,owner,_prod);
 						if(istatus==MP_OKAY){
 							q2outputRational("Increment: '",_intermediateResult,"' -> ");
@@ -1018,21 +1021,21 @@ Mrational* _qsinorcos(Mrational const * const x,bool sin){Mallocationowner owner
 				status=mp_mul(MP_INT_POINTER(_multden),MP_INT_POINTER(_4n),MP_INT_POINTER(_multden));
 				status=mp_incr(MP_INT_POINTER(_4n)); // now equal to (4n+1)
 				status=mp_mul(MP_INT_POINTER(_multden),MP_INT_POINTER(_4n),MP_INT_POINTER(_multden));
-				// after two increments to _4n _multden is what we want it to be for computing the 
+				// after two increments to _4n _multden is what we want it to be for computing the
 				// _multnum and _multden updated, so we can now update _mult
 				status=_qdiv_bi(_mult,owner,_multnum,_multden);
-				
+
 				status=mp_incr(MP_INT_POINTER(_4n)); // now equal to (4n+2)
 				status=mp_mul(MP_INT_POINTER(_multden),MP_INT_POINTER(_4n),MP_INT_POINTER(_multden));
 				status=mp_copy(MP_INT_POINTER(_4n),MP_INT_POINTER(_den)); // initialize _den to _4n
-				
+
 				status=mp_incr(MP_INT_POINTER(_4n)); // now equal to (4n+3)
 				status=mp_mul(MP_INT_POINTER(_multden),MP_INT_POINTER(_4n),MP_INT_POINTER(_multden));
 				status=mp_mul(MP_INT_POINTER(_den),MP_INT_POINTER(_4n),MP_INT_POINTER(_den)); // _den now equal to (4n+2)*(4n+3) as we need it to be
 
-				// with _den computed we can now update _sub 
+				// with _den computed we can now update _sub
 				status=_qdiv_bi(_sub,owner,_x4,_den);
-				// and ready to 
+				// and ready to
 			}
 
 		}else{
@@ -1071,13 +1074,13 @@ Mrational* _qsinorcos(Mrational const * const x,bool sin){Mallocationowner owner
 // MDH@07JUN2019: we are going to store real text representations (like 100.1) as rationals from now on with delta equal to 0 (so we know where they came from, and that the denominator is a power of 10)
 //                because if we convert them to a long double we might loose precision in converting the decimal representation to the binary (internal) representation
 // MDH@14JUN2019: now also possible that the text has an e-part (which will change the denominator!!!!)
-// MDH@26JUN2019: decimalText is adjusted in the process, so freeonfailure is ommitted as that would complicate matters significantly NOTE that it's pass by value so even if decimalText pointer is adjusted locally, the variable itself is not adjusted 
+// MDH@26JUN2019: decimalText is adjusted in the process, so freeonfailure is ommitted as that would complicate matters significantly NOTE that it's pass by value so even if decimalText pointer is adjusted locally, the variable itself is not adjusted
 /**
  * @brief constructs the rational present in the text representation of a decimal stored in \p decimalText
- * @param decimalText 
+ * @param decimalText
  * @return the rational represented in \p decimalText
  */
-Mrational* _getDecimalTextRational(char* decimalText/*,bool freeonfailure*/){Mallocationowner owner=getOwner(__LINE__);
+Mrational* _getDecimalTextRational(char* decimalText/*,bool freeonfailure*/){DECLARE_OWNER(__LINE__);
 	// the text should represent an integer or a real
 	if(!decimalText)return NULL;
 	if(amVerbose())output("Converting decimal text '%s' to a rational.",decimalText);
@@ -1110,7 +1113,7 @@ Mrational* _getDecimalTextRational(char* decimalText/*,bool freeonfailure*/){Mal
 			int decimalPartIndex=0;
 			if(decimalPartText!=NULL)*decimalPartText='\0'; // 'cut off' the decimal part (for now)
 			if(amVerbose())output("With decimal part removed: '%s'.",decimalText);
-			// now ready to check the integer part 
+			// now ready to check the integer part
 			Mbiginteger *_numerator=owned_biginteger(__biginteger(),owner),*_denominator=NULL; // two big integers to free if unbound!!
 			if(_numerator&&(mp_read_radix(MP_INT_POINTER(_numerator),decimalText,10)==MP_OKAY)){ // apparently a valid (big) integer
 				Mbiginteger* _decimalPartBiginteger=NULL; // freeable...
@@ -1201,9 +1204,9 @@ Mrational* _getDecimalTextRational(char* decimalText/*,bool freeonfailure*/){Mal
 // MDH@24MAY2020: we're going to need clear_rational if a rational is to be used as output of an operation
 /**
  * @brief sets the owner of rational \p _rational to \p owner_rational
- * 
- * @param _rational 
- * @param owner_rational 
+ *
+ * @param _rational
+ * @param owner_rational
  * @return Mrational* the newly owned rational \p _rational
  */
 Mrational* owned_rational(Mrational* _rational,Mallocationowner owner_rational){
@@ -1215,9 +1218,9 @@ Mrational* owned_rational(Mrational* _rational,Mallocationowner owner_rational){
 }
 /**
  * @brief disowns rational \p _rational currently owned by \p owner_rational
- * 
- * @param _rational 
- * @param owner_rational 
+ *
+ * @param _rational
+ * @param owner_rational
  * @return Mrational* the disowned rational \p _rational
  */
 Mrational* disowned_rational(Mrational* _rational,Mallocationowner owner_rational){
@@ -1241,13 +1244,13 @@ void free_rational(Mrational* _rational/*,Mallocationowner owner*/){
 // TODO should we free the given big integers when they are NOT bound to the rational that is being returned????
 /**
  * @brief normalizes rational \p _rational
- * 
+ *
  * @param _rational the rational to normalize
  * @param owner_rational the current owner of \p _rational
  * @return true on success
  * @return false on failure
  */
-bool normalizeRational(Mrational * const _rational,Mallocationowner owner_rational){if(_rational==NULL||_rational->normalized)return true;Mallocationowner owner=getOwner(__LINE__);
+bool normalizeRational(Mrational * const _rational,Mallocationowner owner_rational){if(_rational==NULL||_rational->normalized)return true;DECLARE_OWNER(__LINE__);
 	// ASSERT we have an unnormalized rational
 	// checking on the validity of the flag (which would actually be a bug)
 	if(_rational->den!=NULL){
@@ -1297,10 +1300,10 @@ bool normalizeRational(Mrational * const _rational,Mallocationowner owner_ration
 //                as it does not know whether _numerator or _denominator should be released on failure
 /**
  * @brief returns a new rational
- * 
+ *
  * @return Mrational* the created rational
  */
-Mrational* __rational(){Mallocationowner owner=getOwner(__LINE__);
+Mrational* __rational(){DECLARE_OWNER(__LINE__);
 	Mrational* _rational=(Mrational*)CALLOC_1(sizeof(Mrational),'R',owner);
 	if(_rational==NULL)outputMemoryError("Failed to create a rational");
 	if(_rational->num!=NULL||_rational->den!=NULL||_rational->delta!=NULL)q2outputBug("New rational numerator, denominator and delta not all considered undefined");
@@ -1319,7 +1322,7 @@ Mrational* __rational(){Mallocationowner owner=getOwner(__LINE__);
  * @param normalize flag
  * @return Mrational* the newly created rational
  */
-Mrational* _getRational(Mbiginteger const * const _numerator,Mbiginteger const * const _denominator,long double delta,bool normalize/*,bool freeifunbound*/){Mallocationowner owner=getOwner(__LINE__);
+Mrational* _getRational(Mbiginteger const * const _numerator,Mbiginteger const * const _denominator,long double delta,bool normalize/*,bool freeifunbound*/){DECLARE_OWNER(__LINE__);
 	// if the given numerator/denominator is NULL assume 1
 	if(_denominator!=NULL)if(isBigintegerZero(_denominator)==M_TRUE)return NULL; // MDH@25MAY2020: denominator can't be zero!!
 	if(amVerboseDebugging())
@@ -1335,11 +1338,11 @@ Mrational* _getRational(Mbiginteger const * const _numerator,Mbiginteger const *
 			if(_rational->delta==NULL){FREE_RATIONAL(_rational,owner);_rational=NULL;q2outputError("Failed to create the rational delta");}
 		}
 		if(_rational!=NULL){
-			Mbiginteger* _nonnullnumerator=owned_biginteger(_numerator!=NULL?_getBigintegerCopy(_numerator):_getBiginteger(1),owner); // MDH@25MAY2020: now making a copy, so _numerator itself will not end up 
+			Mbiginteger* _nonnullnumerator=owned_biginteger(_numerator!=NULL?_getBigintegerCopy(_numerator):_getBiginteger(1),owner); // MDH@25MAY2020: now making a copy, so _numerator itself will not end up
 			if(_nonnullnumerator!=NULL){
 				// MDH@15AUG2019: we prefer the numerator to be negative instead of the denominator
 				// MDH@10OCT2019: TODO wouldn't it be better to be able to toggle the signs???? YES but I can't find a function in tommath to do so!!!!
-				if(_denominator!=NULL&&mp_isneg(MP_INT_POINTER(_denominator))==MP_YES){ // the given denominator is negative             
+				if(_denominator!=NULL&&mp_isneg(MP_INT_POINTER(_denominator))==MP_YES){ // the given denominator is negative
 					if(amVerboseDebugging())q2outputInfo("Moving the sign from the denominator to the numerator of the rational.");
 					// we have to get negated versions of both the numerator and the denominator
 					// if we succeed in doing so we use those otherwise we stick to using the current ones
@@ -1354,7 +1357,7 @@ Mrational* _getRational(Mbiginteger const * const _numerator,Mbiginteger const *
 						//      alternatively I could simply toggle freeonfailure PREFERRED APPROACH
 						// NOTE even if freeonfailure is already false, we are returning a rational that does NOT use the presented numerator and denominator in which case we should free the numerator and denominator because the caller won't
 						//      if freeonfailure is true we should of course prevent freeing below (which won't happen though)
-						// MDH@10OCT2019: freeing of the 'originals' is only allowed when flag freeifunbound is set, BUT if we ourselves created the numerator we need to free it 
+						// MDH@10OCT2019: freeing of the 'originals' is only allowed when flag freeifunbound is set, BUT if we ourselves created the numerator we need to free it
 						//                NOTE _nonnullnumerator is ALWAYS freed if it was created here as it should BUT I moved doing so outside!!
 						/* MDH@26MAY2020:
 						if(freeifunbound){
@@ -1390,7 +1393,7 @@ Mrational* _getRational(Mbiginteger const * const _numerator,Mbiginteger const *
 						} // normalize the rational if we are supposed to
 						if(_denominator!=NULL&&!_rational->normalized)
 							q2outputError("Failed to normalize a rational");
-						else 
+						else
 						if(amVerboseDebugging())
 							q2outputRational("Rational after normalization: ",_rational,".\n");
 					}else
@@ -1413,11 +1416,11 @@ Mrational* _getRational(Mbiginteger const * const _numerator,Mbiginteger const *
 // _getInverseRational() will take care of releasing the newly created rational parts when failing to wrap them in a rational
 /**
  * @brief returns the inverse of rational \p _rational
- * 
- * @param _rational 
+ *
+ * @param _rational
  * @return Mrational* the inserver of \p rational
  */
-Mrational* _getInverseRational(Mrational const * const _rational){Mallocationowner owner=getOwner(__LINE__);
+Mrational* _getInverseRational(Mrational const * const _rational){DECLARE_OWNER(__LINE__);
 	if(_rational==NULL){q2outputError("No rational to invert");return NULL;}
 	Mrational* _inverseRational=NULL;
 	// for now only allow inverting pure rationals!!! with a delta that is either undefined or considered zero (might still be subnormal though)!!!
@@ -1446,7 +1449,7 @@ Mrational* _getInverseRational(Mrational const * const _rational){Mallocationown
 bool isRationalZero(Mrational* _rational){
     // if the rational does not have a num, the numerator equals 1, and obviously is NOT zero
     return(_rational&&_rational->num?isBigintegerZero(_rational->num)&&floatIsUndefinedOrZero(_rational->delta):false); // the delta needs to be undefined (i.e. zero)
-}// VALIDATED 
+}// VALIDATED
 
 bool isRationalOne(Mrational* _rational){
     // when the numerator is NULL, it is considered to be equal to 1
@@ -1461,11 +1464,11 @@ bool isRationalOne(Mrational* _rational){
 // TODO good idea to always return something (if we can), as in _getBigintegerText()
 /**
  * @brief returns the text representation of rational \p _rational
- * 
- * @param _rational 
+ *
+ * @param _rational
  * @return Mstring* the pointer to the M string representing the rational \p _rational
  */
-Mstring* _getRationalText(Mrational const * const _rational){Mallocationowner owner=getOwner(__LINE__);
+Mstring* _getRationalText(Mrational const * const _rational){DECLARE_OWNER(__LINE__);
 	///outputChar('a');
 	if(_rational!=NULL){
 		///outputChar('b');
@@ -1514,13 +1517,13 @@ Mstring* _getRationalText(Mrational const * const _rational){Mallocationowner ow
 
 /**
  * @brief outputs rational \p _rational prefixed by \p prefix and suffixed by \p suffix
- * 
- * @param prefix 
- * @param _rational 
- * @param postfix 
+ *
+ * @param prefix
+ * @param _rational
+ * @param postfix
  * @return the number of characters output
  */
-size_t outputRational(const char* const prefix,const Mrational* const _rational,const char* const suffix){Mallocationowner owner=getOwner(__LINE__);
+size_t outputRational(const char* const prefix,const Mrational* const _rational,const char* const suffix){DECLARE_OWNER(__LINE__);
 	size_t written=(prefix!=NULL?output("%s",prefix):0);
 	if(_rational!=NULL){
 		Mstring* _rationalText=owned_string(_getRationalText(_rational),owner);
@@ -1536,13 +1539,13 @@ size_t outputRational(const char* const prefix,const Mrational* const _rational,
 }/* VALIDATED */
 /**
  * @brief outputs rational \p _rational prefixed by \p prefix and suffixed by \p suffix
- * 
- * @param prefix 
- * @param _rational 
- * @param postfix 
+ *
+ * @param prefix
+ * @param _rational
+ * @param postfix
  * @return the number of characters output
  */
-size_t q2outputRational(const char* const prefix,const Mrational* const _rational,const char* const suffix){Mallocationowner owner=getOwner(__LINE__);
+size_t q2outputRational(const char* const prefix,const Mrational* const _rational,const char* const suffix){DECLARE_OWNER(__LINE__);
 	size_t written=(prefix!=NULL?q2output("%s",prefix):0);
 	if(_rational!=NULL){
 		Mstring* _rationalText=owned_string(_getRationalText(_rational),owner);
@@ -1561,10 +1564,10 @@ size_t q2outputRational(const char* const prefix,const Mrational* const _rationa
 /**
  * @brief returns the big integer part of rational \p _rational
  * @details truncates the rational towards zero
- * @param _rational 
- * @return Mbiginteger* the truncated big integer of \p rational 
+ * @param _rational
+ * @return Mbiginteger* the truncated big integer of \p rational
  */
-Mbiginteger* _rational2biginteger(Mrational* _rational){Mallocationowner owner=getOwner(__LINE__);
+Mbiginteger* _rational2biginteger(Mrational* _rational){DECLARE_OWNER(__LINE__);
 	if(_rational==NULL)return NULL;
 	Mbiginteger* _biginteger=owned_biginteger(__biginteger(),owner);
 	if(_biginteger==NULL){q2outputError("Failed to create a big integer");return NULL;}
@@ -1582,7 +1585,7 @@ Mbiginteger* _rational2biginteger(Mrational* _rational){Mallocationowner owner=g
 					}else
 						q2outputError("Failed to create a big integer");
 				}
-			}else 
+			}else
 				absnum=_rational->num;
 			// we need absnum, if we haven't got one, negating the negative numerator failed
 			if(absnum!=NULL){
@@ -1618,7 +1621,7 @@ Mbiginteger* _rational2biginteger(Mrational* _rational){Mallocationowner owner=g
  * @param maxiter the maximum number of iterations used in approximating \p ld
  * @return Mrational* the rational closest to \p ld
  */
-Mrational* _getLongDoubleRational(long double ld,int maxiter){Mallocationowner owner=getOwner(__LINE__);
+Mrational* _getLongDoubleRational(long double ld,int maxiter){DECLARE_OWNER(__LINE__);
 	// if iterations, you're supposed to return all iteration results
 	Mrational* _rational=NULL; // the last (computed) rational
 	if(isLongDoubleUndefined(ld)!=M_TRUE){ // not an undefined long double (might still be Inf though)
@@ -1666,11 +1669,11 @@ Mrational* _getLongDoubleRational(long double ld,int maxiter){Mallocationowner o
 }/* VALIDATED */
 
 // MDH@07JUN2019: converting a rational to a double
-// MDH@19SEP2019: TODO the conversion of the numerator or denominator big integer might fail if the big integer is too large, therefore actually performing the division of the big integers seems a better approach 
+// MDH@19SEP2019: TODO the conversion of the numerator or denominator big integer might fail if the big integer is too large, therefore actually performing the division of the big integers seems a better approach
 /**
  * @brief returns the long double equivalent of \p _rational
- * 
- * @param _rational 
+ *
+ * @param _rational
  * @return long double the long double equivalent of \p _rational
  */
 long double getRationalLongDouble(Mrational const * const _rational){
@@ -1706,10 +1709,10 @@ long double getRationalLongDouble(Mrational const * const _rational){
 // MDH@22OCT2019: how about delegating to sign???
 /**
  * @brief returns the long double numerator of the unpure rational ( \p numerator / \p denominator ) + \p ld
- * 
- * @param numerator 
- * @param denominator 
- * @param ld 
+ *
+ * @param numerator
+ * @param denominator
+ * @param ld
  * @return long double equals \p numerator + \p ld * \p denominator
  */
 long double getUnpureRationalNumerator(Mbiginteger* numerator,Mbiginteger* denominator,long double ld){
@@ -1740,7 +1743,7 @@ long long ldsign(long double ld){
 /**
  * @brief returns M_TRUE if \p rational is undefined, M_FALSE if \p rational is not undefined
  * @details at least the numerator or the denominator needs to be defined in order to be considered defined
- * @param rational 
+ * @param rational
  * @return long long M_TRUE when the rational is undefined, M_FALSE when the rational is not undefined, M_LL_INVALID if rational is NULL
  */
 long long isRationalUndefined(Mrational const * const rational){return(rational!=NULL?(rational->num!=NULL||rational->den!=NULL?M_FALSE:M_TRUE):M_LL_INVALID);}
@@ -1748,9 +1751,9 @@ long long isRationalUndefined(Mrational const * const rational){return(rational!
 // if the rational has an associated delta, it's a bit more complicated, converting to a real of the numerator and denominator might fail or be inaccurate if the big integers are too large
 /**
  * @brief returns M_POSITIVE if \p rational is positive, M_NEGATIVE if \p rational is negative, M_ZERO if \p is zero, or M_LL_INVALID if \p rational is undefined
- * 
- * @param rational 
- * @return long long 
+ *
+ * @param rational
+ * @return long long
  */
 long long getRationalSign(Mrational const * const rational){
 	// ASSERT if rational->num should always be defined (even if it equals 1), if it is not it is not a valid rational!!!!
@@ -1765,9 +1768,9 @@ long long getRationalSign(Mrational const * const rational){
 }
 /**
  * @brief returns M_TRUE if \p rational is positive, M_FALSE when \p rational is not positive, but M_LL_INVALID when rational is not defined
- * 
- * @param rational 
- * @return long long 
+ *
+ * @param rational
+ * @return long long
  */
 long long isRationalPositive(Mrational const * const rational){
 	long long rationalSign=getRationalSign(rational);
@@ -1775,18 +1778,18 @@ long long isRationalPositive(Mrational const * const rational){
 }
 /**
  * @brief returns M_TRUE if \p rational is negative, M_FALSE when \p rational is not negative, but M_LL_INVALID when rational is not defined
- * 
- * @param rational 
- * @return long long 
+ *
+ * @param rational
+ * @return long long
  */long long isRationalNegative(Mrational const * const rational){
 	long long rationalSign=getRationalSign(rational);
 	return(rationalSign==M_LL_INVALID?M_LL_INVALID:(rationalSign==M_NEGATIVE?M_TRUE:M_FALSE));
 }
 /**
  * @brief returns M_TRUE if \p rational is zero, M_FALSE when \p rational is not zero, but M_LL_INVALID when rational is not defined
- * 
- * @param rational 
- * @return long long 
+ *
+ * @param rational
+ * @return long long
  */
 long long isRationalZero(Mrational const * const rational){
 	long long rationalSign=getRationalSign(rational);
@@ -1794,9 +1797,9 @@ long long isRationalZero(Mrational const * const rational){
 }
 /**
  * @brief returns M_TRUE when \p rational equals 1, M_FALSE when \p rational does not equal 1, but M_LL_INVALID when \p rational is not defined
- * 
- * @param rational 
- * @return long long 
+ *
+ * @param rational
+ * @return long long
  */
 long long isRationalOne(Mrational const * const rational){
 	long long result=M_LL_INVALID;
@@ -1816,10 +1819,10 @@ long long isRationalOne(Mrational const * const rational){
 }
 /**
  * @brief sets the global normalizeRationalsFlag to \p normalizeRationals
- * 
+ *
  * @param normalizeRationals the value to set normalizeRationalsFlag to
- * @return true 
- * @return false 
+ * @return true
+ * @return false
  */
 bool setNormalizeRationalsFlag(bool normalizeRationals){
 	bool oldNormalizeRationals=normalizeRationalsFlag;

@@ -5,19 +5,19 @@
 #include "Mmemory.h"
 
 extern unsigned long long M_MODULE_DEBUGGING;
-
+#ifndef __PRODUCTION__
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_MEMORY,id};}
-
+#endif
 extern char const * const M_ERROR_PREFIX;
 extern char const * const M_WARNING_PREFIX;
 
 /**
  * @brief returns a dynamic copy of the C string pointed to by \p _c
- * 
+ *
  * @param _c the C string pointer
  * @return char* a pointer to a dynamic copy of the C string pointed to by \p _c
  */
-char* _strdup(char const * const _c){Mallocationowner owner=getOwner(__LINE__);
+char* _strdup(char const * const _c){DECLARE_OWNER(__LINE__);
 	char* _hc=NULL;
 	if(_c!=NULL){
 			size_t l=strlen(_c)+1;
@@ -37,7 +37,7 @@ char* _strdup(char const * const _c){Mallocationowner owner=getOwner(__LINE__);
 // typically invalid should represent NaN (i.e. strtold("nan",NULL))
 /**
  * @brief returns the long integer represented by the C string pointed to by \p _c when successful, or \p invalid on failure
- * 
+ *
  * @param _c the pointer to a C string supposedly containing the text representation of a long integer
  * @param invalid the long integer to return on failure
  * @return long \p invalid on failure, or the represented long integer on success
@@ -63,7 +63,7 @@ long long _strtoll(char* _c,long long invalid){
 
 /**
  * @brief returns the long double precision number represented by the C string pointed to by \p _c on success, or \p invalid on failure
- * 
+ *
  * @param _c the pointer to the C string supposedly containing the text representation of a long double precision number
  * @param invalid the long double precision number to return on failure
  * @return long \p invalid on failure, or the represented long double precision number on success
@@ -75,7 +75,7 @@ long double _strtold(char* _c,long double invalid){
 		ld=strtold(_c,&end);
 		if(errno==ERANGE)ld=invalid; // only accept a single long double!!!
 		else
-		if(end!=NULL&*end)ld=invalid;
+		if(end!=NULL&&*end)ld=invalid;
 	}
 	return ld;
 }

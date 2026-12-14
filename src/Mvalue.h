@@ -606,6 +606,7 @@ long long fWriteCharsToFile(Mfile const * const file,char const * const chars,bo
 long long fWriteTextToFile(Mfile const * const file,Mtext const * const towrite,bool writeEoln); // returns amount of bytes not written
 // long long fWriteLine(Mfile const * const file,Mstring * const towrite); // return amount of bytes not written
 ////long long fWriteLines(Mfile * const file,Mlist const * const linesToWrite); // returns the number of lines not written
+long long fWriteValue(FILE* const file,Mvalue* valueToWrite,bool openedInBinaryMode);
 
 Mvalue* Mnewfile(Mvalue const * const filenameValue);
 Mvalue* Mfflush(Mvalue const * const fileValue);
