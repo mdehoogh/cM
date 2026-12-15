@@ -135,6 +135,7 @@ bool oldestAllocationMarkDropped();
 long long * _getAllocationTypeSizes(char const * const types,unsigned long long *_numberOfAllocationTypes,long long *_numberOfAllocationMarks);
 void outputAllocationTypeMarks(char* linePrefix);
 void outputLocalAllocations();
+void outputAllocationInfo(void* ptr);
 
 unsigned long long getAllocationsRemembered();
 unsigned long long getAllocationsFreed();
@@ -144,9 +145,10 @@ unsigned long long obtainAllocationStats(unsigned long long occupations[257],uns
 	unsigned long long *allocationCount,
 	unsigned long long *allocationsCounted);
 
-bool Misowned(void* ptr);
-bool Misownedby(void* ptr,Mallocationowner owner);
-bool Misdisowned(void* ptr);
+int8_t Misfreed(void* ptr);
+int8_t Misowned(void* ptr);
+int8_t Misownedby(void* ptr,Mallocationowner owner);
+int8_t Misdisowned(void* ptr);
 void* Mmalloc(size_t size,long long count,signed char type,Mallocationowner owner);
 void* Mcalloc(size_t size,long long count,signed char type,Mallocationowner owner);
 void* Mrealloc(void* ptr,long long from_count,long long to_count,size_t size,signed char type);
@@ -192,8 +194,10 @@ void* Mdisowned(void* ptr,Mallocationowner owner);
 #define Mdisowned(ptr,owner) DISOWNED(ptr,owner)
 #define Msubowned(ptr,level) SUBOWNED(ptr,level)
 #define Msubowner(owner,level) ((void)(level),(owner))
+//#define Misfreed(ptr) ((void*)(ptr))
 
 // Zero-overhead inline stubs voor eventuele overgebleven stats/init calls
+static inline uint8_t Misfreed(void* ptr){return -1;}
 static inline size_t getAllocationRecordSize(){return 0;}
 static inline bool allocationRecordingInitialized(){return true;}
 static inline bool resetAllocationManagement(){return true;}
@@ -202,9 +206,9 @@ static inline void reportNumberOfAllocations(char const * const prefix){(void)pr
 static inline void reportAllocations(char* title,char* prefix){(void)title;(void)prefix;}
 static inline void outputAllocationTypeMarks(char* linePrefix){(void)linePrefix;}
 static inline void outputLocalAllocations(){}
-static inline bool Misowned(void const * ptr){(void)ptr;return true;}
-static inline bool Misownedby(void const * ptr,Mallocationowner owner){(void)ptr;(void)owner;return true;}
-static inline bool Misdisowned(void const * ptr){(void)ptr;return true;}
+static inline int8_t Misowned(void const * ptr){(void)ptr;return -1;}
+static inline int8_t Misownedby(void const * ptr,Mallocationowner owner){(void)ptr;(void)owner;return -1;}
+static inline int8_t Misdisowned(void const * ptr){(void)ptr;return -1;}
 static inline size_t nulledAllocationsRemoved(bool verbose,bool veryverbose){(void)verbose;(void)veryverbose;return 0;}
 static inline long long* _getAllocationTypeSizes(char const * const types,unsigned long long *_numberOfAllocationTypes,long long *_numberOfAllocationMarks){
     (void)types;
@@ -231,6 +235,9 @@ static inline unsigned long long obtainAllocationStats(
     if(allocationsCounted)*allocationsCounted=0;
     return 0;
 }
+
+static inline void outputAllocationInfo(void* ptr){(void)ptr;}
+
 #endif
 
 // Deze shortcuts werken nu in BEIDE modi identiek!

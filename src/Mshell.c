@@ -1,3 +1,4 @@
+#include "tommath.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <inttypes.h>
@@ -5651,6 +5652,19 @@ static Mvalue* getValueOfFunctionCall(Mfunction* _function,char* functionName,Mm
 	return NULL;
 }
 
+// MDH@15DEC206: if we stick to the rules we need to be able to disown/own a function body request
+FunctionBodyRequest* disowned_functionbodyrequest(FunctionBodyRequest* functionBodyRequest,Mallocationowner owner){
+	if(NULL==functionBodyRequest)return NULL;
+	if(functionBodyRequest->_functionName!=NULL)
+		disowned_chars(functionBodyRequest->_functionName,owner);
+	return DISOWNED(functionBodyRequest,owner);
+}
+FunctionBodyRequest* owned_functionbodyrequest(FunctionBodyRequest* functionBodyRequest,Mallocationowner owner){
+	if(NULL==functionBodyRequest)return NULL;
+	if(functionBodyRequest->_functionName!=NULL)
+		owned_chars(functionBodyRequest->_functionName,owner);
+	return OWNED(functionBodyRequest,owner);
+}
 // MDH@19JUL2019: in order to be able to obtain the body code of functions we're keeping a stack of function names of which the body is requested
 // requests can come out of a single command containing multiple function definitions
 // _firstFunctionBodyRequest represents the first one to execute
@@ -5664,16 +5678,23 @@ FunctionBodyRequest* __functionbodyrequest(char const * const functionName){DECL
 	FunctionBodyRequest* _functionBodyRequest=NULL;
 	if(functionName!=NULL&&strlen(functionName)>0){
 		_functionBodyRequest=CALLOC_1(sizeof(FunctionBodyRequest),'9',owner);
-		if(_functionBodyRequest!=NULL){
-			_functionBodyRequest->_functionName=owned_chars(_getChars(functionName),Msubowner(owner,1));
-			if(NULL==_functionBodyRequest->_functionName){
-				FREE_DISOWNED_1(_functionBodyRequest,'9',owner);_functionBodyRequest=NULL;
-			}
+		if(NULL==_functionBodyRequest)return NULL; // MDH@15DEC2026
+		_functionBodyRequest->_functionName=owned_chars(_getChars(functionName),Msubowner(owner,1));
+		if(NULL==_functionBodyRequest->_functionName){
+			FREE_DISOWNED_1(_functionBodyRequest,'9',owner);
+			return NULL; // MDH@16DEC2026
 		}
 	}
-	_functionBodyRequest=DISOWNED(_functionBodyRequest,owner);
-	if(!Misdisowned(_functionBodyRequest))output("ERROR: Function body request not disowned!");
-	if(Misowned(_functionBodyRequest))output("\nERROR: Function body request still owned!");
+	_functionBodyRequest=disowned_functionbodyrequest(_functionBodyRequest,owner);
+
+	// DEBUGGING
+	if(_functionBodyRequest!=NULL){
+		///outputAllocationInfo(_functionBodyRequest);
+		if(Misdisowned(_functionBodyRequest)==0)output("ERROR: Function body request not disowned!\n");
+		if(Misowned(_functionBodyRequest)==1)output("ERROR: Function body request still owned!\n");
+		if(Misfreed(_functionBodyRequest)==1)output("ERROR: Function body request freed!\n");
+	}else
+		output("No function body request!");
 	return _functionBodyRequest;
 }
 /**
@@ -5683,7 +5704,7 @@ FunctionBodyRequest* __functionbodyrequest(char const * const functionName){DECL
  * @param owner_functionBodyRequest
  */
 void free_functionbodyrequest(FunctionBodyRequest* _functionBodyRequest,Mallocationowner owner_functionBodyRequest){
-	if(!_functionBodyRequest)return;
+	if(NULL==_functionBodyRequest)return;
 	FREECHARS(_functionBodyRequest->_functionName,owner_functionBodyRequest);
 	FREE_DISOWNED_1(_functionBodyRequest,'9',owner_functionBodyRequest);
 }
@@ -5702,7 +5723,8 @@ Mallocationowner owner_functionBodyRequest=(Mallocationowner){MI_SHELL,__LINE__,
  */
 static FunctionBodyRequest* getFunctionBodyRequest(char const * const functionName){
 	FunctionBodyRequest* functionBodyRequest=_firstFunctionBodyRequest;
-	while(functionBodyRequest!=NULL&&strcmp(functionName,functionBodyRequest->_functionName->chars))functionBodyRequest=functionBodyRequest->_next;
+	while(functionBodyRequest!=NULL&&strcmp(functionName,functionBodyRequest->_functionName->chars))
+		functionBodyRequest=functionBodyRequest->_next;
 	return functionBodyRequest;
 }
 /**
@@ -5726,13 +5748,16 @@ static FunctionBodyRequest* registerFunctionBodyRequest(char* functionName){
 		return NULL;
 	} // already have it
 	// technically it should not have been requested already (or exist)
-	FunctionBodyRequest* _functionBodyRequest=__functionbodyrequest(functionName); // guarantees that functionName is defined
+	// MDH@16DEC2026: take over ownership immediately
+	FunctionBodyRequest* _functionBodyRequest=owned_functionbodyrequest(__functionbodyrequest(functionName),owner_functionBodyRequest); // guarantees that functionName is defined
 	if(_functionBodyRequest!=NULL){
 		// check for being disowned (originally we OWNED it immediately in creating it, but we got a bug saying it was not disowned!!!)
+		/*
 		if(!Misdisowned(_functionBodyRequest))
 			q2outputBug("Function body request not currently disowned!");
+		*/
 		if(_lastFunctionBodyRequest!=NULL)_lastFunctionBodyRequest->_next=_functionBodyRequest;
-		_lastFunctionBodyRequest=OWNED(_functionBodyRequest,owner_functionBodyRequest); // replace _lastFunctionBodyRequest taking over the ownership
+		_lastFunctionBodyRequest=_functionBodyRequest; // replace _lastFunctionBodyRequest taking over the ownership
 		if(NULL==_firstFunctionBodyRequest)_firstFunctionBodyRequest=_lastFunctionBodyRequest;
 		if(amVerbose())
 			q2outputMessage(NULL,"The request for the body of function '%s' was created.\n",functionName);
@@ -11233,7 +11258,7 @@ Mvalue* Manonymousfunction(Mvalue* _parameterMapValue,Mvalue* _localMapValue,Mva
  * @param _bodyTokenValue
  * @return Mvalue* a new function with name \p _nameValue , parameter map \p _parameterMapValue and body \p _bodyTokenValue
  */
-Mvalue* Mdefinefunction(Mvalue* _nameValue,Mvalue* _parameterMapValue,Mvalue* _bodyTokenValue){DECLARE_OWNER(__LINE__);
+Mvalue* Mdefun(Mvalue* _nameValue,Mvalue* _parameterMapValue,Mvalue* _bodyTokenValue){DECLARE_OWNER(__LINE__);
 	// the user specifies the body as a text (to prevent evaluation during defining the function)
 	// but perhaps it could also be a list of tokens????? i.e. already tokenized (that is not evaluated)
 	// of course, tokenizing is a problem later on, but this means that we need to prevent evaluation of the second argument before calling this function on it
@@ -16874,7 +16899,7 @@ bool shellInitialized(char const * const settingCharacters,char const * const lo
 			if(!/*completedTokenListFunction*/registerFunction(_Menvironment,owner,DOWITHFUNCTION_NAME,(Function*)Mdofunction,2,(char*[]){"local variable map","do body"},(Mvalue*[]){_getMapValue(VT_UNDEFINED,false,NULL),NULL}))return false;
 			if(!/*completedValueFunction*/registerFunction(_Menvironment,owner,EVALFUNCTION_NAME,(Function*)Mevalfunction,1,(char*[]){"text to evaluate"},(Mvalue*[]){_getTextValue("\'"),NULL}))return false;
 			// MDH@28OCT2020: no longer internal functions as defined in Menvironment.h/c but moved over here because they need command parsing features
-			if(!/*completedStringMapTokenFunction*/registerFunction(_Menvironment,owner,DEFINEUSERFUNCTION_NAME,(Function*)Mdefinefunction,3,(char*[]){"function name","argument map","function body"},(Mvalue*[]){NULL,NULL,NULL}))return false;
+			if(!/*completedStringMapTokenFunction*/registerFunction(_Menvironment,owner,DEFINEUSERFUNCTION_NAME,(Function*)Mdefun,3,(char*[]){"function name","argument map","function body"},(Mvalue*[]){NULL,NULL,NULL}))return false;
 			if(!/*completedMapMapListFunction*/registerFunction(_Menvironment,owner,DEFINEANONYMOUSFUNCTION_NAME,(Function*)Manonymousfunction,3,(char*[]){"parameter map","local variables map","body"},(Mvalue*[]){NULL,NULL,NULL}))return false;
 
 			// MDH@22DEC2020: register the with() and endwith() function

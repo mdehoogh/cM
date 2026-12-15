@@ -2192,6 +2192,11 @@ void* Mcalloc(size_t size,long long count,signed char type,Mallocationowner owne
 	return ((char*)ptr)+sizeof(Malloc);
 }
 
+int8_t Misfreed(void* ptr){
+	if(NULL==ptr)return true;
+	Malloc* _alloc=(Malloc*)(((char*)ptr)-sizeof(Malloc));
+	return _alloc->owner.freed;
+}
 /**
  * @brief determines whether allocation element pointed to by \p ptr is currently owned
  *
@@ -2199,7 +2204,7 @@ void* Mcalloc(size_t size,long long count,signed char type,Mallocationowner owne
  * @return true when currently owned
  * @return false when not currently owned
  */
-bool Misowned(void* ptr){
+int8_t Misowned(void* ptr){
 	if(NULL==ptr)return false;
 	Malloc* _alloc=(Malloc*)(((char*)ptr)-sizeof(Malloc));
 	return(!_alloc->owner.freed&&!_alloc->owner.disowned);
@@ -2212,7 +2217,7 @@ bool Misowned(void* ptr){
  * @return true
  * @return false
  */
-bool Misownedby(void* ptr,Mallocationowner owner){
+int8_t Misownedby(void* ptr,Mallocationowner owner){
 	if(NULL==ptr)return false;
 	Malloc* _alloc=(Malloc*)(((char*)ptr)-sizeof(Malloc));
 	return(_alloc->owner.module==owner.module&&_alloc->owner.id==owner.id);
@@ -2224,7 +2229,7 @@ bool Misownedby(void* ptr,Mallocationowner owner){
  * @return true when currently disowned
  * @return false when not currently disowned
  */
-bool Misdisowned(void* ptr){
+int8_t Misdisowned(void* ptr){
 	if(NULL==ptr)return false;
 	Malloc* _alloc=(Malloc*)(((char*)ptr)-sizeof(Malloc));
 	return(!_alloc->owner.freed&&_alloc->owner.disowned);
@@ -2251,7 +2256,7 @@ void* Mdisowned(void* ptr/*,size_t size*/,Mallocationowner owner){
 		OUTPUT_INFO("\tAllocation #%i=%s:%u(%s%u%s%s).\n",_alloc->allocationIndex
 			,MODULE_NAMES[_alloc->owner.module],_alloc->owner.id,_alloc->owner.global,_alloc->owner.level,_alloc->owner.disowned,_alloc->owner.freed);
 		// you can only disown what you own!!
-		if(owner.disowned==0&&owner.id!=0){
+		if(owner.disowned!=1&&owner.id!=0){ // MDH@15DEC2026: ==0 changed to !=1
 			// MDH@31JAN2025: I've replaced _owners by tree-like storing starting at allocationNodesRoot
 			//                so we won't be able to actually verify that the owner is correctly stored
 			//                (it would have sufficed to compare the Mallocationowner* actually)
@@ -3108,5 +3113,17 @@ void outputLocalAllocations(){
 	}else
 		q2outputWarning("No local allocations registered!");
 	q2newline(true);
+}
+
+void outputAllocationInfo(void* ptr){
+	if(NULL==ptr){output("No pointer to output allocation info of!\n");return;}
+	Malloc* _alloc=(Malloc*)(((char*)ptr)-sizeof(Malloc)); // MDH@20MAY2020 added because we have moved the allocation record to the start instead of the end!!!
+	output("Allocation info:");
+	output("\tIndex=%zu",_alloc->allocationIndex);
+	output("\tType=%d",_alloc->allocationType);
+	output("\tLocal=%d",_alloc->local);
+	output("\tOwner=(");
+	Mallocationowner owner=_alloc->owner;
+	output("disowned=%s,freed=%s,global=%s,id=%d,level=%d,module=%s",DISOWNED_FLAG_TEXTS[owner.disowned],FREED_FLAG_TEXTS[owner.freed],GLOBAL_FLAG_TEXTS[owner.global],owner.id,owner.level,MODULE_NAMES[owner.module]);
 }
 #endif

@@ -7359,6 +7359,83 @@ static bool jupyterOutputTokenText(char const * const text, bool bold, uint8_t f
 static void jupyterReoutputToken(Mtoken const * const token){ (void)token; }
 static void jupyterUpdateAutoCompletion(bool force){ (void)force; }
 
+// MDH@15DEC2026: allow viewing function signatures
+static void printFunctionSignature(Mtoken* token){DECLARE_OWNER(__LINE__);
+	if(token==NULL)return;
+	// Zoek terug in de tokenlijst naar een TT_FUNCTION (hetzij de cursor staat op de functienaam, hetzij in de argumentenlijst)
+	Mtoken* cur=token;
+	int parenDepth=0;
+	int activeArgIndex=0;
+	while(cur!=NULL){
+		if(cur->type==TT_FUNCTION){
+			Mstring* _fname=owned_string(_getSignificantTokenText(cur),owner);
+			if(_fname!=NULL){
+				Mfunction* fn=getFunction(NULL,string(_fname));
+				if(fn!=NULL){
+					printf("\nINSPECT\t%s(",string(_fname));
+					if(fn->_parameterMap!=NULL){
+						//printf("(");
+						int idx=1; // kyes are 1-based in maps
+						char* pName=NULL;
+						while((pName=getMapKey(fn->_parameterMap,idx))!=NULL){
+							if(idx>1)printf(", ");
+							if(parenDepth>0&&idx==activeArgIndex+1)
+								printf("[%s]",pName); // markeer huidige parameter
+							else
+								printf("%s",pName);
+							idx++;
+						}
+						printf(")\n");
+					}
+				}
+				FREE_STRING(_fname,owner);
+			}
+			return;
+		}
+		if(cur->text!=NULL){
+			const char* txt=string(cur->text);
+			if(txt!=NULL){
+				if(strcmp(txt,")")==0)parenDepth--;
+				else if(strcmp(txt,"(")==0)parenDepth++;
+				else if(strcmp(txt,",")==0&&parenDepth==0)activeArgIndex++;
+			}
+		}
+		cur=cur->prev;
+	}
+}
+
+// MDH@14DEC2026: adapting runJupyterLoop to enable code completion
+static void printAllCompletions(const char* prefix, bool includeFunctions){DECLARE_OWNER(__LINE__);
+	Mstring* _comp=owned_string(_getCompletion(prefix,includeFunctions),owner);
+	if(_comp==NULL)return;
+	size_t len=string_length(_comp);
+	if(len>1){
+		char kind=string_char(_comp,0);
+		const char* rest=string(_comp)+1;
+		if(kind==1){
+			printf("%s%s\n",prefix,rest);
+		}else if(kind==2){
+			size_t pLen=strlen(prefix);
+			char nextPrefix[256];
+			if(pLen+2<sizeof(nextPrefix)){
+				memcpy(nextPrefix,prefix,pLen);
+				nextPrefix[pLen+1]='\0';
+				for(size_t i=0;rest[i]!='\0';i++){
+					nextPrefix[pLen]=rest[i];
+					printAllCompletions(nextPrefix,includeFunctions);
+				}
+			}
+		}
+	}
+	FREE_STRING(_comp,owner);
+}
+// MDH@15DEC2026: if the kernel is interupted in a notebook set the continue executing flag to false
+static void handleJupyterSigint(int sig){
+	(void)sig;
+	continue_executing=false;
+}
+
+static bool cellInterrupted=false;
 static void executeJupyterCell(Mallocationowner owner_userInputCommand){
 	if(_userInputCommand==NULL||_userInputCommand->_firstToken==NULL)return;
 
@@ -7402,44 +7479,28 @@ static void executeJupyterCell(Mallocationowner owner_userInputCommand){
 		continue_executing=true; // MDH@13DEC2026: in case user interupted the command execution
 		if(!userInputCommandEvaluated())
 			q2outputError("Failed to evaluate command.");
+		if(!continue_executing)
+			cellInterrupted=true;
 	}
-}
-
-// MDH@14DEC2026: adapting runJupyterLoop to enable code completion
-static void printAllCompletions(const char* prefix, bool includeFunctions){DECLARE_OWNER(__LINE__);
-	Mstring* _comp=owned_string(_getCompletion(prefix,includeFunctions),owner);
-	if(_comp==NULL)return;
-	size_t len=string_length(_comp);
-	if(len>1){
-		char kind=string_char(_comp,0);
-		const char* rest=string(_comp)+1;
-		if(kind==1){
-			printf("%s%s\n",prefix,rest);
-		}else if(kind==2){
-			size_t pLen=strlen(prefix);
-			char nextPrefix[256];
-			if(pLen+2<sizeof(nextPrefix)){
-				memcpy(nextPrefix,prefix,pLen);
-				nextPrefix[pLen+1]='\0';
-				for(size_t i=0;rest[i]!='\0';i++){
-					nextPrefix[pLen]=rest[i];
-					printAllCompletions(nextPrefix,includeFunctions);
-				}
-			}
-		}
-	}
-	FREE_STRING(_comp,owner);
 }
 
 static void runJupyterLoop(Mallocationowner owner_userInputCommand){
-	int ch;
+	int ch,queryMode;
 	char inputCharType;
 	bool completionMode=false;
 	bool atMessageStart=true;
-
+	continue_executing=true;
+	cellInterrupted=false; // won't hurt
 	while((ch=fgetc(stdin))!=EOF){
 		if(atMessageStart){
 			atMessageStart=false;
+			cellInterrupted=false;
+			continue_executing=true;
+			if(ch=='\x02'){queryMode=1;clearCommand();continue;}
+			if(ch=='\x03'){queryMode=2;clearCommand();continue;}
+			queryMode=0;
+			if(ch=='\x01')continue;
+			/* reeplacing:
 			if(ch=='\x02'){
 				completionMode=true;
 				clearCommand();
@@ -7447,10 +7508,27 @@ static void runJupyterLoop(Mallocationowner owner_userInputCommand){
 			}
 			completionMode=false;
 			if(ch=='\x01')continue;
+			*/
+		}
+
+		if(cellInterrupted){
+			if(ch=='\0'){
+				clearCommand();
+				fputc('\0',stdout);
+				fflush(stdout);
+				atMessageStart=true;
+			}
+			continue;
 		}
 
 		if(ch=='\0'){
-			if(completionMode){
+			if(queryMode==2){ // requesting function signature!!
+				if(_userInputCommand!=NULL&&_userInputCommand->_lastToken!=NULL)
+					printFunctionSignature(_userInputCommand->_lastToken);
+				clearCommand();
+				deleteIdentifierContinuation();
+			}else
+			if(queryMode==1){
 				updateUserInputCommandIdentifierContinuation();
 				if(_userInputCommand!=NULL&&_userInputCommand->_lastToken!=NULL){
 					const char* tok=string(_userInputCommand->_lastToken->text);
@@ -7465,22 +7543,6 @@ static void runJupyterLoop(Mallocationowner owner_userInputCommand){
 						}
 					}
 				}
-				/* replacing:
-				if(_userInputCommand!=NULL&&_userInputCommand->_lastToken!=NULL){
-					const char* tok=string(_userInputCommand->_lastToken->text);
-					size_t tokLen=(tok!=NULL?strlen(tok):0);
-					if(_identifierContinuationCharacters!=NULL){
-						// 1 unieke match: print volledige voltooide naam + \n
-						printf("\n1\t%zu\n%s%s\n",tokLen,(tok?tok:""),_identifierContinuationCharacters);
-					}else if(_identifierContinuationOptionalCharacters!=NULL){
-						// Meerdere mogelijke vervolgtekens: geef elke optie terug
-						printf("\n2\t%zu\n",tokLen);
-						for(size_t i=0;_identifierContinuationOptionalCharacters[i]!='\0';i++){
-							printf("%s%c\n",(tok?tok:""),_identifierContinuationOptionalCharacters[i]);
-						}
-					}
-				}
-				*/
 				clearCommand();
 				deleteIdentifierContinuation();
 			}else{
@@ -7508,7 +7570,7 @@ static void runJupyterLoop(Mallocationowner owner_userInputCommand){
 		if(inputCharType=='i')continue;
 
 		if(inputCharType=='n'){
-			if(completionMode){
+			if(queryMode!=0){
 				// In completion-mode slaan we eerdere regels in de cel over en focussen we op de regel bij de cursor
 				clearCommand();
 				continue;
@@ -7738,6 +7800,7 @@ int main(int argc, char **argv,char* envp[]){DECLARE_OWNER(__LINE__); // using 0
     // Send startup messages as initial cell output so stdout is clean for cell 1
     fputc('\0',stdout);
     fflush(stdout);
+    signal(SIGINT,handleJupyterSigint); // MDH@15DEC2026: register the proper interrupt signal handler
     runJupyterLoop(owner_userInputCommand);
     return 0;
 	}

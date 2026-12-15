@@ -1,3 +1,4 @@
+import signal
 import os
 import subprocess
 from ipykernel.kernelbase import Kernel
@@ -17,6 +18,7 @@ class MKernel(Kernel):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+        signal.signal(signal.SIGINT, self._forward_sigint)
         m_bin = os.environ.get("M_EXECUTABLE", "/Users/marcdehoogh/cM/M")
         self.proc = subprocess.Popen(
             [m_bin, "-J"],
@@ -25,8 +27,16 @@ class MKernel(Kernel):
             stderr=subprocess.STDOUT,
             bufsize=0,
         )
-        # Drain initial startup banner up to the first NUL byte
         self._read_until_nul()
+
+    def _forward_sigint(self, signum, frame):
+        if self.proc and self.proc.poll() is None:
+            self.proc.send_signal(signal.SIGINT)
+
+    def do_interrupt(self):
+        if self.proc and self.proc.poll() is None:
+            self.proc.send_signal(signal.SIGINT)
+        return {"status": "ok"}
 
     def _read_until_nul(self):
         chunks = []
@@ -37,7 +47,27 @@ class MKernel(Kernel):
             chunks.append(b)
         return b"".join(chunks).decode("utf-8", errors="replace")
 
-    # robust version
+    def do_inspect(self, code, cursor_pos, detail_level=0, omit_sections=()):
+        prefix_code = code[:cursor_pos]
+        payload = ("\x03" + prefix_code + "\x00").encode("utf-8")
+        self.proc.stdin.write(payload)
+        self.proc.stdin.flush()
+
+        raw = self._read_until_nul()
+        lines = [line.strip() for line in raw.splitlines() if line.strip()]
+        inspect_line = next((l for l in lines if l.startswith("INSPECT\t")), None)
+
+        if not inspect_line:
+            return {"status": "ok", "found": False, "data": {}, "metadata": {}}
+
+        signature = inspect_line.split("\t", 1)[1]
+        return {
+            "status": "ok",
+            "found": True,
+            "data": {"text/plain": signature},
+            "metadata": {},
+        }
+
     def do_complete(self, code, cursor_pos):
         prefix_code = code[:cursor_pos]
         payload = ("\x02" + prefix_code + "\x00").encode("utf-8")
@@ -71,36 +101,12 @@ class MKernel(Kernel):
             "cursor_end": cursor_pos,
             "metadata": {},
         }
-    """ replacing:
-    def do_complete(self, code, cursor_pos):
-        prefix_code = code[:cursor_pos]
-        payload = ("\x02" + prefix_code + "\x00").encode("utf-8")
-        self.proc.stdin.write(payload)
-        self.proc.stdin.flush()
 
-        raw = self._read_until_nul().strip()
-        lines = [line for line in raw.splitlines() if line]
-        if len(lines) < 2 or "\t" not in lines[0]:
-            return {
-                "status": "ok",
-                "matches": [],
-                "cursor_start": cursor_pos,
-                "cursor_end": cursor_pos,
-                "metadata": {},
-            }
+    def do_shutdown(self, restart):
+        if self.proc and self.proc.poll() is None:
+            self.proc.terminate()
+        return {"restart": restart}
 
-        _, tok_len_str = lines[0].split("\t", 1)
-        tok_len = int(tok_len_str)
-        matches = lines[1:]
-
-        return {
-           "status": "ok",
-           "matches": matches,
-           "cursor_start": cursor_pos - tok_len,
-           "cursor_end": cursor_pos,
-           "metadata": {},
-        }
-    """
     def do_execute(self, code, silent, store_history=True, user_expressions=None, allow_stdin=False):
         if not code.strip():
             return {"status": "ok", "execution_count": self.execution_count, "payload": [], "user_expressions": {}}
@@ -109,7 +115,11 @@ class MKernel(Kernel):
         self.proc.stdin.write(payload)
         self.proc.stdin.flush()
 
-        output = self._read_until_nul()
+        prev_handler = signal.signal(signal.SIGINT, self._forward_sigint)
+        try:
+            output = self._read_until_nul()
+        finally:
+            signal.signal(signal.SIGINT, prev_handler)
 
         if not silent and output:
             self.send_response(
@@ -124,11 +134,6 @@ class MKernel(Kernel):
             "payload": [],
             "user_expressions": {},
         }
-
-    def do_shutdown(self, restart):
-        if self.proc and self.proc.poll() is None:
-            self.proc.terminate()
-        return {"restart": restart}
 
 
 if __name__ == "__main__":
