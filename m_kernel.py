@@ -3,7 +3,6 @@ import os
 import subprocess
 from ipykernel.kernelbase import Kernel
 
-
 class MKernel(Kernel):
     implementation = "M"
     implementation_version = "0.2.10"
@@ -11,7 +10,7 @@ class MKernel(Kernel):
     language_version = "0.2.10"
     language_info = {
         "name": "M",
-        "mimetype": "text/plain",
+        "mimetype": "text/x-m",
         "file_extension": ".m",
     }
     banner = "M Interactive Language Kernel"
