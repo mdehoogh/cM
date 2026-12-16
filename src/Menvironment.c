@@ -301,7 +301,11 @@ Mmap* _getVariableNamesMap(Menvironment const * const environment){DECLARE_OWNER
 }
 
 Mlist* getTableLines(Mlist const * const tableList,Mlist const * const minColumnWidthsList){DECLARE_OWNER(__LINE__);
-	if(tableList!=NULL&&(tableList->valuetype==VT_LIST||tableList->valuetype==VT_ARRAY)){
+	// MDH@16DEC2026: I understand that the value type of elements of tableList should be lists or arrays
+	//                but the value type often is not explicitly set to either (or explictly to a scalar type)
+	//                so instead we could decide to allow unknown value types as well, and decide based on the type of the
+	//                element instead
+	if(tableList!=NULL&&(tableList->valuetype==VT_LIST||tableList->valuetype==VT_ARRAY||tableList->valuetype==VT_UNDEFINED)){
 		Mlistelement* tableListelement=tableList->_first;
 		Mvalue* tablerowValue=(tableListelement!=NULL?tableListelement->_value:NULL);
 		if(tablerowValue!=NULL){
@@ -312,7 +316,7 @@ Mlist* getTableLines(Mlist const * const tableList,Mlist const * const minColumn
 				// the width of the column names determines the width of the columns with an additional blank in between NO not an extra blank
 				//size_t numberOfRows=table->numberOfElements;
 				if(tablerowValue!=NULL){
-					size_t* _columnLengths=NULL;
+					long long* _columnLengths=NULL;
 					size_t maximumNumberOfColumns,columnIndex;
 					if(tablerowValue->type==VT_LIST){
 						Mlist* tablerowValueList=tablerowValue->value._list;
@@ -354,7 +358,7 @@ Mlist* getTableLines(Mlist const * const tableList,Mlist const * const minColumn
 							//D if(amVerbose())output("Number of table columns: %llu.\n",tablerowValueList->numberOfElements);
 							maximumNumberOfColumns=tablerowValueArrayElements->count;
 							///////if(amVerbose())output("Maximum number of columns: %zu.",maximumNumberOfColumns);
-							_columnLengths=unmanaged_calloc(maximumNumberOfColumns,sizeof(size_t));
+							_columnLengths=unmanaged_calloc(maximumNumberOfColumns,sizeof(long long));
 							/*
 							if(_columnLengths!=NULL){
 								// get the value text of all elements in the header list
@@ -378,6 +382,19 @@ Mlist* getTableLines(Mlist const * const tableList,Mlist const * const minColumn
 					///q2outputMessage(M_INFO_PREFIX,"Maximum number of columns: %zu.",maximumNumberOfColumns);
 					Mstring** _cells=(_columnLengths!=NULL?unmanaged_calloc(tableList->numberOfElements*maximumNumberOfColumns,sizeof(Mstring*)):NULL);
 					if(_cells!=NULL){
+						// MDH@16DEC2026: the column lengths should be initialized to the minimum column lengths provided
+						if(minColumnWidthsList!=NULL){
+							unsigned long long minColumnWidthIndex=0,numberOfMinColumnWidthElements=minColumnWidthsList->numberOfElements;
+							Mlistelement* minColumnWidthListElement=minColumnWidthsList->_first;
+							while(minColumnWidthListElement!=NULL){
+								long long minColumnWidth=getValueInteger(minColumnWidthListElement->_value);
+								if(minColumnWidth!=0&&minColumnWidth!=M_LL_INVALID)
+									_columnLengths[minColumnWidthIndex]=minColumnWidth;
+								minColumnWidthListElement=minColumnWidthListElement->_next;
+								minColumnWidthIndex++;
+								if(minColumnWidthIndex>=maximumNumberOfColumns)break;
+							}
+						}
 						// collect the separate lines to store in _cells
 						size_t cellTextLength,numberOfRows=tableList->numberOfElements,cellIndex=0,rowIndex=0;
 						tableListelement=tableList->_first;
@@ -393,8 +410,8 @@ Mlist* getTableLines(Mlist const * const tableList,Mlist const * const minColumn
 																				:NULL);
 										if(_cellText!=NULL){
 											cellTextLength=string_length(_cellText);
-											if(cellTextLength>_columnLengths[columnIndex])
-												_columnLengths[columnIndex]=cellTextLength;
+											if(cellTextLength>llabs(_columnLengths[columnIndex]))
+												_columnLengths[columnIndex]=(_columnLengths[columnIndex]<0?-cellTextLength:cellTextLength);
 										}
 										_cells[cellIndex++]=_cellText;
 										if(cellListelement!=NULL)cellListelement=cellListelement->_next;
@@ -410,8 +427,8 @@ Mlist* getTableLines(Mlist const * const tableList,Mlist const * const minColumn
 																				:NULL);
 										if(_cellText!=NULL){
 											cellTextLength=string_length(_cellText);
-											if(cellTextLength>_columnLengths[columnIndex])
-												_columnLengths[columnIndex]=cellTextLength;
+											if(cellTextLength>llabs(_columnLengths[columnIndex]))
+												_columnLengths[columnIndex]=(_columnLengths[columnIndex]<0?-cellTextLength:cellTextLength);
 										}
 										_cells[cellIndex++]=_cellText;
 									}
@@ -430,10 +447,18 @@ Mlist* getTableLines(Mlist const * const tableList,Mlist const * const minColumn
 							if(_rowString==NULL){q2outputError("Failed to allocate memory for storing a table line");break;}
 							for(size_t columnIndex=0;columnIndex<maximumNumberOfColumns;columnIndex++){
 								////q2output("Cell #%zu: '%s'.\n",cellIndex,string(_cells[cellIndex]));
-								string_append(_rowString,string(_cells[cellIndex]));
-								if(columnIndex+1<maximumNumberOfColumns){
+								if(_columnLengths[columnIndex]>0){ // output left-aligned
+									string_append(_rowString,string(_cells[cellIndex]));
+									if(columnIndex+1<maximumNumberOfColumns){
+										cellTextLength=string_length(_cells[cellIndex]);
+										while(cellTextLength++<=_columnLengths[columnIndex])
+											string_append_char(_rowString,' ');
+									}
+								}else{ // for negative column width show right-aligned!!!
 									cellTextLength=string_length(_cells[cellIndex]);
-									while(cellTextLength++<=_columnLengths[columnIndex]&&string_append_char(_rowString,' ')!=NULL);
+									while(cellTextLength++<=-_columnLengths[columnIndex])
+										string_append_char(_rowString,' ');
+									string_append(_rowString,string(_cells[cellIndex]));
 								}
 								cellIndex++;
 							}
@@ -509,7 +534,8 @@ Mlist* getTableLines(Mlist const * const tableList,Mlist const * const minColumn
 			q2outputError("Failed to create the lines list to return");
 		}else
 			q2outputError("Missing table header");
-	}
+	}else
+		q2outputMessage(M_ERROR_PREFIX,"Invalid input to getTableLines() not a list but of type %s.\n",VALUETYPENAMES[tableList->valuetype]);
 	return NULL;
 }
 
@@ -4022,6 +4048,7 @@ bool registerInternalFunctions(Menvironment* const _environment,Mallocationowner
 
 	if(!registerFunction(_environment,owner_environment,"brgb",(Function*)Mbrgb,3,(char*[]){"red","green","blue"},(Mvalue*[]){getValueZeroOfType(VT_INTEGER),getValueZeroOfType(VT_INTEGER),getValueZeroOfType(VT_INTEGER)}))return false;
 	if(!registerFunction(_environment,owner_environment,"trgb",(Function*)Mtrgb,1,(char*[]){"red","green","blue"},(Mvalue*[]){getValueZeroOfType(VT_INTEGER),getValueZeroOfType(VT_INTEGER),getValueZeroOfType(VT_INTEGER)}))return false;
+
 	if(!registerFunction(_environment,owner_environment,"collatz",(Function*)Mcollatz,2,(char*[]){"odd integer","odds only flag"},(Mvalue*[]){NULL,NULL}))return false;
 	if(!registerFunction(_environment,owner_environment,"ccworstodds",(Function*)Mccworstodds,2,(char*[]){"max steps","min steps"},(Mvalue*[]){NULL,NULL}))return false;
 	return true;

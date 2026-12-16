@@ -28,7 +28,7 @@ const char M_PATH_SEPARATOR =
 #else
 							  '/';
 #endif
-const char* VALUETYPENAMES[]={"unknown","token","integer","big integer","decimal","rational","float","text","array","list","map","reference","function","environment","file","time"};
+const char* VALUETYPENAMES[]={"undefined","token","integer","big integer","decimal","rational","float","text","bytes","array","list","map","reference","function","environment","file","time"};
 const char* const M_VARIABLE_NAME="M"; // MDH@14NOV2019: the variable to hold the list of remembered commands and the results they evaluated to
 const char* const MFUNCTION_NAME="M"; // MDH@14NOV2019: the name of the function for getting previous results
 const char* const IFFUNCTION_NAME="if";
@@ -11605,9 +11605,15 @@ Mvalue* Mstats(Mvalue* sequenceValue){DECLARE_OWNER(__LINE__);
  * @return Mvalue*
  */
 Mvalue* Mtablelines(Mvalue* tableValue,Mvalue* minColumnWidthsValue){
-	if(tableValue!=NULL&&tableValue->type==VT_LIST&&(minColumnWidthsValue==NULL||minColumnWidthsValue->type==VT_LIST)){
-		Mlist* tableLinesList=getTableLines(tableValue->value._list,minColumnWidthsValue!=NULL?minColumnWidthsValue->value._list:NULL);
-		if(tableLinesList!=NULL)return _getValueOfList(tableLinesList);
+	if(tableValue!=NULL){
+		if(tableValue->type==VT_LIST){
+			if(minColumnWidthsValue==NULL||minColumnWidthsValue->type==VT_LIST){
+				Mlist* tableLinesList=getTableLines(tableValue->value._list,minColumnWidthsValue!=NULL?minColumnWidthsValue->value._list:NULL);
+				if(tableLinesList!=NULL)return _getValueOfList(tableLinesList);
+			}else
+				q2outputMessage(M_ERROR_PREFIX,"Column widths input to tablelines() not a list but a %s.\n",VALUETYPENAMES[minColumnWidthsValue->type]);
+		}else
+			q2outputMessage(M_ERROR_PREFIX,"Expected table input to tablelines() not a list but a %s.\n",VALUETYPENAMES[tableValue->type]);
 	}
 	return NULL;
 }
@@ -11621,9 +11627,11 @@ Mvalue* Mtablelines(Mvalue* tableValue,Mvalue* minColumnWidthsValue){
  */
 Mvalue* Moutputtable(Mvalue* tableValue){
 	long long result=M_LL_INVALID;
-	if(tableValue!=NULL&&tableValue->type==VT_LIST){
+	if(tableValue!=NULL&&tableValue->type==VT_LIST)
 		result=outputTable(tableValue->value._list);
-	}
+	else
+	if(tableValue!=NULL)
+		q2outputMessage(M_ERROR_PREFIX,"Input to outputtable() not a list but of type %s.\n",VALUETYPENAMES[tableValue->type]);
 	return _getIntegerValue(result);
 }
 

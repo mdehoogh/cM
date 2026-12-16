@@ -122,11 +122,38 @@ class MKernel(Kernel):
             signal.signal(signal.SIGINT, prev_handler)
 
         if not silent and output:
-            self.send_response(
-                self.iopub_socket,
-                "stream",
-                {"name": "stdout", "text": output},
-            )
+            html_blocks = []
+            plain_parts = []
+            rest = output
+
+            while "\x04HTML_START" in rest and "\x04HTML_END" in rest:
+                before, _, after_start = rest.partition("\x04HTML_START")
+                html_chunk, _, rest = after_start.partition("\x04HTML_END")
+                plain_parts.append(before)
+                html_blocks.append(html_chunk.strip())
+
+            plain_parts.append(rest)
+            plain_text = "".join(plain_parts)
+
+            if plain_text.strip():
+                self.send_response(
+                    self.iopub_socket,
+                    "stream",
+                    {"name": "stdout", "text": plain_text},
+                )
+
+            for html in html_blocks:
+                self.send_response(
+                    self.iopub_socket,
+                    "display_data",
+                    {
+                        "data": {
+                            "text/html": html,
+                            "text/plain": plain_text.strip() or "<table>",
+                        },
+                        "metadata": {},
+                    },
+                )
 
         return {
             "status": "ok",

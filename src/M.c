@@ -23,6 +23,7 @@
 static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_MAIN,id};}
 #endif
 extern unsigned long long M_MODULE_DEBUGGING;
+extern char const * const VALUETYPENAMES[];
 
 extern char const * const M_MODULE_DEBUG_CHARACTERS; // MDH@05DEC2020: as defined in Mmodule.h
 
@@ -6645,6 +6646,7 @@ bool preparedForUserInput(){
 	return true;
 }
 
+static void outputJupyterHtmlValue(Mvalue* val);
 bool userInputCommandEvaluated(){DECLARE_OWNER(__LINE__);
 	assert(_userInputCommand!=NULL);
 	if(!jupyterMode && amVerboseDebugging())
@@ -6656,6 +6658,11 @@ bool userInputCommandEvaluated(){DECLARE_OWNER(__LINE__);
 	if(!setVariable(getExecutionEnvironment(),"",(commandEvaluated?userInputCommandResultValue:NULL)))
 		q2outputError("Failed to store the result of the command execution");
 	newline();
+
+	// MDH@16DEC2026: 'pretty print in Jupyter mode
+	if(jupyterMode&&commandEvaluated&&userInputCommandResultValue!=NULL)
+		outputJupyterHtmlValue(userInputCommandResultValue);
+
 	// let's mark the allocation directly behind evaluating the command
 	if(allocationMarksAdded>0){
 		if(allocationMarkAdded())allocationMarksAdded++;
@@ -7433,6 +7440,106 @@ static void printAllCompletions(const char* prefix, bool includeFunctions){DECLA
 static void handleJupyterSigint(int sig){
 	(void)sig;
 	continue_executing=false;
+}
+
+// MDH@16DEC2026: allow for HTML representation of certain output
+static void outputHtmlEscaped(const char* s){
+	if(s==NULL)return;
+	while(*s){
+		switch(*s){
+			case '&': fputs("&amp;",stdout); break;
+			case '<': fputs("&lt;",stdout); break;
+			case '>': fputs("&gt;",stdout); break;
+			case '"': fputs("&quot;",stdout); break;
+			default: fputc(*s,stdout); break;
+		}
+		s++;
+	}
+}
+
+static bool is2DTableList(Mlist const * const list){
+	if(list==NULL||list->numberOfElements==0||list->_first==NULL)return false;
+	Mvalue* first=list->_first->_value;
+	return (first!=NULL&&(first->type==VT_LIST||first->type==VT_ARRAY));
+}
+
+static void outputJupyterHtmlValue(Mvalue* val){
+	if(val==NULL)return;
+	DECLARE_OWNER(__LINE__);
+	//////q2outputMessage(M_INFO_PREFIX,"[DEBUG HTML] val=%p type=%d (%s)\n",(void*)val,(val?val->type:-1),(val?VALUETYPENAMES[val->type]:"NULL"));
+
+	if(val->type==VT_LIST&&is2DTableList(val->value._list)){
+		Mlist* table=val->value._list;
+		printf("\n\x04HTML_START\n<table>\n");
+		Mlistelement* rowEl=table->_first;
+		size_t rowIdx=0;
+		while(rowEl!=NULL){
+			Mvalue* rowVal=rowEl->_value;
+			const char* cellTag=(rowIdx==0?"th":"td");
+			printf("  <tr>");
+			if(rowVal!=NULL&&rowVal->type==VT_LIST&&rowVal->value._list!=NULL){
+				Mlistelement* cellEl=rowVal->value._list->_first;
+				while(cellEl!=NULL){
+					Mstring* _txt=owned_string(_getValueText(cellEl->_value,true,true),owner);
+					printf("<%s>",cellTag);
+					if(_txt!=NULL){outputHtmlEscaped(string(_txt));FREE_STRING(_txt,owner);}
+					printf("</%s>",cellTag);
+					cellEl=cellEl->_next;
+				}
+			}else if(rowVal!=NULL&&rowVal->type==VT_ARRAY&&rowVal->value._array!=NULL&&rowVal->value._array->elements!=NULL){
+				Marrayelements* elems=rowVal->value._array->elements;
+				for(size_t c=0;c<elems->count;c++){
+					Mstring* _txt=owned_string(_getValueText(elems->values[c],true,true),owner);
+					printf("<%s>",cellTag);
+					if(_txt!=NULL){outputHtmlEscaped(string(_txt));FREE_STRING(_txt,owner);}
+					printf("</%s>",cellTag);
+				}
+			}
+			printf("</tr>\n");
+			rowEl=rowEl->_next;
+			rowIdx++;
+		}
+		printf("</table>\n\x04HTML_END\n");
+	}else if(val->type==VT_LIST&&val->value._list!=NULL&&val->value._list->numberOfElements>0){
+		printf("\n\x04HTML_START\n<table>\n  <tr><th>#</th><th>Value</th></tr>\n");
+		Mlistelement* el=val->value._list->_first;
+		size_t idx=1;
+		while(el!=NULL){
+			Mstring* _txt=owned_string(_getValueText(el->_value,true,true),owner);
+			printf("  <tr><td>%zu</td><td>",idx++);
+			if(_txt!=NULL){outputHtmlEscaped(string(_txt));FREE_STRING(_txt,owner);}
+			printf("</td></tr>\n");
+			el=el->_next;
+		}
+		printf("</table>\n\x04HTML_END\n");
+	}else if(val->type==VT_ARRAY&&val->value._array!=NULL&&val->value._array->elements!=NULL&&val->value._array->elements->count>0){
+		Marrayelements* elems=val->value._array->elements;
+		printf("\n\x04HTML_START\n<table>\n  <tr><th>#</th><th>Value</th></tr>\n");
+		for(size_t i=0;i<elems->count;i++){
+			Mstring* _txt=owned_string(_getValueText(elems->values[i],true,true),owner);
+			printf("  <tr><td>%zu</td><td>",i+1);
+			if(_txt!=NULL){outputHtmlEscaped(string(_txt));FREE_STRING(_txt,owner);}
+			printf("</td></tr>\n");
+		}
+		printf("</table>\n\x04HTML_END\n");
+	}else if(val->type==VT_MAP&&val->value._map!=NULL){
+		Mmap* map=val->value._map;
+		printf("\n\x04HTML_START\n<table>\n  <tr><th>Key</th><th>Value</th></tr>\n");
+		int idx=1; // 1-based net als bij _parameterMap!
+		char* key=NULL;
+		while((key=getMapKey(map,idx))!=NULL){
+			Mvalue* entryVal=getValueOfAttribute(map,key); // (of hoe M de value bij een map-key opvraagt)
+			Mstring* _txt=(entryVal!=NULL?owned_string(_getValueText(entryVal,true,true),owner):NULL);
+			printf("  <tr><td>");
+			outputHtmlEscaped(key);
+			printf("</td><td>");
+			if(_txt!=NULL){outputHtmlEscaped(string(_txt));FREE_STRING(_txt,owner);}
+			printf("</td></tr>\n");
+			idx++;
+		}
+		printf("</table>\n\x04HTML_END\n");
+	}
+	fflush(stdout);
 }
 
 static bool cellInterrupted=false;

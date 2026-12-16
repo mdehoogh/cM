@@ -494,9 +494,10 @@ Mstring* string_insert_char(Mstring* const str/*,Mallocationowner owner_str*/,si
 				///printf("%s",str->chars);
 				// we have to move characters at position pos onward one position up
 				Mchars* strchars=str->_chars;
+				strchars->chars[l-1]='\0'; // MDH@16DEC2026: just in case
 				while(l>pos){strchars->chars[l]=strchars->chars[l-1];l--;}
 				strchars->chars[pos]=c;
-				///printf("->%s",str->chars);
+				////printf("->%s",strchars->chars);
 				++(str->length);
 			}else // at end, we have to call string_append_char because str->last_char will change
 			if(!string_append_char(str,c))return NULL;
