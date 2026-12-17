@@ -11627,11 +11627,12 @@ Mvalue* Mtablelines(Mvalue* tableValue,Mvalue* minColumnWidthsValue){
  */
 Mvalue* Moutputtable(Mvalue* tableValue){
 	long long result=M_LL_INVALID;
-	if(tableValue!=NULL&&tableValue->type==VT_LIST)
-		result=outputTable(tableValue->value._list);
-	else
-	if(tableValue!=NULL)
-		q2outputMessage(M_ERROR_PREFIX,"Input to outputtable() not a list but of type %s.\n",VALUETYPENAMES[tableValue->type]);
+	if(tableValue!=NULL){
+		if(tableValue->type==VT_LIST)
+			result=outputTable(tableValue->value._list);
+		else
+			q2outputMessage(M_ERROR_PREFIX,"Input to outputtable() not a list but of type %s.\n",VALUETYPENAMES[tableValue->type]);
+	}
 	return _getIntegerValue(result);
 }
 
@@ -11650,7 +11651,10 @@ Mvalue* Mlreduce(Mvalue* _listValue,Mvalue* _functionValue,Mvalue* _initialAccum
 	// it's up to the user to supply an initial accumulated value like a default
 	Mlist* list=(_listValue!=NULL&&_listValue->type==VT_LIST?_listValue->value._list:NULL);
 	if(list!=NULL){
-		Mfunction* function=(_functionValue!=NULL&&_functionValue->type==VT_FUNCTION?_functionValue->value._function:NULL);
+		Mfunction* function=NULL;
+		if(_functionValue->type==VT_TEXT)function=getFunction(NULL,_functionValue->value._text->_c);
+		else
+		if(_functionValue->type==VT_FUNCTION)function=_functionValue->value._function;
 		if(function!=NULL){
 			Mlist* _reduceFunctionArgumentList=owned_list(__list("reduce"),owner);
 			if(_reduceFunctionArgumentList!=NULL){
@@ -11703,7 +11707,10 @@ Mvalue* Mlmap(Mvalue* _listValue,Mvalue* _functionValue){DECLARE_OWNER(__LINE__)
 	// it's up to the user to supply an initial accumulated value like a default
 	Mlist* list=(_listValue!=NULL&&_listValue->type==VT_LIST?_listValue->value._list:NULL);
 	if(list!=NULL){
-		Mfunction* function=(_functionValue!=NULL&&_functionValue->type==VT_FUNCTION?_functionValue->value._function:NULL);
+		Mfunction* function=NULL;
+		if(_functionValue->type==VT_TEXT)function=getFunction(NULL,_functionValue->value._text->_c);
+		else
+		if(_functionValue->type==VT_FUNCTION)function=_functionValue->value._function;
 		if(function!=NULL){
 			Mlist* _mapFunctionArgumentList=owned_list(__list("lmap"),owner);
 			if(_mapFunctionArgumentList!=NULL){
@@ -11734,7 +11741,7 @@ Mvalue* Mlmap(Mvalue* _listValue,Mvalue* _functionValue){DECLARE_OWNER(__LINE__)
 						}
 					}
 					_mapValue=_getValueOfList(disowned_list(_mapList,owner));
-					if(NULL==_mapValue)free_list(_mapList); // if not bound (but already disowned) free the list myself
+					// already done by _getValueOfList: if(NULL==_mapValue)free_list(_mapList); // if not bound (but already disowned) free the list myself
 				}else
 					q2outputError("Failed to create the map result list");
 				FREE_LIST(_mapFunctionArgumentList,owner);
@@ -11763,7 +11770,10 @@ Mvalue* Mlfilter(Mvalue* _listValue,Mvalue* _functionValue){DECLARE_OWNER(__LINE
 		if(_filterList!=NULL){
 			Mlistelement* listelement=list->_first;
 			if(listelement!=NULL){
-				Mfunction* function=(_functionValue!=NULL&&_functionValue->type==VT_FUNCTION?_functionValue->value._function:NULL);
+				Mfunction* function=NULL;
+				if(_functionValue->type==VT_TEXT)function=getFunction(NULL,_functionValue->value._text->_c);
+				else
+				if(_functionValue->type==VT_FUNCTION)function=_functionValue->value._function;
 				if(function!=NULL){
 					Mlist* _filterFunctionArgumentList=owned_list(__list("lfilter"),owner);
 					if(_filterFunctionArgumentList!=NULL){
@@ -11833,7 +11843,10 @@ Mvalue* Mlforeach(Mvalue* _listValue,Mvalue* _functionValue){DECLARE_OWNER(__LIN
 	if(list!=NULL){ // there is a list to iterate
 		Mlistelement* listelement=list->_first;
 		// let's allow the function to be NULL
-		Mfunction* function=(_functionValue!=NULL&&_functionValue->type==VT_FUNCTION?_functionValue->value._function:NULL);
+		Mfunction* function=NULL;
+		if(_functionValue->type==VT_TEXT)function=getFunction(NULL,_functionValue->value._text->_c);
+		else
+		if(_functionValue->type==VT_FUNCTION)function=_functionValue->value._function;
 		if(function!=NULL){
 			Mlist* _foreachFunctionArgumentList=owned_list(__list("lforeach"),owner);
 			if(_foreachFunctionArgumentList!=NULL){
@@ -11871,6 +11884,81 @@ Mvalue* Mlforeach(Mvalue* _listValue,Mvalue* _functionValue){DECLARE_OWNER(__LIN
 	return _getIntegerValue(foreachCount);
 }
 
+// MDH@17DEC2026: we could use an apply function
+Mvalue* Mapply(Mvalue* functionValue,Mvalue* valuesValue){DECLARE_OWNER(__LINE__);
+	if(functionValue!=NULL&&valuesValue!=NULL){
+		Mfunction* function=NULL;
+		if(functionValue->type==VT_TEXT)function=getFunction(NULL,functionValue->value._text->_c);
+		else
+		if(functionValue->type==VT_FUNCTION)function=functionValue->value._function;
+		if(function!=NULL){
+			if(valuesValue->type==VT_LIST){
+				Mlist* _resultList=owned_list(__list("apply"),owner);
+				if(_resultList!=NULL){
+					Mlist* valuesList=valuesValue->value._list;
+					if(valuesList!=NULL&&valuesList->numberOfElements>0){
+						Mlistelement* valuesListelement=valuesList->_first;
+						unsigned long long resultIndex=0;
+						while(valuesListelement!=NULL){
+							resultIndex++;
+							if(resultIndex>valuesList->numberOfElements)break; // just in case
+							Mvalue* functionValue=NULL;
+							// a bit of a nuisance to get the list values into a function argument list
+							Mlist* _functionArgumentList=owned_list(__list("apply"),owner);
+							if(_functionArgumentList!=NULL){
+								if(appendedToList(_functionArgumentList,owner,valuesListelement->_value,M_LL_INVALID)>0){
+									// perhaps we can fake a list???
+									Mmap* _functionArgumentMap=_getFunctionArgumentMap(function,_functionArgumentList,owner);
+									if(_functionArgumentMap!=NULL){
+										functionValue=getValueOfFunctionCall(function,"",_functionArgumentMap);
+										FREE_MAP(_functionArgumentMap,owner);
+									}
+								}
+								FREE_LIST(_functionArgumentList,owner);
+							}
+							appendedToList(_resultList,owner,functionValue,resultIndex);
+							valuesListelement=valuesListelement->_next;
+						}
+					}
+					return _getValueOfList(disowned_list(_resultList,owner));
+				}
+				q2outputError("Failed to create the result list.");
+			}else
+			if(valuesValue->type==VT_ARRAY){
+				Marray* valuesArray=valuesValue->value._array;
+				if(valuesArray!=NULL&&valuesArray->elements!=NULL){
+					Marray* _resultArray=owned_array(_getArray("apply",valuesArray->elements->count,NULL),owner);
+					if(_resultArray!=NULL){
+						for(unsigned long long resultIndex=0;resultIndex<valuesArray->elements->count;resultIndex++){
+							Mvalue* arrayelementValue=valuesArray->elements->values[resultIndex];
+							Mvalue* functionValue=NULL;
+							// a bit of a nuisance to get the list values into a function argument list
+							Mlist* _functionArgumentList=owned_list(__list("apply"),owner);
+							if(_functionArgumentList!=NULL){
+								if(appendedToList(_functionArgumentList,owner,arrayelementValue,M_LL_INVALID)>0){
+									Mmap* _functionArgumentMap=_getFunctionArgumentMap(function,_functionArgumentList,owner);
+									if(_functionArgumentMap!=NULL){
+										functionValue=getValueOfFunctionCall(function,"",_functionArgumentMap);
+										FREE_MAP(_functionArgumentMap,owner);
+									}
+								}
+								FREE_LIST(_functionArgumentList,owner);
+							}
+							assignValue(&_resultArray->elements->values[resultIndex],functionValue); // register
+						}
+						return _getValueOfArray(disowned_array(_resultArray,owner));
+					}
+					q2outputError("Failed to create result array");
+				}else
+					q2outputWarning("Input array empty");
+			}
+		}else{
+			q2output(M_ERROR_PREFIX);
+			q2outputValue("'",functionValue,"' does not demote a valid function.\n");
+		}
+	}
+	return NULL;
+}
 // SORTING STUFF
 /**
  * @brief sort statistics
@@ -17131,6 +17219,7 @@ bool shellInitialized(char const * const settingCharacters,char const * const lo
 					||!registerFunction(_Menvironment,owner,"map",(Function*)Mlmap,2,(char*[]){"(list)","(function)"},NULL)
 					||!registerFunction(_Menvironment,owner,"filter",(Function*)Mlfilter,2,(char*[]){"(list)","(function)"},NULL)
 					||!registerFunction(_Menvironment,owner,"foreach",(Function*)Mlforeach,2,(char*[]){"(list)","(function)"},NULL)
+					||!registerFunction(_Menvironment,owner,"apply",(Function*)Mapply,2,(char*[]){"(function)","(list|array)"},NULL)
 					||!registerFunction(_Menvironment,owner,"group",(Function*)Mlgroup,2,(char*[]){"(list)","(function)"},NULL)
 					){
 				q2outputError("Failed to register the infamous reduce, map, filter and foreach list functions");

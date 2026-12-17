@@ -6321,7 +6321,7 @@ bool registerCommandEvaluation(char const * const commandText,Mvalue* evaluation
 Mvalue* Mvariables(Mvalue* environmentValue){//DECLARE_OWNER(__LINE__);
 	if(amVerbose())
 		q2outputInfo("Getting the variables!");
-	Menvironment* environment=(environmentValue!=NULL&&environmentValue->type!=VT_ENVIRONMENT?environmentValue->value._environment:getExecutionEnvironment());
+	Menvironment* environment=(environmentValue!=NULL&&environmentValue->type==VT_ENVIRONMENT?environmentValue->value._environment:getExecutionEnvironment());
 	// returning the names of the local variables (including the hidden ones)
 	// NOTE _getVariableNamesMap() always requires a non NULL environment to start with
 	return _getValueOfMap(_getVariableNamesMap(environment));
