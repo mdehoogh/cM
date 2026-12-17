@@ -6605,7 +6605,7 @@ void reset(){DECLARE_OWNER(__LINE__);
  * @return true on success
  * @return false on failure
  */
-bool interactiveSessionInitialized(){
+bool interactiveSessionInitialized(){DECLARE_OWNER(__LINE__);
 	uint16_t errorflags=prepareShellEnvironmentForInteractiveSession();
 	if(errorflags){
 		output("Errors preparing for running an interactive session (with code %x). Do you want to continue? ",errorflags);
@@ -6614,6 +6614,7 @@ bool interactiveSessionInitialized(){
 		;
 		outputChar(answer);newline();
 		if(answer!='Y'&&answer!='y')return false;
+
 		/*
 		if(!blocksInitialized()){q2outputError("Failed to initialize the subcommand block feature");return false;}
 		q2outputInfo("Subcommand block feature initialized.");*/
@@ -7542,6 +7543,372 @@ static void outputJupyterHtmlValue(Mvalue* val){
 	fflush(stdout);
 }
 
+// MDH@17DEC2026: implementing plotting in Jupyter Notebook/Lab
+#include <math.h>
+#include <float.h>
+
+// Helper: converteer elk M numeriek type naar een C double (retourneert false bij NaN/niet-numeriek)
+static bool mValueToDouble(Mvalue* val, double* out) {
+	if (val == NULL || out == NULL) return false;
+	if (val->type == VT_FLOAT && val->value._float != NULL) {
+		*out = (double)(val->value._float->ld);
+		return !isnan(*out) && !isinf(*out);
+	}
+	if (val->type == VT_INTEGER && val->value._integer != NULL) {
+		long long ll=val->value._integer->ll;
+		if(ll==M_LL_INVALID)return false;
+		*out = (double)(ll);
+		return true;
+	}
+	// Fallback voor VT_DECIMAL, VT_RATIONAL, VT_BIGINTEGER via _getValueText
+	DECLARE_OWNER(__LINE__);
+	Mstring* _txt = owned_string(_getValueText(val, false, false), owner);
+	if (_txt != NULL) {
+		char* endptr = NULL;
+		const char* s = string(_txt);
+		double d = strtod(s, &endptr);
+		bool ok = (endptr != s && !isnan(d) && !isinf(d));
+		FREE_STRING(_txt, owner);
+		if (ok) {
+			*out = d;
+			return true;
+		}
+	}
+	return false;
+}
+
+// Helper: lees een Mlist of Marray uit naar een dynamische double-array
+static double* extractDoubleSeries(Mvalue* val, size_t* outCount) {
+	if (val == NULL || outCount == NULL) return NULL;
+	*outCount = 0;
+
+	if (val->type == VT_ARRAY && val->value._array != NULL && val->value._array->elements != NULL) {
+		Marrayelements* elems = val->value._array->elements;
+		if (elems->count == 0) return NULL;
+		double* arr = (double*)malloc(sizeof(double) * elems->count);
+		if (!arr) return NULL;
+		size_t n = 0;
+		for (size_t i = 0; i < elems->count; i++) {
+			double d;
+			if (mValueToDouble(elems->values[i], &d)) {
+				arr[n++] = d;
+			}
+		}
+		if (n == 0) { free(arr); return NULL; }
+		*outCount = n;
+		return arr;
+	}
+
+	if (val->type == VT_LIST && val->value._list != NULL && val->value._list->numberOfElements > 0) {
+		Mlist* list = val->value._list;
+		double* arr = (double*)malloc(sizeof(double) * list->numberOfElements);
+		if (!arr) return NULL;
+		size_t n = 0;
+		Mlistelement* el = list->_first;
+		while (el != NULL) {
+			double d;
+			if (mValueToDouble(el->_value, &d)) {
+				arr[n++] = d;
+			}
+			el = el->_next;
+		}
+		if (n == 0) { free(arr); return NULL; }
+		*outCount = n;
+		return arr;
+	}
+	return NULL;
+}
+
+// Helper: lees een optionele tekst-property uit een Mmap
+static const char* getMapStringOption(Mmap* map, const char* key, const char* fallback, Mstring** outOwned, Mallocationowner owner) {
+	if (map == NULL) return fallback;
+	Mvalue* v = getValueOfAttribute(map, (char*)key);
+	if (v == NULL) return fallback;
+	Mstring* _txt = owned_string(_getValueText(v, false, false), owner);
+	if (_txt != NULL) {
+		if (*outOwned != NULL) FREE_STRING(*outOwned, owner);
+		*outOwned = _txt;
+		return string(_txt);
+	}
+	return fallback;
+}
+
+// Helper: lees een optionele numerieke property uit een Mmap
+static bool getMapDoubleOption(Mmap* map, const char* key, double* out) {
+	if (map == NULL || out == NULL) return false;
+	Mvalue* v = getValueOfAttribute(map, (char*)key);
+	if (v == NULL) return false;
+	return mValueToDouble(v, out);
+}
+
+// Helper: kies automatisch een "mooie" stapgrootte (1, 2, 5, 10, ...)
+static double computeNiceStep(double range, int targetTicks) {
+	if (range <= 0.0 || targetTicks <= 0) return 1.0;
+	double roughStep = range / (double)targetTicks;
+	double mag = pow(10.0, floor(log10(roughStep)));
+	double norm = roughStep / mag;
+	double niceNorm;
+	if (norm <= 1.0) niceNorm = 1.0;
+	else if (norm <= 2.0) niceNorm = 2.0;
+	else if (norm <= 5.0) niceNorm = 5.0;
+	else niceNorm = 10.0;
+	return niceNorm * mag;
+}
+
+// Built-in functie: plot(y) of plot(x, y) of plot(x, y, optionsMap)
+Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {DECLARE_OWNER(__LINE__);
+
+	// Binnen Mplot(...), vlak vóór de eerste printf("\n\x04HTML_START\n"):
+	char* oldLocale = setlocale(LC_NUMERIC, NULL);
+	char* savedLocale = oldLocale ? strdup(oldLocale) : NULL;
+	setlocale(LC_NUMERIC, "C");
+	/*
+	printf("\n\x04HTML_START\n");
+	printf("<svg width=\"%.0f\" height=\"%.0f\" viewBox=\"0 0 %.0f %.0f\" xmlns=\"http://w3.org\" style=\"background:#ffffff;border:1px solid #e5e7eb;border-radius:6px;font-family:sans-serif;\">\n", W, H, W, H);
+	*/
+	double* x = NULL;
+	double* y = NULL;
+	size_t nx = 0, ny = 0;
+	Mmap* opts = NULL;
+
+	// Bepaal of arg1 = y (1-argument vorm) of arg1 = x, arg2 = y (2/3-argument vorm)
+	if (arg1 != NULL && (arg2 == NULL || arg2->type == VT_MAP)) {
+		y = extractDoubleSeries(arg1, &ny);
+		if (arg2 != NULL && arg2->type == VT_MAP) opts = arg2->value._map;
+		if (y != NULL && ny > 0) {
+			x = (double*)malloc(sizeof(double) * ny);
+			for (size_t i = 0; i < ny; i++) x[i] = (double)(i + 1);
+			nx = ny;
+		}
+	} else if (arg1 != NULL && arg2 != NULL) {
+		x = extractDoubleSeries(arg1, &nx);
+		y = extractDoubleSeries(arg2, &ny);
+		if (arg3 != NULL && arg3->type == VT_MAP) opts = arg3->value._map;
+	}
+
+	if (x == NULL || y == NULL || nx == 0 || ny == 0) {
+		free(x);
+		free(y);
+		q2outputError("plot() verwacht minstens één niet-lege numerieke lijst of array.");
+		return NULL;
+	}
+
+	size_t n = (nx < ny) ? nx : ny;
+
+	// Opties uitlezen uit optionele Mmap
+	Mstring *_sType = NULL, *_sTitle = NULL, *_sXLab = NULL, *_sYLab = NULL, *_sColor = NULL;
+	const char* plotType = getMapStringOption(opts, "type", "line", &_sType, owner);
+	const char* title    = getMapStringOption(opts, "title", "", &_sTitle, owner);
+	const char* xLabel   = getMapStringOption(opts, "xlabel", "", &_sXLab, owner);
+	const char* yLabel   = getMapStringOption(opts, "ylabel", "", &_sYLab, owner);
+	const char* color    = getMapStringOption(opts, "color", "#2563eb", &_sColor, owner);
+
+	bool isBar     = (strcmp(plotType, "bar") == 0);
+	bool isScatter = (strcmp(plotType, "scatter") == 0);
+
+	// Bereken min en max voor assen
+	// Bereken ruwe min en max uit de data
+	double dataMinX = x[0], dataMaxX = x[0];
+	double dataMinY = isBar ? 0.0 : y[0], dataMaxY = y[0];
+	for (size_t i = 0; i < n; i++) {
+		if (x[i] < dataMinX) dataMinX = x[i];
+		if (x[i] > dataMaxX) dataMaxX = x[i];
+		if (y[i] < dataMinY) dataMinY = y[i];
+		if (y[i] > dataMaxY) dataMaxY = y[i];
+	}
+	if (fabs(dataMaxX - dataMinX) < 1e-12) { dataMinX -= 1.0; dataMaxX += 1.0; }
+	if (fabs(dataMaxY - dataMinY) < 1e-12) { dataMinY -= 1.0; dataMaxY += 1.0; }
+
+	// Lees optionele handmatige as-grenzen en stapgroottes uit options
+	double optXMin, optXMax, optXStep, optYMin, optYMax, optYStep;
+	bool hasXMin  = getMapDoubleOption(opts, "xmin",  &optXMin);
+	bool hasXMax  = getMapDoubleOption(opts, "xmax",  &optXMax);
+	bool hasXStep = getMapDoubleOption(opts, "xstep", &optXStep) && optXStep > 0.0;
+	bool hasYMin  = getMapDoubleOption(opts, "ymin",  &optYMin);
+	bool hasYMax  = getMapDoubleOption(opts, "ymax",  &optYMax);
+	bool hasYStep = getMapDoubleOption(opts, "ystep", &optYStep) && optYStep > 0.0;
+
+	double minX = hasXMin ? optXMin : dataMinX;
+	double maxX = hasXMax ? optXMax : dataMaxX;
+	double stepX = hasXStep ? optXStep : computeNiceStep(maxX - minX, 6);
+	if (!hasXMin) minX = floor(minX / stepX) * stepX;
+	if (!hasXMax) maxX = ceil(maxX / stepX) * stepX;
+
+	double minY = hasYMin ? optYMin : dataMinY;
+	double maxY = hasYMax ? optYMax : dataMaxY;
+	double stepY = hasYStep ? optYStep : computeNiceStep(maxY - minY, 5);
+	if (!hasYMin && !isBar) minY = floor(minY / stepY) * stepY;
+	if (!hasYMax) maxY = ceil(maxY / stepY) * stepY;
+
+	if (maxX <= minX) maxX = minX + stepX;
+	if (maxY <= minY) maxY = minY + stepY;
+
+	// SVG dimensies en marges
+	const double W = 640.0, H = 360.0;
+	const double mLeft = 65.0, mRight = 25.0, mTop = (title[0] ? 40.0 : 20.0), mBottom = (xLabel[0] ? 50.0 : 35.0);
+	const double plotW = W - mLeft - mRight;
+	const double plotH = H - mTop - mBottom;
+
+	printf("\n\004HTML_START\n");
+	printf("<svg width=\"%.0f\" height=\"%.0f\" viewBox=\"0 0 %.0f %.0f\" style=\"background:#ffffff;border:1px solid #e5e7eb;border-radius:6px;font-family:sans-serif;\">\n", W, H, W, H);
+
+	// Titel
+	if (title[0]) {
+		printf("  <text x=\"%.1f\" y=\"24\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"bold\" fill=\"#111827\">", W / 2.0);
+		outputHtmlEscaped(title);
+		printf("</text>\n");
+	}
+
+	// Horizontale gridlijnen & Y-as ticks op basis van minY, maxY, stepY
+	double epsY = stepY * 1e-6;
+	for (double valY = minY; valY <= maxY + epsY; valY += stepY) {
+		double cleanY = (fabs(valY) < epsY) ? 0.0 : valY;
+		double frac = (cleanY - minY) / (maxY - minY);
+		double py = mTop + plotH - frac * plotH;
+		printf("  <line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#f3f4f6\" stroke-width=\"1\"/>\n", mLeft, py, mLeft + plotW, py);
+		printf("  <text x=\"%.1f\" y=\"%.1f\" text-anchor=\"end\" font-size=\"11\" fill=\"#6b7280\">%.6g</text>\n", mLeft - 8.0, py + 4.0, cleanY);
+	}
+
+	// Verticale gridlijnen & X-as ticks op basis van minX, maxX, stepX
+	double epsX = stepX * 1e-6;
+	for (double valX = minX; valX <= maxX + epsX; valX += stepX) {
+		double cleanX = (fabs(valX) < epsX) ? 0.0 : valX;
+		double frac = (cleanX - minX) / (maxX - minX);
+		double px = mLeft + frac * plotW;
+		printf("  <line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#f3f4f6\" stroke-width=\"1\"/>\n", px, mTop, px, mTop + plotH);
+		printf("  <text x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\" font-size=\"11\" fill=\"#6b7280\">%.6g</text>\n", px, mTop + plotH + 18.0, cleanX);
+	}
+
+	// Hoofdassen
+	printf("  <line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#9ca3af\" stroke-width=\"1.2\"/>\n", mLeft, mTop, mLeft, mTop + plotH);
+	printf("  <line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#9ca3af\" stroke-width=\"1.2\"/>\n", mLeft, mTop + plotH, mLeft + plotW, mTop + plotH);
+	/* replacing:
+	double minX = x[0], maxX = x[0];
+	double minY = isBar ? 0.0 : y[0], maxY = y[0];
+	for (size_t i = 0; i < n; i++) {
+		if (x[i] < minX) minX = x[i];
+		if (x[i] > maxX) maxX = x[i];
+		if (y[i] < minY) minY = y[i];
+		if (y[i] > maxY) maxY = y[i];
+	}
+	if (fabs(maxX - minX) < 1e-12) { minX -= 1.0; maxX += 1.0; }
+	if (fabs(maxY - minY) < 1e-12) { minY -= 1.0; maxY += 1.0; }
+
+	// 5% verticale padding voor mooie weergave
+	double padY = (maxY - minY) * 0.05;
+	if (!isBar) minY -= padY;
+	maxY += padY;
+
+	// SVG dimensies en marges
+	const double W = 640.0, H = 360.0;
+	const double mLeft = 65.0, mRight = 25.0, mTop = (title[0] ? 40.0 : 20.0), mBottom = (xLabel[0] ? 50.0 : 35.0);
+	const double plotW = W - mLeft - mRight;
+	const double plotH = H - mTop - mBottom;
+
+	printf("\n\x04HTML_START\n");
+	printf("<svg width=\"%.0f\" height=\"%.0f\" viewBox=\"0 0 %.0f %.0f\" xmlns=\"http://w3.org\" style=\"background:#ffffff;border:1px solid #e5e7eb;border-radius:6px;font-family:sans-serif;\">\n", W, H, W, H);
+
+	// Titel
+	if (title[0]) {
+		printf("  <text x=\"%.1f\" y=\"24\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"bold\" fill=\"#111827\">", W / 2.0);
+		outputHtmlEscaped(title);
+		printf("</text>\n");
+	}
+
+	// Horizontale gridlijnen & Y-as ticks (5 stappen)
+	int ticks = 5;
+	for (int t = 0; t <= ticks; t++) {
+		double frac = (double)t / ticks;
+		double valY = minY + frac * (maxY - minY);
+		double py = mTop + plotH - frac * plotH;
+		printf("  <line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#f3f4f6\" stroke-width=\"1\"/>\n", mLeft, py, mLeft + plotW, py);
+		printf("  <text x=\"%.1f\" y=\"%.1f\" text-anchor=\"end\" font-size=\"11\" fill=\"#6b7280\">%.4g</text>\n", mLeft - 8.0, py + 4.0, valY);
+	}
+
+	// Verticale gridlijnen & X-as ticks
+	for (int t = 0; t <= ticks; t++) {
+		double frac = (double)t / ticks;
+		double valX = minX + frac * (maxX - minX);
+		double px = mLeft + frac * plotW;
+		printf("  <line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#f3f4f6\" stroke-width=\"1\"/>\n", px, mTop, px, mTop + plotH);
+		printf("  <text x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\" font-size=\"11\" fill=\"#6b7280\">%.4g</text>\n", px, mTop + plotH + 18.0, valX);
+	}
+
+	// Hoofdassen
+	printf("  <line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#9ca3af\" stroke-width=\"1.2\"/>\n", mLeft, mTop, mLeft, mTop + plotH);
+	printf("  <line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#9ca3af\" stroke-width=\"1.2\"/>\n", mLeft, mTop + plotH, mLeft + plotW, mTop + plotH);
+  */
+	// As-labels
+	if (xLabel[0]) {
+		printf("  <text x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\" font-size=\"12\" fill=\"#374151\">", mLeft + plotW / 2.0, H - 10.0);
+		outputHtmlEscaped(xLabel);
+		printf("</text>\n");
+	}
+	if (yLabel[0]) {
+		printf("  <text x=\"16\" y=\"%.1f\" text-anchor=\"middle\" font-size=\"12\" fill=\"#374151\" transform=\"rotate(-90 16 %.1f)\">", mTop + plotH / 2.0, mTop + plotH / 2.0);
+		outputHtmlEscaped(yLabel);
+		printf("</text>\n");
+	}
+
+	// Data tekenen
+	if (isBar) {
+		double slotW = plotW / (double)n;
+		double barW = slotW * 0.7;
+		double zeroY = mTop + plotH - ((0.0 - minY) / (maxY - minY)) * plotH;
+		for (size_t i = 0; i < n; i++) {
+			double px = mLeft + i * slotW + (slotW - barW) / 2.0;
+			double py = mTop + plotH - ((y[i] - minY) / (maxY - minY)) * plotH;
+			double top = (py < zeroY) ? py : zeroY;
+			double barH = fabs(zeroY - py);
+			printf("  <rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"%s\" rx=\"2\"><title>(%.4g, %.4g)</title></rect>\n",
+			       px, top, barW, barH, color, x[i], y[i]);
+		}
+	} else {
+		if (!isScatter && n > 1) {
+			printf("  <polyline fill=\"none\" stroke=\"%s\" stroke-width=\"2\" points=\"", color);
+			for (size_t i = 0; i < n; i++) {
+				double px = mLeft + ((x[i] - minX) / (maxX - minX)) * plotW;
+				double py = mTop + plotH - ((y[i] - minY) / (maxY - minY)) * plotH;
+				printf("%.1f,%.1f ", px, py);
+			}
+			printf("\"/>\n");
+		}
+		// Punten met hover-tooltips (<title>)
+		if (isScatter || n <= 150) {
+			double r = isScatter ? 4.0 : 2.5;
+			for (size_t i = 0; i < n; i++) {
+				double px = mLeft + ((x[i] - minX) / (maxX - minX)) * plotW;
+				double py = mTop + plotH - ((y[i] - minY) / (maxY - minY)) * plotH;
+				printf("  <circle cx=\"%.1f\" cy=\"%.1f\" r=\"%.1f\" fill=\"%s\"><title>(%.4g, %.4g)</title></circle>\n",
+				       px, py, r, color, x[i], y[i]);
+			}
+		}
+
+	}
+
+	printf("</svg>\n\x04HTML_END\n");
+
+	fflush(stdout);
+
+	if (savedLocale != NULL) {
+		setlocale(LC_NUMERIC, savedLocale);
+		free(savedLocale);
+	}
+
+	// Opruimen
+	if (_sType)  FREE_STRING(_sType, owner);
+	if (_sTitle) FREE_STRING(_sTitle, owner);
+	if (_sXLab)  FREE_STRING(_sXLab, owner);
+	if (_sYLab)  FREE_STRING(_sYLab, owner);
+	if (_sColor) FREE_STRING(_sColor, owner);
+	free(x);
+	free(y);
+
+	return _getIntegerValue(M_TRUE);
+
+}
+// MDH@17DEC2026 END
+
 static bool cellInterrupted=false;
 static void executeJupyterCell(Mallocationowner owner_userInputCommand){
 	if(_userInputCommand==NULL||_userInputCommand->_firstToken==NULL)return;
@@ -7879,6 +8246,7 @@ int main(int argc, char **argv,char* envp[]){DECLARE_OWNER(__LINE__); // using 0
 
 	// MDH@13DEC2026: support for Jupyter Notebook execution
 	if(jupyterMode){
+
 		_immediateFeedforwardText=owned_string(__string(),owner_immediateFeedforwardText);
 		_finisherStack=owned_string(__string(),owner_finisherStack);
 		_suggestedText=owned_string(__string(),owner_suggestedText);
@@ -7890,6 +8258,7 @@ int main(int argc, char **argv,char* envp[]){DECLARE_OWNER(__LINE__); // using 0
         fprintf(stderr,"Failed to initialize M shell.\n");
         exit(3);
     }
+
     if(_settingsCharacterText){FREE_STRING(_settingsCharacterText,owner);_settingsCharacterText=NULL;}
     _Menvironment=getExecutionEnvironment();
     // prepare an interactive session
@@ -7898,6 +8267,12 @@ int main(int argc, char **argv,char* envp[]){DECLARE_OWNER(__LINE__); // using 0
      resetOutputColor();
      exit(2);
     }
+
+    // MDH@17DEC2026: support for plotting in Jupyter Notebook/Lab
+		if(!registerFunction(_Menvironment,getOwnerExecutionEnvironment(),"plot",(Function*)Mplot,3,(char*[]){"x(list|array)","y(list|array|map)","options"},NULL)){
+			fprintf(stderr,"Failed to register the plot function.\n");
+		}
+
     ///output("Ready for an interactive session.\n");
     if(!blocksInitialized()){
         fprintf(stderr,"Failed to initialize blocks.\n");
