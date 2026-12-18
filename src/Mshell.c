@@ -5510,7 +5510,7 @@ static Mvalue* getValueOfMap(){DECLARE_OWNER(__LINE__);
  * @param _argumentMap
  * @return Mvalue* the evaluated value of a function call in the expression being evaluated
  */
-static Mvalue* getValueOfFunctionCall(Mfunction* _function,char* functionName,Mmap* _argumentMap){DECLARE_OWNER(__LINE__);
+Mvalue* getValueOfFunctionCall(Mfunction* _function,char* functionName,Mmap* _argumentMap){DECLARE_OWNER(__LINE__);
 	////////Mvalue* _resultValue=NULL;
 	switch(_function->type){
 		case FT_USER:

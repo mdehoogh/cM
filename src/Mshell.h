@@ -1,5 +1,5 @@
 /**
- * MDH@27FEB2020: every evaluation of an M command takes place 'inside' an M shell 
+ * MDH@27FEB2020: every evaluation of an M command takes place 'inside' an M shell
  *                which basically creates the top level M environment with all it's predefined constants and functions
  */
 #include <limits.h>
@@ -24,7 +24,7 @@ Mvalue* Mevalfunction(Mvalue* value);
 // MDH@28OCT2019: because now often we need both the first and last token in a command it's probably best to combine them in a single command
 /**
  * @brief a structure to store a command in
- * 
+ *
  */
 typedef struct{
 	unsigned long long sourceCommandIndex; // MDH@18JUN2020: storing what this command is a duplicate of
@@ -170,11 +170,13 @@ Mblock* endBlock();
 
 /**
  * @brief for storing formula elements
- * 
+ *
  */
 typedef struct Mformulaelement{
 	Mvaluereference* _operand; // an operand to apply the binary operator to
-	Mstring* _operator; // a (shortcut) binary operator 
+	Mstring* _operator; // a (shortcut) binary operator
 	struct Mformulaelement* _next;
 	struct Mformulaelement* _prev; // MDH@21MAY2019: unfortunately needed for moving back!!
 }Mformulaelement;
+
+Mvalue* getValueOfFunctionCall(Mfunction* _function,char* functionName,Mmap* _argumentMap);
