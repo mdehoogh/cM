@@ -11885,6 +11885,7 @@ Mvalue* Mlforeach(Mvalue* _listValue,Mvalue* _functionValue){DECLARE_OWNER(__LIN
 }
 
 // MDH@17DEC2026: we could use an apply function
+// TODO support functions needing multiple arguments, and multiple function applications
 Mvalue* Mapply(Mvalue* functionValue,Mvalue* valuesValue){DECLARE_OWNER(__LINE__);
 	if(functionValue!=NULL&&valuesValue!=NULL){
 		Mfunction* function=NULL;
@@ -11897,6 +11898,38 @@ Mvalue* Mapply(Mvalue* functionValue,Mvalue* valuesValue){DECLARE_OWNER(__LINE__
 				if(_resultList!=NULL){
 					Mlist* valuesList=valuesValue->value._list;
 					if(valuesList!=NULL&&valuesList->numberOfElements>0){
+						// MDH@18DEC2026: I can speed up execution by creating _functionArgumentList once
+						//                and simply exchange its values at each function execution
+						Mlist* _functionArgumentList=owned_list(__list("apply"),owner);
+						if(_functionArgumentList!=NULL){
+							if(appendedToList(_functionArgumentList,owner,NULL,M_LL_INVALID)>0){
+								Mlistelement* functionArgumentListelement=_functionArgumentList->_first;
+								if(functionArgumentListelement!=NULL){
+									// iterate over the values list elements, and apply the function to each element value
+									Mlistelement* valuesListelement=valuesList->_first;
+									unsigned long long resultIndex=0;
+									while(valuesListelement!=NULL){
+										resultIndex++;
+										if(resultIndex>valuesList->numberOfElements)break; // just in case
+										Mvalue* functionValue=NULL;
+										// populate the function arguement list element value
+										assignValue(&(functionArgumentListelement->_value),valuesListelement->_value);
+										Mmap* _functionArgumentMap=_getFunctionArgumentMap(function,_functionArgumentList,owner);
+										if(_functionArgumentMap!=NULL){
+											functionValue=getValueOfFunctionCall(function,"",_functionArgumentMap);
+											FREE_MAP(_functionArgumentMap,owner);
+										}
+										appendedToList(_resultList,owner,functionValue,resultIndex);
+										valuesListelement=valuesListelement->_next;
+									}
+									assignValue(&(functionArgumentListelement->_value),NULL); // remove last
+								}else
+									q2outputError("Function argument list element vanished");
+							}else
+								q2outputError("Failed to populate the function argument list");
+							FREE_LIST(_functionArgumentList,owner);
+						}
+						/* replacing:
 						Mlistelement* valuesListelement=valuesList->_first;
 						unsigned long long resultIndex=0;
 						while(valuesListelement!=NULL){
@@ -11919,6 +11952,7 @@ Mvalue* Mapply(Mvalue* functionValue,Mvalue* valuesValue){DECLARE_OWNER(__LINE__
 							appendedToList(_resultList,owner,functionValue,resultIndex);
 							valuesListelement=valuesListelement->_next;
 						}
+						*/
 					}
 					return _getValueOfList(disowned_list(_resultList,owner));
 				}
@@ -11929,6 +11963,33 @@ Mvalue* Mapply(Mvalue* functionValue,Mvalue* valuesValue){DECLARE_OWNER(__LINE__
 				if(valuesArray!=NULL&&valuesArray->elements!=NULL){
 					Marray* _resultArray=owned_array(_getArray("apply",valuesArray->elements->count,NULL),owner);
 					if(_resultArray!=NULL){
+						// MDH@18DEC2026: I can speed up execution by creating _functionArgumentList once
+						//                and simply exchange its values at each function execution
+						Mlist* _functionArgumentList=owned_list(__list("apply"),owner);
+						if(_functionArgumentList!=NULL){
+							if(appendedToList(_functionArgumentList,owner,NULL,M_LL_INVALID)>0){
+								Mlistelement* functionArgumentListelement=_functionArgumentList->_first;
+								if(functionArgumentListelement!=NULL){
+									// iterate over the values list elements, and apply the function to each element value
+									for(unsigned long long resultIndex=0;resultIndex<valuesArray->elements->count;resultIndex++){
+										Mvalue* arrayelementValue=valuesArray->elements->values[resultIndex];
+										Mvalue* functionValue=NULL;
+										assignValue(&(functionArgumentListelement->_value),arrayelementValue);
+										Mmap* _functionArgumentMap=_getFunctionArgumentMap(function,_functionArgumentList,owner);
+										if(_functionArgumentMap!=NULL){
+											functionValue=getValueOfFunctionCall(function,"",_functionArgumentMap);
+											FREE_MAP(_functionArgumentMap,owner);
+										}
+										assignValue(&(_resultArray->elements->values[resultIndex]),functionValue); // register
+									}
+									assignValue(&(functionArgumentListelement->_value),NULL);
+								}else
+									q2outputError("Function argument list element vanished");
+							}else
+								q2outputError("Failed to populate the function argument list");
+							FREE_LIST(_functionArgumentList,owner);
+						}
+						/* replacing:
 						for(unsigned long long resultIndex=0;resultIndex<valuesArray->elements->count;resultIndex++){
 							Mvalue* arrayelementValue=valuesArray->elements->values[resultIndex];
 							Mvalue* functionValue=NULL;
@@ -11946,6 +12007,7 @@ Mvalue* Mapply(Mvalue* functionValue,Mvalue* valuesValue){DECLARE_OWNER(__LINE__
 							}
 							assignValue(&_resultArray->elements->values[resultIndex],functionValue); // register
 						}
+						*/
 						return _getValueOfArray(disowned_array(_resultArray,owner));
 					}
 					q2outputError("Failed to create result array");

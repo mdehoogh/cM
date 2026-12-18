@@ -6516,7 +6516,7 @@ uint16_t prepareShellEnvironmentForInteractiveSession(){DECLARE_OWNER(__LINE__);
 		errorflags|=64;
 		q2outputWarning("Failed to register the in function"); // moved out of registerInternalFunctions!!!!
 	}
-	if(!registerFunction(_Menvironment,owner_executionenvironment,"os",(Function*)MexecuteOSCommand,1,(char*[]){"os command(text)"},NULL)){
+	if(!registerFunction(_Menvironment,owner_executionenvironment,"system",(Function*)MexecuteOSCommand,1,(char*[]){"command(text)"},NULL)){
 		errorflags|=128;
 		q2outputWarning("Failed to register the os function"); // moved out of registerInternalFunctions!!!!
 	}
@@ -6740,14 +6740,14 @@ bool userInputCommandEvaluated(){DECLARE_OWNER(__LINE__);
 		size_t removedValueCount=getNumberOfRemovedValues(amVerboseDebugging()); //amVerbose()&&amVerboseDebugging()); // MDH@12MAY2020: (M_MODULE_DEBUGGING&MM_MAIN) needs to be set to view information on the values released
 		if(amVerbose()){
 			if(removedValueCount)
-				output("Number of garbage collected values: %lu.\n",removedValueCount);
+				q2output("Number of garbage collected values: %lu.\n",removedValueCount);
 			else
 				q2outputInfo("No values garbage collected.");
 		}
 		// MDH@17JAN2023
 		size_t removedNulledAllocations=nulledAllocationsRemoved(amVerbose(),amVerboseDebugging());
 		if(amVerbose())
-			output("Number of nulled allocations removed: %lld.\n",removedNulledAllocations);
+			q2output("Number of nulled allocations removed: %lld.\n",removedNulledAllocations);
 		if(amVerboseDebugging())
 			reportAllocations("Allocations.\n","\t");
 
@@ -8882,6 +8882,7 @@ static void executeJupyterCell(Mallocationowner owner_userInputCommand){
 
 	if(_userInputCommand!=NULL){
 		continue_executing=true; // MDH@13DEC2026: in case user interupted the command execution
+		resetOutputColor();
 		if(!userInputCommandEvaluated())
 			q2outputError("Failed to evaluate command.");
 		if(!continue_executing)
