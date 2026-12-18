@@ -8746,6 +8746,100 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 }
 // MDH@17DEC2026 END
 
+// MDH@18DEC2026: applying finishers if any to complete the command
+// Verbruik alle openstaande afsluittekens uit _finisherStack aan het einde van een cel
+static void applyRemainingFinishers(){
+	size_t safety=64;
+	while(safety-->0&&_finisherStack!=NULL&&string_length(_finisherStack)>0){
+		char finisher=string_last_char(_finisherStack);
+		if(finisher=='\0')break;
+		size_t prevLen=string_length(_finisherStack);
+		char fType=INPUTCHARACTERTYPES[(unsigned char)finisher];
+		updateUserInputCommandIdentifierContinuation();
+		string_setlength(_immediateFeedforwardText,0);
+		if(getLastTokenType()!=TT_ERROR)
+			updateUserInputCommandImmediateFeedforwardText();
+		updateAutoCompletionText();
+		commandCharacterAccepted(finisher,&fType,true,false);
+		if(string_length(_finisherStack)>=prevLen)break;
+	}
+}
+/* replacing:
+static void applyRemainingFinishers(){
+	size_t safety=64;
+	while(safety-->0&&_finisherStack!=NULL&&string_length(_finisherStack)>0){
+		size_t prevLen=string_length(_finisherStack);
+		// MDH quick fix to get rid of all the other feed forward so only the finishers will remain
+		string_setlength(_manualFeedforwardText,0);
+		deleteIdentifierContinuation();
+		string_setlength(_immediateFeedforwardText,0);
+		updateAutoCompletionText();
+		char fType='\0';
+		char accepted=getAcceptedSuggestedCharacter('\0',&fType);
+		if(!accepted||string_length(_finisherStack)>=prevLen)break;
+	}
+}
+*/
+/* replacing:
+static void applyRemainingFinishers(){
+	size_t safety=64;
+	while(safety-->0&&_finisherStack!=NULL&&string_length(_finisherStack)>0){
+		char finisher=string_last_char(_finisherStack);
+		if(finisher=='\0')break;
+		size_t prevLen=string_length(_finisherStack);
+		char fType=INPUTCHARACTERTYPES[(unsigned char)finisher];
+		// Geef true mee als 4e argument (isSuggested=true), zodat commandCharacterAccepted het teken van _finisherStack haalt
+		commandCharacterAccepted(finisher,&fType,true,true);
+		if(string_length(_finisherStack)>=prevLen)break;
+	}
+}
+*/
+/* replacing:
+static void applyRemainingFinishers(){
+	size_t safety=64;
+	while(safety-->0&&_finisherStack!=NULL&&string_length(_finisherStack)>0){
+		char finisher=string_last_char(_finisherStack);
+		if(finisher=='\0')break;
+		size_t prevLen=string_length(_finisherStack);
+		char fType=INPUTCHARACTERTYPES[(unsigned char)finisher];
+		updateUserInputCommandIdentifierContinuation();
+		string_setlength(_immediateFeedforwardText,0);
+		if(getLastTokenType()!=TT_ERROR)
+			updateUserInputCommandImmediateFeedforwardText();
+		updateAutoCompletionText();
+		if(getFirstSuggestedCharacter()==finisher){
+			if(!removeFirstSuggestedCharacter(finisher))break;
+			commandCharacterAccepted(finisher,&fType,true,true);
+		}else{
+			commandCharacterAccepted(finisher,&fType,true,false);
+		}
+		// Stop als de stack niet kleiner is geworden (voorkomt oneindige lus)
+		if(string_length(_finisherStack)>=prevLen)break;
+	}
+}
+*/
+/* replacing:
+static void applyRemainingFinishers(){
+	size_t safety=64;
+	while(safety-->0&&_finisherStack!=NULL&&string_length(_finisherStack)>0){
+		char finisher=string_last_char(_finisherStack);
+		if(finisher=='\0')break;
+		char fType=INPUTCHARACTERTYPES[(unsigned char)finisher];
+		updateUserInputCommandIdentifierContinuation();
+		string_setlength(_immediateFeedforwardText,0);
+		if(getLastTokenType()!=TT_ERROR)
+			updateUserInputCommandImmediateFeedforwardText();
+		updateAutoCompletionText();
+		if(getFirstSuggestedCharacter()==finisher){
+			if(!removeFirstSuggestedCharacter(finisher))break;
+			commandCharacterAccepted(finisher,&fType,true,true);
+		}else{
+			commandCharacterAccepted(finisher,&fType,true,false);
+		}
+		if(getLastTokenType()==TT_ERROR)break;
+	}
+}
+*/
 static bool cellInterrupted=false;
 static void executeJupyterCell(Mallocationowner owner_userInputCommand){
 	if(_userInputCommand==NULL||_userInputCommand->_firstToken==NULL)return;
@@ -8841,6 +8935,39 @@ static void runJupyterLoop(Mallocationowner owner_userInputCommand){
 			}else
 			if(queryMode==1){
 				updateUserInputCommandIdentifierContinuation();
+				bool printedHeader=false;
+				if(_userInputCommand!=NULL&&_userInputCommand->_lastToken!=NULL){
+					const char* tok=string(_userInputCommand->_lastToken->text);
+					size_t tokLen=(tok!=NULL?strlen(tok):0);
+					if(tokLen>0){
+						bool includeFuncs=(_userInputCommand->_lastToken->type!=TT_REFERENCE&&_userInputCommand->_lastToken->type!=TT_PROPERTY);
+						const char* lookup=(_userInputCommand->_lastToken->type==TT_REFERENCE?tok+1:tok);
+						size_t lookupLen=strlen(lookup);
+						// MDH@18DEC2026 TODO a bit clumsy way of AI to check for an identifier
+						char firstCh=lookup[0];
+						bool isWordStart=(isalpha((unsigned char)firstCh)||firstCh=='_');
+						if(lookupLen>0&&isWordStart&&_userInputCommand->_lastToken->type!=TT_DQSTRING&&_userInputCommand->_lastToken->type!=TT_SQSTRING&&_userInputCommand->_lastToken->type!=TT_ERROR){
+							printf("\n1\t%zu\n",lookupLen);
+							printAllCompletions(lookup,includeFuncs);
+							printedHeader=true;
+						}
+						/* replacing:
+						if(lookupLen>0&&(_userInputCommand->_lastToken->type==TT_IDENTIFIER||_userInputCommand->_lastToken->type==TT_FUNCTION||_userInputCommand->_lastToken->type==TT_REFERENCE||_userInputCommand->_lastToken->type==TT_PROPERTY)){
+							printf("\n1\t%zu\n",lookupLen);
+							printAllCompletions(lookup,includeFuncs);
+							printedHeader=true;
+						}
+						*/
+					}
+				}
+				if(!printedHeader&&_finisherStack!=NULL&&string_length(_finisherStack)>0){
+					char finisher=string_last_char(_finisherStack);
+					if(finisher!='\0'){
+						printf("\n1\t0\n%c\n",finisher);
+					}
+				}
+				/* replacing:
+				updateUserInputCommandIdentifierContinuation();
 				if(_userInputCommand!=NULL&&_userInputCommand->_lastToken!=NULL){
 					const char* tok=string(_userInputCommand->_lastToken->text);
 					size_t tokLen=(tok!=NULL?strlen(tok):0);
@@ -8854,9 +8981,28 @@ static void runJupyterLoop(Mallocationowner owner_userInputCommand){
 						}
 					}
 				}
+				*/
 				clearCommand();
 				deleteIdentifierContinuation();
 			}else{
+				if(_userInputCommand!=NULL&&_userInputCommand->_lastToken!=NULL){
+					if(_userInputCommand->_lastToken->type==TT_FUNCTION)
+						changeFunctionTokenToAVariable(_userInputCommand,false);
+					int8_t valid=isAValidCommandIndicator(_userInputCommand,false);
+					if(valid<=0&&_finisherStack!=NULL&&string_length(_finisherStack)>0){
+						applyRemainingFinishers();
+						if(_userInputCommand->_lastToken!=NULL&&_userInputCommand->_lastToken->type==TT_FUNCTION)
+							changeFunctionTokenToAVariable(_userInputCommand,false);
+						valid=isAValidCommandIndicator(_userInputCommand,false);
+					}
+					if(valid>0){
+						executeJupyterCell(owner_userInputCommand);
+					}else{
+						q2outputMessage(M_ERROR_PREFIX,"Incomplete or invalid command at end of cell (code %d).",valid);
+						clearCommand();
+					}
+				}
+				/* replacing:
 				if(_userInputCommand!=NULL&&_userInputCommand->_lastToken!=NULL){
 					if(_userInputCommand->_lastToken->type==TT_FUNCTION)
 						changeFunctionTokenToAVariable(_userInputCommand,false);
@@ -8868,6 +9014,7 @@ static void runJupyterLoop(Mallocationowner owner_userInputCommand){
 						clearCommand();
 					}
 				}
+				*/
 			}
 			fputc('\0',stdout);
 			fflush(stdout);
@@ -8894,11 +9041,62 @@ static void runJupyterLoop(Mallocationowner owner_userInputCommand){
 					executeJupyterCell(owner_userInputCommand);
 					continue;
 				}
+				// Als er nog haakjes/lijsten/maps openstaan op _finisherStack, negeer de newline
+				// zodat de expressie op de volgende regel doorloopt (of aan het einde van de cel wordt afgesloten)
+				if(_finisherStack!=NULL&&string_length(_finisherStack)>0){
+					continue;
+				}
 				inputCharType='W';
 				inputChar=M_NEWLINE_CHARACTER;
 			}else{
 				continue;
 			}
+			/* replacing:
+			if(queryMode!=0){
+				// In completion-mode slaan we eerdere regels in de cel over en focussen we op de regel bij de cursor
+				clearCommand();
+				continue;
+			}
+			if(_userInputCommand!=NULL&&_userInputCommand->_lastToken!=NULL){
+				if(_userInputCommand->_lastToken->type==TT_FUNCTION)
+					changeFunctionTokenToAVariable(_userInputCommand,false);
+				int8_t valid=isAValidCommandIndicator(_userInputCommand,false);
+				if(valid>0){
+					executeJupyterCell(owner_userInputCommand);
+					continue;
+				}
+				// Als er nog haakjes/lijsten/maps openstaan op _finisherStack, stuur dan geen harde newline
+				// (die geeft 'Missing end of list'), maar behandel de regeleinde als spatie
+				if(_finisherStack!=NULL&&string_length(_finisherStack)>0){
+					inputCharType=' ';
+					inputChar=' ';
+				}else{
+					inputCharType='W';
+					inputChar=M_NEWLINE_CHARACTER;
+				}
+			}else
+				continue;
+			*/
+			/* replacing:
+			if(queryMode!=0){
+				// In completion-mode slaan we eerdere regels in de cel over en focussen we op de regel bij de cursor
+				clearCommand();
+				continue;
+			}
+			if(_userInputCommand!=NULL&&_userInputCommand->_lastToken!=NULL){
+				if(_userInputCommand->_lastToken->type==TT_FUNCTION)
+					changeFunctionTokenToAVariable(_userInputCommand,false);
+				int8_t valid=isAValidCommandIndicator(_userInputCommand,false);
+				if(valid>0){
+					executeJupyterCell(owner_userInputCommand);
+					continue;
+				}
+				inputCharType='W';
+				inputChar=M_NEWLINE_CHARACTER;
+			}else{
+				continue;
+			}
+			*/
 		}
 
 		updateUserInputCommandIdentifierContinuation();

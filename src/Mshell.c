@@ -605,7 +605,7 @@ static int8_t isAValidLastCommandTokenIndicator(Mtoken const * const lastCommand
 		// if we're not supposed to ignore this expression type, check it
 		if(expressionToken->type!=expressionTokenTypeToIgnore)
 		switch(expressionToken->type){
-			case TT_LIST:{q2outputError("Missing end of list");return -3;}
+			case TT_LIST:{if(report)q2outputError("Missing end of list");return -3;}
 			case TT_FUNCTION_CALL:{if(report)q2outputError("Missing end of function call");return -4;}
 			case TT_MAP:{if(report)q2outputError("Missing end of map");return -5;}
 			default:
