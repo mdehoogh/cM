@@ -7768,6 +7768,230 @@ static double* evaluateFunctionSeries(Mfunction* fn, const double* xArr, size_t 
 	return yArr;
 }
 
+// Helper: schrijf de complete SVG naar een FILE* stream (stdout en/of een .svg bestand)
+static void writePlotSvgToStream(
+	FILE* out,
+	double W, double H, double mLeft, double mTop, double plotW, double plotH,
+	const char* title, const char* xLabel, const char* xJustify, const char* yLabel, const char* yJustify,
+	double minX, double maxX, double stepX, double minY, double maxY, double stepY,
+	size_t numSeries, double** xSeries, double** ySeries, size_t* seriesCounts,
+	bool isBar, bool isScatter, bool connect, bool showPoints,
+	const char* singleColor, Mvalue* colorsVal, Mvalue* legendVal,
+	const char** palette, size_t paletteSize, Mallocationowner owner
+) {
+	// Zorg dat ook bestands-output altijd decimaalpunten gebruikt
+	fprintf(out, "\074svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%.0f\" height=\"%.0f\" viewBox=\"0 0 %.0f %.0f\" style=\"background:#ffffff;border:1px solid #e5e7eb;border-radius:6px;font-family:sans-serif;\"\076\n", W, H, W, H);
+	// replacing: fprintf(out, "\074svg xmlns=\"http://w3.org" "2000/svg\" width=\"%.0f\" height=\"%.0f\" viewBox=\"0 0 %.0f %.0f\" style=\"background:#ffffff;border:1px solid #e5e7eb;border-radius:6px;font-family:sans-serif;\"\076\n", W, H, W, H);
+	// replacing: fprintf(out, "\074svg xmlns=\"http://w3.org\" width=\"%.0f\" height=\"%.0f\" viewBox=\"0 0 %.0f %.0f\" style=\"background:#ffffff;border:1px solid #e5e7eb;border-radius:6px;font-family:sans-serif;\"\076\n", W, H, W, H);
+
+	if (title[0]) {
+		fprintf(out, "  \074text x=\"%.1f\" y=\"24\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"bold\" fill=\"#111827\"\076", W / 2.0);
+		// Eenvoudige XML-escaping naar 'out'
+		for (const char* p = title; *p; p++) {
+			if (*p == '&') fputs("&amp;", out);
+			else if (*p == '\074') fputs("&lt;", out);
+			else if (*p == '\076') fputs("&gt;", out);
+			else if (*p == '"') fputs("&quot;", out);
+			else fputc(*p, out);
+		}
+		fprintf(out, "\074/text\076\n");
+	}
+
+	double epsY = stepY * 1e-6;
+	for (double valY = minY; valY <= maxY + epsY; valY += stepY) {
+		double cleanY = (fabs(valY) < epsY) ? 0.0 : valY;
+		double frac = (cleanY - minY) / (maxY - minY);
+		double py = mTop + plotH - frac * plotH;
+		fprintf(out, "  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#f3f4f6\" stroke-width=\"1\"/\076\n", mLeft, py, mLeft + plotW, py);
+		fprintf(out, "  \074text x=\"%.1f\" y=\"%.1f\" text-anchor=\"end\" font-size=\"11\" fill=\"#6b7280\"\076%.6g\074/text\076\n", mLeft - 8.0, py + 4.0, cleanY);
+	}
+
+	double epsX = stepX * 1e-6;
+	for (double valX = minX; valX <= maxX + epsX; valX += stepX) {
+		double cleanX = (fabs(valX) < epsX) ? 0.0 : valX;
+		double frac = (cleanX - minX) / (maxX - minX);
+		double px = mLeft + frac * plotW;
+		fprintf(out, "  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#f3f4f6\" stroke-width=\"1\"/\076\n", px, mTop, px, mTop + plotH);
+		fprintf(out, "  \074text x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\" font-size=\"11\" fill=\"#6b7280\"\076%.6g\074/text\076\n", px, mTop + plotH + 18.0, cleanX);
+	}
+
+	// Buitenste kaderlijnen
+	fprintf(out, "  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#9ca3af\" stroke-width=\"1.2\"/\076\n", mLeft, mTop, mLeft, mTop + plotH);
+	fprintf(out, "  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#9ca3af\" stroke-width=\"1.2\"/\076\n", mLeft, mTop + plotH, mLeft + plotW, mTop + plotH);
+
+	// Doorlopende nul-assen
+	if (minY < 0.0 && maxY > 0.0) {
+		double zeroY = mTop + plotH - ((0.0 - minY) / (maxY - minY)) * plotH;
+		fprintf(out, "  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#4b5563\" stroke-width=\"1.3\"/\076\n", mLeft, zeroY, mLeft + plotW, zeroY);
+	}
+	if (minX < 0.0 && maxX > 0.0) {
+		double zeroX = mLeft + ((0.0 - minX) / (maxX - minX)) * plotW;
+		fprintf(out, "  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#4b5563\" stroke-width=\"1.3\"/\076\n", zeroX, mTop, zeroX, mTop + plotH);
+	}
+
+	// X-as titel
+	if (xLabel[0]) {
+		double xPos = mLeft + plotW / 2.0;
+		const char* xAnchor = "middle";
+		if (strcasecmp(xJustify, "start") == 0 || strcasecmp(xJustify, "left") == 0) { xPos = mLeft; xAnchor = "start"; }
+		else if (strcasecmp(xJustify, "end") == 0 || strcasecmp(xJustify, "right") == 0) { xPos = mLeft + plotW; xAnchor = "end"; }
+		fprintf(out, "  \074text x=\"%.1f\" y=\"%.1f\" text-anchor=\"%s\" font-size=\"12\" fill=\"#374151\"\076", xPos, H - 10.0, xAnchor);
+		for (const char* p = xLabel; *p; p++) {
+			if (*p == '&') fputs("&amp;", out);
+			else if (*p == '\074') fputs("&lt;", out);
+			else if (*p == '\076') fputs("&gt;", out);
+			else if (*p == '"') fputs("&quot;", out);
+			else fputc(*p, out);
+		}
+		fprintf(out, "\074/text\076\n");
+	}
+
+	// Y-as titel
+	if (yLabel[0]) {
+		double yPos = mTop + plotH / 2.0;
+		const char* yAnchor = "middle";
+		if (strcasecmp(yJustify, "start") == 0 || strcasecmp(yJustify, "bottom") == 0) { yPos = mTop + plotH; yAnchor = "start"; }
+		else if (strcasecmp(yJustify, "end") == 0 || strcasecmp(yJustify, "top") == 0) { yPos = mTop; yAnchor = "end"; }
+		fprintf(out, "  \074text x=\"16\" y=\"%.1f\" text-anchor=\"%s\" font-size=\"12\" fill=\"#374151\" transform=\"rotate(-90 16 %.1f)\"\076", yPos, yAnchor, yPos);
+		for (const char* p = yLabel; *p; p++) {
+			if (*p == '&') fputs("&amp;", out);
+			else if (*p == '\074') fputs("&lt;", out);
+			else if (*p == '\076') fputs("&gt;", out);
+			else if (*p == '"') fputs("&quot;", out);
+			else fputc(*p, out);
+		}
+		fprintf(out, "\074/text\076\n");
+	}
+
+	fprintf(out, "  \074defs\076\074clipPath id=\"plot-clip\"\076\074rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\"/\076\074/clipPath\076\074/defs\076\n", mLeft, mTop, plotW, plotH);
+	fprintf(out, "  \074g clip-path=\"url(#plot-clip)\"\076\n");
+	double spanY = maxY - minY;
+
+	for (size_t s = 0; s < numSeries; s++) {
+		size_t n = seriesCounts[s];
+		Mstring* _customColStr = NULL;
+		const char* seriesColor = palette[s % paletteSize];
+		if (singleColor[0] && numSeries == 1) {
+			seriesColor = singleColor;
+		} else if (colorsVal != NULL) {
+			Mvalue* cEl = getCollectionElement(colorsVal, s);
+			if (cEl != NULL) {
+				_customColStr = owned_string(_getValueText(cEl, true, false), owner);
+				if (_customColStr != NULL && string(_customColStr)[0]) seriesColor = string(_customColStr);
+			}
+		}
+
+		if (isBar) {
+			double slotW = plotW / (double)n;
+			double groupW = slotW * 0.75;
+			double barW = groupW / (double)numSeries;
+			double zeroY = mTop + plotH - ((0.0 - minY) / (maxY - minY)) * plotH;
+			for (size_t i = 0; i < n; i++) {
+				if (isnan(ySeries[s][i]) || isinf(ySeries[s][i])) continue;
+				double px = mLeft + i * slotW + (slotW - groupW) / 2.0 + s * barW;
+				double py = mTop + plotH - ((ySeries[s][i] - minY) / (maxY - minY)) * plotH;
+				double top = (py < zeroY) ? py : zeroY;
+				double barH = fabs(zeroY - py);
+				fprintf(out, "    \074rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"%s\" rx=\"2\"/\076\n", px, top, barW, barH, seriesColor);
+			}
+		} else {
+			if (connect && n > 1) {
+				bool polyOpen = false;
+				double prevY = 0.0;
+				for (size_t i = 0; i < n; i++) {
+					double xv = xSeries[s][i], yv = ySeries[s][i];
+					bool valid = !isnan(xv) && !isinf(xv) && !isnan(yv) && !isinf(yv)
+					             && yv >= (minY - spanY * 5.0) && yv <= (maxY + spanY * 5.0);
+					bool asymptote = false;
+					if (valid && polyOpen) {
+						double jump = fabs(yv - prevY);
+						if (jump > spanY * 0.15 && ((yv > 0.0 && prevY < 0.0) || (yv < 0.0 && prevY > 0.0))) {
+							asymptote = true;
+						}
+					}
+					if (!valid || asymptote) {
+						if (polyOpen) { fprintf(out, "\"/\076\n"); polyOpen = false; }
+						if (!valid) continue;
+					}
+					if (!polyOpen) {
+						fprintf(out, "    \074polyline fill=\"none\" stroke=\"%s\" stroke-width=\"2\" points=\"", seriesColor);
+						polyOpen = true;
+					}
+					double px = mLeft + ((xv - minX) / (maxX - minX)) * plotW;
+					double py = mTop + plotH - ((yv - minY) / (maxY - minY)) * plotH;
+					fprintf(out, "%.1f,%.1f ", px, py);
+					prevY = yv;
+				}
+				if (polyOpen) fprintf(out, "\"/\076\n");
+			}
+			if (showPoints) {
+				double r = (!connect || isScatter) ? 4.0 : 2.5;
+				for (size_t i = 0; i < n; i++) {
+					double xv = xSeries[s][i], yv = ySeries[s][i];
+					if (isnan(xv) || isinf(xv) || isnan(yv) || isinf(yv)) continue;
+					double px = mLeft + ((xv - minX) / (maxX - minX)) * plotW;
+					double py = mTop + plotH - ((yv - minY) / (maxY - minY)) * plotH;
+					fprintf(out, "    \074circle cx=\"%.1f\" cy=\"%.1f\" r=\"%.1f\" fill=\"%s\"/\076\n", px, py, r, seriesColor);
+				}
+			}
+		}
+		if (_customColStr != NULL) FREE_STRING(_customColStr, owner);
+	}
+	fprintf(out, "  \074/g\076\n");
+
+	// Legenda
+	if (legendVal != NULL && getCollectionCount(legendVal) > 0) {
+		size_t legCount = getCollectionCount(legendVal);
+		if (legCount > numSeries) legCount = numSeries;
+		double legW = 135.0, legH = 12.0 + legCount * 20.0;
+		double legX = mLeft + plotW - legW - 10.0, legY = mTop + 10.0;
+		fprintf(out, "  \074rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"#ffffff\" fill-opacity=\"0.9\" stroke=\"#d1d5db\" rx=\"4\"/\076\n", legX, legY, legW, legH);
+		for (size_t s = 0; s < legCount; s++) {
+			const char* seriesColor = palette[s % paletteSize];
+			Mstring* _customColStr = NULL;
+			if (colorsVal != NULL) {
+				Mvalue* cEl = getCollectionElement(colorsVal, s);
+				if (cEl != NULL) {
+					_customColStr = owned_string(_getValueText(cEl, true, false), owner);
+					if (_customColStr != NULL && string(_customColStr)[0]) seriesColor = string(_customColStr);
+				}
+			}
+			double rowY = legY + 18.0 + s * 20.0;
+			fprintf(out, "  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"%s\" stroke-width=\"2.5\"/\076\n", legX + 10.0, rowY - 4.0, legX + 26.0, rowY - 4.0, seriesColor);
+			fprintf(out, "  \074circle cx=\"%.1f\" cy=\"%.1f\" r=\"3\" fill=\"%s\"/\076\n", legX + 18.0, rowY - 4.0, seriesColor);
+			Mvalue* lEl = getCollectionElement(legendVal, s);
+			Mstring* _legTxt = (lEl != NULL) ? owned_string(_getValueText(lEl, true, false), owner) : NULL;
+			fprintf(out, "  \074text x=\"%.1f\" y=\"%.1f\" font-size=\"11\" fill=\"#374151\"\076", legX + 34.0, rowY);
+			if (_legTxt != NULL) {
+				for (const char* p = string(_legTxt); *p; p++) {
+					if (*p == '&') fputs("&amp;", out);
+					else if (*p == '\074') fputs("&lt;", out);
+					else if (*p == '\076') fputs("&gt;", out);
+					else if (*p == '"') fputs("&quot;", out);
+					else fputc(*p, out);
+				}
+				FREE_STRING(_legTxt, owner);
+			}
+			fprintf(out, "\074/text\076\n");
+			if (_customColStr != NULL) FREE_STRING(_customColStr, owner);
+		}
+	}
+	fprintf(out, "\074/svg\076\n");
+}
+// Helper: schrijf Base64-gecodeerde bytes naar stdout (voor HTML data-URL downloadlink)
+static void outputBase64ToStdout(const unsigned char* data, size_t len) {
+	static const char tbl[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+	for (size_t i = 0; i < len; i += 3) {
+		unsigned int v = (unsigned int)data[i] << 16;
+		if (i + 1 < len) v |= (unsigned int)data[i + 1] << 8;
+		if (i + 2 < len) v |= (unsigned int)data[i + 2];
+		fputc(tbl[(v >> 18) & 0x3F], stdout);
+		fputc(tbl[(v >> 12) & 0x3F], stdout);
+		fputc((i + 1 < len) ? tbl[(v >> 6) & 0x3F] : '=', stdout);
+		fputc((i + 2 < len) ? tbl[v & 0x3F] : '=', stdout);
+	}
+}
+
 Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 	DECLARE_OWNER(__LINE__);
 	Mvalue* xVal = NULL;
@@ -8002,6 +8226,13 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 	const char* yAnchorOpt  = getMapStringOption(yAxisMap, "anchor", "", &_sYJustify, owner);
 	const char* yJustify    = yAnchorOpt[0] ? yAnchorOpt : getMapStringOption(yAxisMap, "justify", "center", &_sYJustify, owner);
 
+	// MDH@18DEC2026: support for outputting the image to a file
+	Mstring *_sFilePrefix = NULL;
+	const char* filePrefix = getMapStringOption(opts, "fileprefix", "plot-", &_sFilePrefix, owner);
+  /* replacing:
+	Mstring *_sFile = NULL;
+	const char* outFile = getMapStringOption(opts, "file", "", &_sFile, owner);
+	*/
 	bool isBar      = (strcmp(plotType, "bar") == 0);
 	bool isScatter  = (strcmp(plotType, "scatter") == 0);
 	bool connect    = getMapBoolOption(opts, "connect", !isScatter);
@@ -8411,7 +8642,110 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 	char* oldLocale = setlocale(LC_NUMERIC, NULL);
 	char* savedLocale = oldLocale ? strdup(oldLocale) : NULL;
 	setlocale(LC_NUMERIC, "C");
+	/* removing:
+	// 1. Indien "file" is opgegeven in options, schrijf de SVG direct naar schijf
+	if (outFile[0]) {
+		FILE* fp = fopen(outFile, "w");
+		if (fp != NULL) {
+			writePlotSvgToStream(fp, W, H, mLeft, mTop, plotW, plotH,
+				title, xLabel, xJustify, yLabel, yJustify,
+				minX, maxX, stepX, minY, maxY, stepY,
+				numSeries, xSeries, ySeries, seriesCounts,
+				isBar, isScatter, connect, showPoints,
+				singleColor, colorsVal, legendVal, palette, paletteSize, owner);
+			fclose(fp);
+		} else {
+			q2outputMessage(M_ERROR_PREFIX, "Kan plot niet opslaan naar bestand '%s'.", outFile);
+		}
+	}
+	*/
+	// 2. Render in Jupyter met een pure HTML <a download> knop (werkt ondanks JupyterLab's JS-sanitizer)
+	char* svgBuf = NULL;
+	size_t svgLen = 0;
+	FILE* memStream = open_memstream(&svgBuf, &svgLen);
+	if (memStream != NULL) {
+		writePlotSvgToStream(memStream, W, H, mLeft, mTop, plotW, plotH,
+			title, xLabel, xJustify, yLabel, yJustify,
+			minX, maxX, stepX, minY, maxY, stepY,
+			numSeries, xSeries, ySeries, seriesCounts,
+			isBar, isScatter, connect, showPoints,
+			singleColor, colorsVal, legendVal, palette, paletteSize, owner);
+		fclose(memStream);
+	}
 
+	printf("\n\004HTML_START\n");
+	printf("\074div style=\"display:inline-block;\"\076\n");
+	if (svgBuf != NULL) {
+		fwrite(svgBuf, 1, svgLen, stdout);
+		printf("  \074div style=\"margin-top:6px;text-align:right;font-family:sans-serif;\"\076\n");
+		Mstring* _timestamp = owned_string(_getTimestamp("%Y%m%d-%H%M%S"), owner);
+		printf("    \074a download=\"");
+		outputHtmlEscaped(filePrefix);
+		if (_timestamp != NULL) {
+			outputHtmlEscaped(string(_timestamp));
+			FREE_STRING(_timestamp, owner);
+		}
+		printf(".svg\" href=\"data:image/svg+xml;base64,");
+		outputBase64ToStdout((const unsigned char*)svgBuf, svgLen);
+		printf("\" style=\"display:inline-block;font-size:11px;padding:3px 10px;border:1px solid #d1d5db;border-radius:4px;background:#f9fafb;color:#374151;text-decoration:none;\"\076"
+		       "Opslaan als SVG\074/a\076\n");
+		printf("  \074/div\076\n");
+		free(svgBuf);
+		/*
+		printf("  \074div style=\"margin-top:6px;text-align:right;font-family:sans-serif;\"\076\n");
+		Mstring* _timestamp=(outFile[0]?NULL:owned_string(_getTimestamp("%Y%m%d-%H%M%S"),owner)); // MDH@18DEC2026: put a timestamp in it
+		Mstring* _plotfileName=(_timestamp?owned_string(_getString("plot-"),owner):NULL);
+		if(_plotfileName){
+			string_append(_plotfileName,string(_timestamp));
+			string_append(_plotfileName,".svg");
+			printf("    \074a download=\"%s\" href=\"data:image/svg+xml;base64,", string(_plotfileName));
+			FREE_STRING(_plotfileName,owner);
+		}else
+			printf("    \074a download=\"%s\" href=\"data:image/svg+xml;base64,", outFile);
+		if(_timestamp)FREE_STRING(_timestamp,owner);
+		*/
+		/* replacing:
+		Mstring* _timestamp=(outFile[0]?NULL:owned_string(_getTimestamp("%Y%m%d-%H%M%S"),owner)); // MDH@18DEC2026: put a timestamp in it
+		Mstring* _plotfileName=(_timestamp?owned_string(_getString("'plot"),owner):NULL);
+		if(_plotfileName){
+			string_append(_plotfileName,string(_timestamp));
+			string_append(_plotfileName,".svg");
+			output("Plot filename '%s'.",string(_plotfileName));
+			printf("    \074a download=\"%s\" href=\"data:image/svg+xml;base64,", string(_plotfileName));
+			FREE_STRING(_plotfileName,owner);
+		}else
+			printf("    \074a download=\"%s\" href=\"data:image/svg+xml;base64,", outFile);
+		if(_timestamp)FREE_STRING(_timestamp,owner);
+		outputBase64ToStdout((const unsigned char*)svgBuf, svgLen);
+		printf("\" style=\"display:inline-block;font-size:11px;padding:3px 10px;border:1px solid #d1d5db;border-radius:4px;background:#f9fafb;color:#374151;text-decoration:none;\"\076"
+		       "Opslaan als SVG\074/a\076\n");
+		printf("  \074/div\076\n");
+		free(svgBuf);
+		*/
+	}
+	printf("\074/div\076\n\004HTML_END\n");
+	/* replacing:
+	// 2. Render in Jupyter met ingebouwde SVG en PNG (2x retina) downloadknopjes
+	printf("\n\004HTML_START\n");
+	printf("\074div style=\"display:inline-block;\"\076\n");
+	writePlotSvgToStream(stdout, W, H, mLeft, mTop, plotW, plotH,
+		title, xLabel, xJustify, yLabel, yJustify,
+		minX, maxX, stepX, minY, maxY, stepY,
+		numSeries, xSeries, ySeries, seriesCounts,
+		isBar, isScatter, connect, showPoints,
+		singleColor, colorsVal, legendVal, palette, paletteSize, owner);
+
+	printf("  \074div style=\"margin-top:4px;text-align:right;font-family:sans-serif;\"\076\n");
+	printf("    \074button style=\"font-size:11px;padding:3px 8px;margin-right:4px;border:1px solid #d1d5db;border-radius:4px;background:#f9fafb;color:#374151;cursor:pointer;\" "
+	       "onclick=\"var s=this.parentNode.previousElementSibling;var b=new Blob([new XMLSerializer().serializeToString(s)],{type:'image/svg+xml'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='plot.svg';a.click();\"\076"
+	       "Opslaan als SVG\074/button\076\n");
+	printf("    \074button style=\"font-size:11px;padding:3px 8px;border:1px solid #d1d5db;border-radius:4px;background:#f9fafb;color:#374151;cursor:pointer;\" "
+	       "onclick=\"var s=this.parentNode.previousElementSibling;var u='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(s));var i=new Image();i.onload=function(){var c=document.createElement('canvas');c.width=s.viewBox.baseVal.width*2;c.height=s.viewBox.baseVal.height*2;var g=c.getContext('2d');g.scale(2,2);g.drawImage(i,0,0);var a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='plot.png';a.click();};i.src=u;\"\076"
+	       "Opslaan als PNG\074/button\076\n");
+	printf("  \074/div\076\n");
+	printf("\074/div\076\n\004HTML_END\n");
+	*/
+	/* replacing:
 	printf("\n\004HTML_START\n");
 	printf("<svg width=\"%.0f\" height=\"%.0f\" viewBox=\"0 0 %.0f %.0f\" style=\"background:#ffffff;border:1px solid #e5e7eb;border-radius:6px;font-family:sans-serif;\">\n", W, H, W, H);
 
@@ -8456,10 +8790,7 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 
 	// Clip-pad zodat extreme functiewaarden (zoals bij tan/asymptoten) binnen het plotgebied blijven
 	printf("  \074defs\076\074clipPath id=\"plot-clip\"\076\074rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\"/\076\074/clipPath\076\074/defs\076\n", mLeft, mTop, plotW, plotH);
-	/* replacing:
-	printf("  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#9ca3af\" stroke-width=\"1.2\"/\076\n", mLeft, mTop, mLeft, mTop + plotH);
-	printf("  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#9ca3af\" stroke-width=\"1.2\"/\076\n", mLeft, mTop + plotH, mLeft + plotW, mTop + plotH);
-	*/
+
 	// As-labels
 	// X-as titel met anchor/justify ("start"/"left", "middle"/"center", "end"/"right")
 	if (xLabel[0]) {
@@ -8492,18 +8823,6 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 		outputHtmlEscaped(yLabel);
 		printf("\074/text\076\n");
 	}
-	/* replacing:
-	if (xLabel[0]) {
-		printf("  \074text x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\" font-size=\"12\" fill=\"#374151\"\076", mLeft + plotW / 2.0, H - 10.0);
-		outputHtmlEscaped(xLabel);
-		printf("\074/text\076\n");
-	}
-	if (yLabel[0]) {
-		printf("  \074text x=\"16\" y=\"%.1f\" text-anchor=\"middle\" font-size=\"12\" fill=\"#374151\" transform=\"rotate(-90 16 %.1f)\"\076", mTop + plotH / 2.0, mTop + plotH / 2.0);
-		outputHtmlEscaped(yLabel);
-		printf("\074/text\076\n");
-	}
-	*/
 
 	// Teken elke reeks (binnen plot-clip, met NaN- en asymptoot-onderbrekingen)
 	printf("  \074g clip-path=\"url(#plot-clip)\"\076\n");
@@ -8560,28 +8879,6 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 							asymptote = true;
 						}
 					}
-					/*
-					bool asymptote = false;
-					if (valid && polyOpen) {
-						double jump = fabs(yv - prevY);
-						if (jump > spanY * 0.5 && ((yv > 0.0 && prevY < 0.0) || (yv < 0.0 && prevY > 0.0))) {
-							asymptote = true;
-						}
-					}*/
-					/* replacing:
-					double xv = xSeries[s][i];
-					double yv = ySeries[s][i];
-					bool valid = !isnan(xv) && !isinf(xv) && !isnan(yv) && !isinf(yv);
-
-					// Detecteer verticale asymptoot (sprong groter dan 2x het Y-bereik met tekenwisseling)
-					bool asymptote = false;
-					if (valid && polyOpen) {
-						double jump = fabs(yv - prevY);
-						if (jump > spanY * 2.0 && ((yv > 0.0 && prevY < 0.0) || (yv < 0.0 && prevY > 0.0))) {
-							asymptote = true;
-						}
-					}
-					*/
 					if (!valid || asymptote) {
 						if (polyOpen) {
 							printf("\"/\076\n");
@@ -8623,61 +8920,6 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 		if (_customColStr != NULL) FREE_STRING(_customColStr, owner);
 	}
 	printf("  \074/g\076\n");
-	/* replacing:
-	// Teken elke reeks met zijn eigen xSeries[s] en ySeries[s]
-	for (size_t s = 0; s < numSeries; s++) {
-		size_t n = seriesCounts[s];
-		Mstring* _customColStr = NULL;
-		const char* seriesColor = palette[s % paletteSize];
-		if (singleColor[0] && numSeries == 1) {
-			seriesColor = singleColor;
-		} else if (colorsVal != NULL) {
-			Mvalue* cEl = getCollectionElement(colorsVal, s);
-			if (cEl != NULL) {
-				_customColStr = owned_string(_getValueText(cEl, false, false), owner);
-				if (_customColStr != NULL && string(_customColStr)[0]) {
-					seriesColor = string(_customColStr);
-				}
-			}
-		}
-
-		if (isBar) {
-			double slotW = plotW / (double)n;
-			double groupW = slotW * 0.75;
-			double barW = groupW / (double)numSeries;
-			double zeroY = mTop + plotH - ((0.0 - minY) / (maxY - minY)) * plotH;
-			for (size_t i = 0; i < n; i++) {
-				double px = mLeft + i * slotW + (slotW - groupW) / 2.0 + s * barW;
-				double py = mTop + plotH - ((ySeries[s][i] - minY) / (maxY - minY)) * plotH;
-				double top = (py < zeroY) ? py : zeroY;
-				double barH = fabs(zeroY - py);
-				printf("  \074rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"%s\" rx=\"2\"/\076\n",
-				       px, top, barW, barH, seriesColor);
-			}
-		} else {
-			if (connect && n > 1) {
-				printf("  \074polyline fill=\"none\" stroke=\"%s\" stroke-width=\"2\" points=\"", seriesColor);
-				for (size_t i = 0; i < n; i++) {
-					double px = mLeft + ((xSeries[s][i] - minX) / (maxX - minX)) * plotW;
-					double py = mTop + plotH - ((ySeries[s][i] - minY) / (maxY - minY)) * plotH;
-					printf("%.1f,%.1f ", px, py);
-				}
-				printf("\"/\076\n");
-			}
-			if (showPoints) {
-				double r = (!connect || isScatter) ? 4.0 : 2.5;
-				for (size_t i = 0; i < n; i++) {
-					double px = mLeft + ((xSeries[s][i] - minX) / (maxX - minX)) * plotW;
-					double py = mTop + plotH - ((ySeries[s][i] - minY) / (maxY - minY)) * plotH;
-					printf("  \074circle cx=\"%.1f\" cy=\"%.1f\" r=\"%.1f\" fill=\"%s\"/\076\n",
-					       px, py, r, seriesColor);
-				}
-			}
-		}
-
-		if (_customColStr != NULL) FREE_STRING(_customColStr, owner);
-	}
-	*/
 	// Legenda tekenen indien "legend" is meegegeven
 	if (legendVal != NULL && getCollectionCount(legendVal) > 0) {
 		size_t legCount = getCollectionCount(legendVal);
@@ -8720,6 +8962,7 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 	}
 
 	printf("\074/svg\076\n\004HTML_END\n");
+	*/
 	fflush(stdout);
 
 	if (savedLocale != NULL) {
@@ -8734,6 +8977,8 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 	if (_sXJustify) FREE_STRING(_sXJustify, owner);
 	if (_sYTitle)   FREE_STRING(_sYTitle, owner);
 	if (_sYJustify) FREE_STRING(_sYJustify, owner);
+	if (_sFilePrefix) FREE_STRING(_sFilePrefix, owner); // MDH@18DEC2026
+
 	for (size_t s = 0; s < numSeries; s++) {
 		free(xSeries[s]);
 		free(ySeries[s]);
