@@ -56,7 +56,9 @@ class MKernel(Kernel):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         signal.signal(signal.SIGINT, self._forward_sigint)
-        m_bin = os.environ.get("M_EXECUTABLE", "/Users/marcdehoogh/cM/M")
+        default_m = os.path.join(os.path.dirname(os.path.abspath(__file__)), "M")
+        m_bin = os.environ.get("M_EXECUTABLE", default_m)
+        # replacing: m_bin = os.environ.get("M_EXECUTABLE", "/Users/marcdehoogh/cM/M")
         self.proc = subprocess.Popen(
             [m_bin, "-J"],
             stdin=subprocess.PIPE,
