@@ -18,9 +18,9 @@ extern Mdecimalcontext* const M_DECIMALCONTEXT; // ASSERT should not be NULL whe
 
 /**
  * @brief returns the copy of \p mpd in context \p mpd_context
- * 
- * @param mpd_context 
- * @param mpd 
+ *
+ * @param mpd_context
+ * @param mpd
  * @return mpd_t* the copy of \p mpd in context \p mpd_context
  */
 mpd_t* get_mpd_copy(mpd_context_t const * mpd_context,mpd_t* mpd){
@@ -32,9 +32,9 @@ mpd_t* get_mpd_copy(mpd_context_t const * mpd_context,mpd_t* mpd){
 }
 /**
  * @brief returns \p _sincoselement now owned by \p owner_sincoselement
- * 
- * @param _sincoselement 
- * @param owner_sincoselement 
+ *
+ * @param _sincoselement
+ * @param owner_sincoselement
  * @return Msincoselement* \p _sincoselement now owned by owner_sincoselement
  */
 Msincoselement* owned_sincoselement(Msincoselement* _sincoselement,Mallocationowner owner_sincoselement){
@@ -44,9 +44,9 @@ Msincoselement* owned_sincoselement(Msincoselement* _sincoselement,Mallocationow
 }
 /**
  * @brief returns \p _sincoselement disowned from its current owner \p owner_sincoselement
- * 
- * @param _sincoselement 
- * @param owner_sincoselement 
+ *
+ * @param _sincoselement
+ * @param owner_sincoselement
  * @return Msincoselement* the disowned \p _sincoselement
  */
 Msincoselement* disowned_sincoselement(Msincoselement* _sincoselement,Mallocationowner owner_sincoselement){
@@ -71,9 +71,9 @@ void free_sincoselement(Msincoselement* _sincoselement/*,Mallocationowner owner_
 
 /**
  * @brief returns \p _mpd_context owned by \p owner_mpd_context
- * 
- * @param _mpd_context 
- * @param owner_mpd_context 
+ *
+ * @param _mpd_context
+ * @param owner_mpd_context
  * @return mpd_context_t* \p _mpd_context now owned by \p owner_mpd_context
  */
 mpd_context_t* owned_mpd_context(mpd_context_t* _mpd_context,Mallocationowner owner_mpd_context){
@@ -83,9 +83,9 @@ mpd_context_t* owned_mpd_context(mpd_context_t* _mpd_context,Mallocationowner ow
 
 /**
  * @brief returns \p _mpd_context disowned from \p owner_mpd_context
- * 
- * @param _mpd_context 
- * @param owner_mpd_context 
+ *
+ * @param _mpd_context
+ * @param owner_mpd_context
  * @return mpd_context_t* \p _mpd_context now disowned by \p owner_mpd_context
  */
 mpd_context_t* disowned_mpd_context(mpd_context_t* _mpd_context,Mallocationowner owner_mpd_context){
@@ -96,8 +96,8 @@ mpd_context_t* disowned_mpd_context(mpd_context_t* _mpd_context,Mallocationowner
 /**
  * @brief returns the decimal context with precision \p decimalprecision
  * @details creates the decimal context if it does not yet exist
- * @param decimalprecision 
- * @return mpd_context_t* 
+ * @param decimalprecision
+ * @return mpd_context_t*
  */
 mpd_context_t* __mpd_context(mpd_ssize_t decimalprecision){DECLARE_OWNER(__LINE__);
 	mpd_context_t* _mpd_context=(mpd_context_t*)CALLOC_1(sizeof(mpd_context_t),'c',owner); // MDH@29APR2020: calloc replaced by CALLOC for sure, because it must match FREE(,'c') on mpd_context (see below)
@@ -115,9 +115,9 @@ mpd_context_t* __mpd_context(mpd_ssize_t decimalprecision){DECLARE_OWNER(__LINE_
 
 /**
  * @brief returns \p decimalcontext disowned from \p owner_decimalcontext
- * 
- * @param _decimalcontext 
- * @param owner_decimalcontext 
+ *
+ * @param _decimalcontext
+ * @param owner_decimalcontext
  * @return Mdecimalcontext* \p decimalcontext now disowned from \p owner_decimalcontext
  */
 Mdecimalcontext* disowned_decimalcontext(Mdecimalcontext* _decimalcontext,Mallocationowner owner_decimalcontext){
@@ -139,9 +139,9 @@ Mdecimalcontext* disowned_decimalcontext(Mdecimalcontext* _decimalcontext,Malloc
 }
 /**
  * @brief returns \p _decimalcontext owned by \p owner_decimalcontext
- * 
- * @param _decimalcontext 
- * @param owner_decimalcontext 
+ *
+ * @param _decimalcontext
+ * @param owner_decimalcontext
  * @return Mdecimalcontext* \p _decimalcontext now owned by \p owner_decimalcontext
  */
 Mdecimalcontext* owned_decimalcontext(Mdecimalcontext* _decimalcontext,Mallocationowner owner_decimalcontext){
@@ -178,9 +178,9 @@ void free_decimalcontext(Mdecimalcontext* _decimalcontext/*,Mallocationowner own
 
 /**
  * @brief returns \p decimalcontextElement owned by \p owner_decimalcontextElement
- * 
- * @param _decimalcontextElement 
- * @param owner_decimalcontextElement 
+ *
+ * @param _decimalcontextElement
+ * @param owner_decimalcontextElement
  * @return MdecimalcontextElement* \p decimalcontextElement owned by \p owner_decimalcontextElement
  */
 MdecimalcontextElement* owned_decimalcontextElement(MdecimalcontextElement* _decimalcontextElement,Mallocationowner owner_decimalcontextElement){
@@ -195,9 +195,9 @@ MdecimalcontextElement* owned_decimalcontextElement(MdecimalcontextElement* _dec
 }
 /**
  * @brief returns \p decimalcontextElement disowned by \p owner_decimalcontextElement
- * 
- * @param _decimalcontextElement 
- * @param owner_decimalcontextElement 
+ *
+ * @param _decimalcontextElement
+ * @param owner_decimalcontextElement
  * @return MdecimalcontextElement* \p decimalcontextElement now disowned by \p owner_decimalcontextElement
  */
 MdecimalcontextElement* disowned_decimalcontextElement(MdecimalcontextElement* _decimalcontextElement,Mallocationowner owner_decimalcontextElement){
@@ -224,13 +224,13 @@ void free_decimalcontextElement(MdecimalcontextElement* _decimalcontextElement/*
 
 /**
  * @brief the single linked list of decimal context elements
- * 
+ *
  */
 static MdecimalcontextElement *_firstDecimalcontextElement=NULL,*_lastDecimalcontextElement=NULL;Mallocationowner owner_decimalcontextElement={MI_DECIMAL,__LINE__,1};
 // to get the unique decimal context with the requested precision
 /**
  * @brief returns the (existing) decimal context with precision \p precision
- * 
+ *
  * @param precision
  * @return Mdecimalcontext* the global decimal context with precision \p precision if it exists, NULL otherwise
  */
@@ -244,8 +244,8 @@ static Mdecimalcontext* getExistingDecimalcontext(mpd_ssize_t precision){
 /**
  * @brief returns the decimal context with precision \p precision
  * @details adds the decimal context if it did not exist so far
- * @param precision 
- * @return Mdecimalcontext* 
+ * @param precision
+ * @return Mdecimalcontext*
  */
 Mdecimalcontext* getDecimalcontext(mpd_ssize_t prec){DECLARE_OWNER(__LINE__); // NOTE a global so use module level id
 	Mdecimalcontext* decimalcontext=getExistingDecimalcontext(prec);
@@ -277,9 +277,9 @@ Mdecimalcontext* getDecimalcontext(mpd_ssize_t prec){DECLARE_OWNER(__LINE__); //
 // if decimal->repeating fixedpoint will determine whether or not to append ] so pass in false in that case!!!!!
 /**
  * @brief returns the M string containing the text representation of decimal \p _decimal
- * 
- * @param _decimal 
- * @param fixedpoint 
+ *
+ * @param _decimal
+ * @param fixedpoint
  * @return Mstring* the M string containing the text representation of decimal \p _decimal
  */
 Mstring* _getDecimalText(Mdecimal const * const _decimal,bool fixedpoint){DECLARE_OWNER(__LINE__);
@@ -330,8 +330,8 @@ Mstring* _getDecimalText(Mdecimal const * const _decimal,bool fixedpoint){DECLAR
 // MDH@26DEC2020: get JSON representation of decimal
 /**
  * @brief returns the M string containing the JSON representation of decimal \p _decimal
- * 
- * @param _decimal 
+ *
+ * @param _decimal
  * @return Mstring* the M string containing the JSON representation of decimal \p _decimal
  */
 Mstring* _getDecimalJSON(Mdecimal const * const _decimal){DECLARE_OWNER(__LINE__);
@@ -345,7 +345,7 @@ Mstring* _getDecimalJSON(Mdecimal const * const _decimal){DECLARE_OWNER(__LINE__
 			p=json_addproperty(p,"precision",true);p=appendll(p,_decimal->prec);
 
 			p=json_addproperty(p,"repeating",false);p=appendll(p,_decimal->repeating);
-			
+
 			p=json_addproperty(p,"value",false);
 			p=string_append(p,JSON_OBJECT_START);
 			mpd_t* decimal=_decimal->mpd;
@@ -369,7 +369,7 @@ Mstring* _getDecimalJSON(Mdecimal const * const _decimal){DECLARE_OWNER(__LINE__
 			p=string_append(p,JSON_OBJECT_END);
 
 			p=string_append(p,JSON_OBJECT_END);
-			// if succeeding in creating the JSON decimal representation, return 
+			// if succeeding in creating the JSON decimal representation, return
 			if(p!=NULL)return disowned_string(_decimalJSON,owner);
 			FREE_STRING(_decimalJSON,owner); // not returned disowned, so free here
 		}
@@ -416,8 +416,8 @@ Mdecimal* _getDecimalCopy(Mdecimal const * const _decimal){DECLARE_OWNER(__LINE_
 // MDH@20MAY2020: you can't free what isn't yours to start with, we can make it easy by allowing passing in the owner id of the big integer list element
 /**
  * @brief frees big integer list element \p bile
- * 
- * @param _bile 
+ *
+ * @param _bile
  * @param owner the current owner of \p bile
  */
 static void free_bigintegerListelement(MbigintegerListelement* _bile,Mallocationowner owner){
@@ -430,8 +430,8 @@ static void free_bigintegerListelement(MbigintegerListelement* _bile,Mallocation
 // MDH@17JUN2019: convert a decimal (back) to a rational
 /**
  * @brief returns the rational equivalent of \p decimal
- * 
- * @param decimal 
+ *
+ * @param decimal
  * @return Mrational* the rational equivalent of \p decimal
  */
 Mrational* _getDecimalRational(Mdecimal const * const decimal){DECLARE_OWNER(__LINE__);
@@ -481,7 +481,7 @@ Mrational* _getDecimalRational(Mdecimal const * const decimal){DECLARE_OWNER(__L
 									if(mp_mul(MP_INT_POINTER(_den1),MP_INT_POINTER(_den2),MP_INT_POINTER(_den))!=MP_OKAY){
 										FREE_BIGINTEGER(_den,owner);
 										_den=NULL;
-									}else 
+									}else
 									if(amVerbose())q2outputBiginteger("First denominator multiplier: '",_den1,"'.\n");
 								}
 							}else
@@ -521,7 +521,7 @@ Mrational* _getDecimalRational(Mdecimal const * const decimal){DECLARE_OWNER(__L
 										FREE_BIGINTEGER(_num,owner);
 										_num=NULL;
 									}
-									FREE_BIGINTEGER(_num1,owner);	
+									FREE_BIGINTEGER(_num1,owner);
 								}
 								// negate the numerator if the decimal is negative
 								if(_num!=NULL&&neg&&mp_neg(MP_INT_POINTER(_num),MP_INT_POINTER(_num))!=MP_OKAY){FREE_BIGINTEGER(_num,owner);_num=NULL;}
@@ -561,8 +561,8 @@ Mrational* _getDecimalRational(Mdecimal const * const decimal){DECLARE_OWNER(__L
 // MDH@08OCT2019: TODO do we have this already somewhere else??????
 /**
  * @brief returns the decimal equivalent of \p biginteger
- * 
- * @param biginteger 
+ *
+ * @param biginteger
  * @return Mdecimal* the decimal equivalent of \p biginteger
  */
 Mdecimal* _getBigintegerDecimal(Mbiginteger const * const biginteger,mpd_context_t const * mpd_context){DECLARE_OWNER(__LINE__);
@@ -580,8 +580,8 @@ Mdecimal* _getBigintegerDecimal(Mbiginteger const * const biginteger,mpd_context
 /**
  * @brief returns the long double equivalent of \p _decimal
  * @details will return M_LD_NAN if _decimal is undefined
- * @param _decimal 
- * @return long double 
+ * @param _decimal
+ * @return long double
  */
 long double getDecimalLongDouble(Mdecimal* _decimal){
 	// easiest way is to transform to text first, and take if from there...
@@ -600,8 +600,8 @@ long double getDecimalLongDouble(Mdecimal* _decimal){
 // MDH@09OCT2019: TODO think we forgot to take the delta into account (if any)
 /**
  * @brief returns the decimal equivalent of rational \p _rational in decimal context \p mpd_context
- * 
- * @param _rational 
+ *
+ * @param _rational
  * @param mpd_context
  * @return Mdecimal* the decimal equivalent of rational \p _rational in decimal context \p mpd_context
  */
@@ -635,7 +635,7 @@ Mdecimal* _getRationalDecimal(Mrational const * const _rational,mpd_context_t co
 					*/
 					uint64_t remainderIndex,remainderCount=0; // where we found a match
 					long long decimalsLeft=mpd_context->prec+2; // stop as soon as we have sufficient decimals
-					if(amVerbose())
+					if(amVerboseDebugging())
 						output("Number of decimals to determine: %llu.\n",decimalsLeft);
 					Mstring* _digitText; // for storing the dividend digit character
 					MbigintegerListelement* _remainderListelement=NULL;
@@ -655,7 +655,8 @@ Mdecimal* _getRationalDecimal(Mrational const * const _rational,mpd_context_t co
 						}
 						if(_remainderListelement!=NULL){ // we know the repeating part, so no need to add the remainder anymore!!!
 							repeating=(remainderCount-remainderIndex); // replacing: _remainderList->numberOfElements-remainderIndex);
-							if(amVerbose())output("Number of repeating decimals: %llu.\n",repeating);
+							if(amVerboseDebugging())
+								output("Number of repeating decimals: %llu.\n",repeating);
 							break;
 						}
 
@@ -678,7 +679,7 @@ Mdecimal* _getRationalDecimal(Mrational const * const _rational,mpd_context_t co
 						// 'store' _remainderListelement in the list (this means that we can be certain that _remainderListelement will be freed after the loop ends)
 						if(lastRemainderListelement==NULL)
 							_firstRemainderListelement=_remainderListelement;
-						else 
+						else
 							lastRemainderListelement->_next=_remainderListelement;
 						lastRemainderListelement=_remainderListelement; // replace lastRemainderListelement with the new big integer list element
 						remainderCount++;
@@ -692,9 +693,9 @@ Mdecimal* _getRationalDecimal(Mrational const * const _rational,mpd_context_t co
 							_p=NULL;
 							break;
 						}
-						///if(amVerboseDebugging())
+						if(amVerboseDebugging())
 						{q2outputBiginteger("Dividing '",_remainder,"'");q2outputBiginteger(" by '",denominator,"'.\n");}
-						
+
 						// _digit and _remainder are getting re-used here as well, which does not pose a problem (so we've created them once)
 						if(mp_div(MP_INT_POINTER(_remainder),MP_INT_POINTER(denominator),MP_INT_POINTER(_digit),MP_INT_POINTER(_remainder))!=MP_OKAY){
 							q2outputError("Failed to perform a long division to obtain the next decimal digit");
@@ -712,11 +713,11 @@ Mdecimal* _getRationalDecimal(Mrational const * const _rational,mpd_context_t co
 							_p=NULL;
 							break;
 						}
-						output("Digit text: '%s'.\n",string(_digitText)); //D
+						////output("Digit text: '%s'.\n",string(_digitText)); //D
 						_p=string_append(_p,string(_digitText));
 						FREE_STRING(_digitText,owner); // MDH@11JUN2020: disowns it and frees it
 						//D output("Digit text freed!\n"); //D
-						///if(amVerboseDebugging())
+						if(amVerboseDebugging())
 							if(_p!=NULL)q2output("Decimal text so far: '%s'.\n",string(_p));
 
 						// if the remainder is zero (NOW stored in _remainderListelement->_biginteger instead of _remainder), we're done (it's a finite decimal fraction)
@@ -748,8 +749,8 @@ Mdecimal* _getRationalDecimal(Mrational const * const _rational,mpd_context_t co
 		_decimal=owned_decimal(_getTextDecimal(string(_decimalText),repeating,mpd_context),owner);
 		if(NULL==_decimal)
 			q2outputMessage(M_ERROR_PREFIX,"Failed to parse decimal text '%s' of the corresponding rational",string(_decimalText));
-		else 
-		///if(amVerboseDebugging())
+		else
+		if(amVerboseDebugging())
 			q2outputDecimal("Decimal of rational: '",_decimal,"'.\n");
 		FREE_STRING(_decimalText,owner);
 		//D output("Decimal text freed!\n");
@@ -760,8 +761,8 @@ Mdecimal* _getRationalDecimal(Mrational const * const _rational,mpd_context_t co
 // decimalerrorstatus() filter out the rounding and inexact 'errors'
 /**
  * @brief reports \p mpd_status
- * 
- * @param mpd_status 
+ *
+ * @param mpd_status
  */
 void report_mpd_status(uint32_t mpd_status){
 	if(mpd_status>0){
@@ -783,10 +784,10 @@ void report_mpd_status(uint32_t mpd_status){
 
 /**
  * @brief returns true when \p mpd_context has an error status
- * 
- * @param mpd_context 
- * @return true 
- * @return false 
+ *
+ * @param mpd_context
+ * @return true
+ * @return false
  */
 bool mpd_error(mpd_context_t const * const mpd_context){return(mpd_getstatus(mpd_context)&0xEFBF)!=0;}
 
@@ -901,9 +902,9 @@ void free_mpd(mpd_t* _mpd){
 
 /**
  * @brief returns \p _decimal disowned from \p owner_decimal
- * 
- * @param _decimal 
- * @param owner_decimal 
+ *
+ * @param _decimal
+ * @param owner_decimal
  * @return Mdecimal* \p _decimal disowned from \p owner_decimal
  */
 Mdecimal* disowned_decimal(Mdecimal* _decimal,Mallocationowner owner_decimal){
@@ -911,9 +912,9 @@ Mdecimal* disowned_decimal(Mdecimal* _decimal,Mallocationowner owner_decimal){
 }
 /**
  * @brief returns \p _decimal owned from \p owner_decimal
- * 
- * @param _decimal 
- * @param owner_decimal 
+ *
+ * @param _decimal
+ * @param owner_decimal
  * @return Mdecimal* \p _decimal owned from \p owner_decimal
  */
 Mdecimal* owned_decimal(Mdecimal* _decimal,Mallocationowner owner_decimal){
@@ -1021,10 +1022,10 @@ Mdecimal* _dadd(Mdecimal const * const d1,Mdecimal const * const d2){DECLARE_OWN
 //			   how about returning to the associated rational multiply and convert back to a decimal???????
 /**
  * @brief returns the sum of decimals \p d1 and \p d2
- * 
- * @param d1 
- * @param d2 
- * @return Mdecimal* 
+ *
+ * @param d1
+ * @param d2
+ * @return Mdecimal*
  */
 Mdecimal* _getDecimalSum(Mdecimal const * const d1,Mdecimal const * const d2){DECLARE_OWNER(__LINE__);
 	Mdecimal* _decimal=NULL;
@@ -1056,8 +1057,8 @@ Mdecimal* _getDecimalSum(Mdecimal const * const d1,Mdecimal const * const d2){DE
 /**
  * @brief returns the difference of pure decimal \p d1 and \p d2
  * @details both \p d1 and \p d2 need to be pure decimals
- * @param d1 
- * @param d2 
+ * @param d1
+ * @param d2
  * @return Mdecimal* \p d1 minus \p d2
  */
 Mdecimal* _dsub(Mdecimal const * const d1,Mdecimal const * const d2){DECLARE_OWNER(__LINE__);
@@ -1084,9 +1085,9 @@ Mdecimal* _dsub(Mdecimal const * const d1,Mdecimal const * const d2){DECLARE_OWN
 //			   how about returning to the associated rational multiply and convert back to a decimal???????
 /**
  * @brief returns the difference of decimals \p d1 and \p d2
- * 
- * @param d1 
- * @param d2 
+ *
+ * @param d1
+ * @param d2
  * @return Mdecimal* the difference of decimals \p d1 and \p d2
  */
 Mdecimal* _getDecimalDifference(Mdecimal const * const d1,Mdecimal const * const d2){DECLARE_OWNER(__LINE__);
@@ -1117,9 +1118,9 @@ Mdecimal* _getDecimalDifference(Mdecimal const * const d1,Mdecimal const * const
 
 /**
  * @brief returns the quotient of pure decimals \p d1 and \p d2
- * 
- * @param d1 
- * @param d2 
+ *
+ * @param d1
+ * @param d2
  * @return Mdecimal* the quotient of pure decimals \p d1 and \p d2
  */
 Mdecimal* _ddiv(Mdecimal const * const d1,Mdecimal const * const d2){DECLARE_OWNER(__LINE__);
@@ -1212,9 +1213,9 @@ Mdecimal* _dmul(Mdecimal const * const d1,Mdecimal const * const d2){DECLARE_OWN
 //			   how about returning to the associated rational multiply and convert back to a decimal???????
 /**
  * @brief returns the product of any two decimals \p d1 and \p d2
- * 
- * @param d1 
- * @param d2 
+ *
+ * @param d1
+ * @param d2
  * @return Mdecimal* the product of any two decimals \p d1 and \p d2
  */
 Mdecimal* _getDecimalProduct(Mdecimal const * const d1,Mdecimal const * const d2){DECLARE_OWNER(__LINE__);
@@ -1248,7 +1249,7 @@ Mdecimal* _getDecimalProduct(Mdecimal const * const d1,Mdecimal const * const d2
  * @param decimalText
  * @param repeating
  * @param mpd_context the mpd context to use
- * @returns 
+ * @returns
  */
 Mdecimal* _getTextDecimal(char const * const decimalText,uint64_t repeating,mpd_context_t const * mpd_context){DECLARE_OWNER(__LINE__);
 	Mdecimal* _textDecimal=NULL;
@@ -1279,9 +1280,9 @@ Mdecimal* _getTextDecimal(char const * const decimalText,uint64_t repeating,mpd_
 // MDH@09NOV2019: one can decide to compute the predefined sines table or not (when only pi is required)
 /**
  * @brief returns the value of pi in the decimal context \p decimalcontext
- * 
- * @param decimalcontext 
- * @param computesinetable 
+ *
+ * @param decimalcontext
+ * @param computesinetable
  * @return Mdecimal* the value of pi in the decimal context \p decimalcontext
  */
 Mdecimal* pi_decimal(Mdecimalcontext* decimalcontext,bool computesinetable){DECLARE_OWNER(__LINE__);
@@ -1434,7 +1435,7 @@ Mdecimal* pi_decimal(Mdecimalcontext* decimalcontext,bool computesinetable){DECL
 						char* _na=mpd_to_sci(na,0);if(_na){output(" na=%s",_na);free(_na);}else output(" ?");
 						char* _d=mpd_to_sci(d,0);if(_d){output(" d=%s",_d);free(_d);}else output(" ?");
 						char* _da=mpd_to_sci(da,0);if(_da){output(" da=%s",_da);free(_da);}else output(" ?");
-						outputChar('\n');				
+						outputChar('\n');
 					}else{
 						if((iter%100)==0)output("Iteration %u.\n",iter);
 					}
@@ -1532,7 +1533,7 @@ Mdecimal* pi_decimal(Mdecimalcontext* decimalcontext,bool computesinetable){DECL
 		_decimal=owned_decimal(_getDecimal(get_mpd_copy(mpd_context,decimalcontext->pi),decimalprecision,0,true),owner);
 
 	}
-	
+
 	// if we have pi stored in the decimal context and computing the predefined sine table was requested, do so
 	if(decimalcontext->pi!=NULL){
 		if(computesinetable){
@@ -1557,8 +1558,8 @@ Mdecimal* pi_decimal(Mdecimalcontext* decimalcontext,bool computesinetable){DECL
 			// some values only need to be computed once but are used twice in the table, by precomputing them a reference is stored in the table so we won't have to free them
 			// we can use _sin90 when we need 1 in computations
 			Mdecimal* _intermediateResult=owned_decimal(amVerbose()?__decimal(mpd_context,0,0):NULL,owner);
-			
-			// MDH@11SEP2019: computing the predefined sines means starting with the sine of 90 degrees 
+
+			// MDH@11SEP2019: computing the predefined sines means starting with the sine of 90 degrees
 			mpd_t *_0=__mpd(mpd_context,0),*_1=__mpd(mpd_context,1),*_predefined=__mpd(mpd_context,0),*_rotationsine=__mpd(mpd_context,0),*_rotationcosine=__mpd(mpd_context,0),*_t1=__mpd(mpd_context,0),*_t2=__mpd(mpd_context,0),*_t3=__mpd(mpd_context,0),*_t4=__mpd(mpd_context,0);
 			decimalcontext->predefinedsinedeltaangle=__mpd(mpd_context,0);
 			if(decimalcontext->predefinedsinedeltaangle&&_0!=NULL&&_1!=NULL&&_predefined!=NULL&&_rotationsine!=NULL&&_rotationcosine!=NULL&&_t1!=NULL&&_t2!=NULL&&_t3!=NULL&&_t4!=NULL){
@@ -1800,9 +1801,9 @@ Mdecimal* pi_decimal(Mdecimalcontext* decimalcontext,bool computesinetable){DECL
 //				DONE we solve that by taking changing the precision to the _dsine/_dcosine functions
 /**
  * @brief returns the square of the sine of \d x in context \d mpd_context
- * 
- * @param mpd_context 
- * @param x 
+ *
+ * @param mpd_context
+ * @param x
  * @return mpd_t* the square of the sine of \d x in context \d mpd_context
  */
 mpd_t* _dsinsquared(mpd_context_t const * const mpd_context,mpd_t const * const x){DECLARE_OWNER(__LINE__);
@@ -1820,7 +1821,7 @@ mpd_t* _dsinsquared(mpd_context_t const * const mpd_context,mpd_t const * const 
 		uint32_t status=0;
 		/////////// REMOVED: mpd_qsetprec(mpd_context,mpd_getprec(mpd_context)+2); // increment the precision by 2 decimal digits
 		Mdecimal* _intermediateResult=owned_decimal(amVerbose()?__decimal(mpd_context,0,0):NULL,owner);
-		
+
 		// ok denominator is multiplied by 2 to start with (so dividing by 2 immediately)
 		mpd_t*_1=__mpd(mpd_context,1); // fixed
 
@@ -1832,8 +1833,8 @@ mpd_t* _dsinsquared(mpd_context_t const * const mpd_context,mpd_t const * const 
 
 		// helper decimals updated in the iterations that need to be initialized precisely here as they are directly used in the first computation!!!
 		mpd_t *_2times2kfac=__mpd(mpd_context,4),*_2k=__mpd(mpd_context,2),*_prevsinsquared=__mpd(mpd_context,0);
-		
-		// each term equals: (_num/_2times2kfac)*_term2=(1-_4x2/_den2), with _num=(_4x2)**k en _den2=(2k+1)*(2k+2) for k=1,3,5,7,...		
+
+		// each term equals: (_num/_2times2kfac)*_term2=(1-_4x2/_den2), with _num=(_4x2)**k en _den2=(2k+1)*(2k+2) for k=1,3,5,7,...
 		_sinsquared=__mpd(mpd_context,0); // any value will do
 
 		if(_sinsquared!=NULL&&_prevsinsquared!=NULL&&_1!=NULL&&_16x4!=NULL&&_4x2!=NULL&&_num!=NULL&&_2times2kfac!=NULL&&_term!=NULL&&_2k!=NULL&&_den2!=NULL&&_term2!=NULL){
@@ -1855,7 +1856,7 @@ mpd_t* _dsinsquared(mpd_context_t const * const mpd_context,mpd_t const * const 
 				mpd_qadd_u32(_2k,_2k,1,mpd_context,&status); // increment _2k to 2*k+2
 				mpd_qmul(_den2,_den2,_2k,mpd_context,&status); // make _den2 equal to (2*k+1)*(2*k+2)
 
-				// if we compute the difference of two successive terms we get the following				
+				// if we compute the difference of two successive terms we get the following
 				mpd_qdiv(_term2,_4x2,_den2,mpd_context,&status); // divide _4x2 by _den2 to get the thingie to subtract from 1
 				mpd_qsub(_term2,_1,_term2,mpd_context,&status); // subtract _term2 from 1 to get the new _term2
 				mpd_qmul(_term,_term,_term2,mpd_context,&status); // multiply _term by _term2 to get the new _term
@@ -1898,7 +1899,7 @@ mpd_t* _dsinsquared(mpd_context_t const * const mpd_context,mpd_t const * const 
 		}
 		/* NO CONVERSION TO THE COSINE SQUARED AND SQUARE ROOTING
 		if((status&0xEFBF)==0){ // so far, so good
-			// if we need to return the cosine, compute 1 - 
+			// if we need to return the cosine, compute 1 -
 			if(!sin)mpd_qsub(_sinsquared,_1,_sinsquared,mpd_context,&status);
 			if(_intermediateResult){mpd_qcopy(_intermediateResult->mpd,_sinsquared,&status);q2outputDecimal("Squared result: '",_intermediateResult,"'.\n");}
 			// take the square root
@@ -1955,7 +1956,7 @@ mpd_t* _dsquarerootofsinorcossquared(mpd_context_t const * const mpd_context,mpd
 		uint32_t status=0;
 		mpd_qsetprec(mpd_context,mpd_getprec(mpd_context)+2); // increment the precision by 2
 		Mdecimal* _intermediateResult=owned_decimal(amVerbose()?__decimal(mpd_context,0,0):NULL,owner);
-		
+
 		// ok denominator is multiplied by 2 to start with (so dividing by 2 immediately)
 		mpd_t*_1=__mpd(mpd_context,1); // fixed
 
@@ -1967,8 +1968,8 @@ mpd_t* _dsquarerootofsinorcossquared(mpd_context_t const * const mpd_context,mpd
 
 		// helper decimals updated in the iterations that need to be initialized precisely here as they are directly used in the first computation!!!
 		mpd_t *_2times2kfac=__mpd(mpd_context,4),*_2k=__mpd(mpd_context,2),*_prevsinsquared=__mpd(mpd_context,0);
-		
-		// each term equals: (_num/_2times2kfac)*_term2=(1-_4x2/_den2), with _num=(_4x2)**k en _den2=(2k+1)*(2k+2) for k=1,3,5,7,...		
+
+		// each term equals: (_num/_2times2kfac)*_term2=(1-_4x2/_den2), with _num=(_4x2)**k en _den2=(2k+1)*(2k+2) for k=1,3,5,7,...
 		_sinsquared=__mpd(mpd_context,0); // any value will do
 
 		if(_sinsquared!=NULL&&_prevsinsquared!=NULL&&_1!=NULL&&_16x4!=NULL&&_4x2!=NULL&&_num!=NULL&&_2times2kfac!=NULL&&_term!=NULL&&_2k!=NULL&&_den2!=NULL&&_term2!=NULL){
@@ -1990,7 +1991,7 @@ mpd_t* _dsquarerootofsinorcossquared(mpd_context_t const * const mpd_context,mpd
 				mpd_qadd_u32(_2k,_2k,1,mpd_context,&status); // increment _2k to 2*k+2
 				mpd_qmul(_den2,_den2,_2k,mpd_context,&status); // make _den2 equal to (2*k+1)*(2*k+2)
 
-				// if we compute the difference of two successive terms we get the following				
+				// if we compute the difference of two successive terms we get the following
 				mpd_qdiv(_term2,_4x2,_den2,mpd_context,&status); // divide _4x2 by _den2 to get the thingie to subtract from 1
 				mpd_qsub(_term2,_1,_term2,mpd_context,&status); // subtract _term2 from 1 to get the new _term2
 				mpd_qmul(_term,_term,_term2,mpd_context,&status); // multiply _term by _term2 to get the new _term
@@ -2032,7 +2033,7 @@ mpd_t* _dsquarerootofsinorcossquared(mpd_context_t const * const mpd_context,mpd
 			q2outputError("Failed to create helper decimals in computing the sine of a decimal");
 		}
 		if((status&0xEFBF)==0){ // so far, so good
-			// if we need to return the cosine, compute 1 - 
+			// if we need to return the cosine, compute 1 -
 			if(!sin)mpd_qsub(_sinsquared,_1,_sinsquared,mpd_context,&status);
 			if(_intermediateResult!=NULL)
 				{mpd_qcopy(_intermediateResult->mpd,_sinsquared,&status);q2outputDecimal("Squared result: '",_intermediateResult,"'.\n");}
@@ -2117,7 +2118,7 @@ mpd_t* _dsquarerootofsinorcossquared(mpd_context_t* mpd_context,mpd_t* x,bool si
 			q2outputError("Failed to create helper decimals in computing the sine of a decimal");
 		}
 		if((status&0xEFBF)==0){ // so far, so good
-			// if we need to return the cosine, compute 1 - 
+			// if we need to return the cosine, compute 1 -
 			if(!sin)mpd_qsub(_sinorcossquared,_1,_sinorcossquared,mpd_context,&status);
 			if(_intermediateResult)
 				{mpd_qcopy(_intermediateResult->mpd,_sinorcossquared,&status);q2outputDecimal("Squared result: '",_intermediateResult,"'.\n");}
@@ -2142,9 +2143,9 @@ typedef struct mpd_sincos_t{
 }mpd_sincos_t;
 /**
  * @brief returns \p _mpd_sincos owned by \p owner_mpd_sincos
- * 
- * @param _mpd_sincos 
- * @param owner_mpd_sincos 
+ *
+ * @param _mpd_sincos
+ * @param owner_mpd_sincos
  * @return mpd_sincos_t* \p _mpd_sincos owned by \p owner_mpd_sincos
  */
 mpd_sincos_t* owned_mpd_sincos(mpd_sincos_t* _mpd_sincos,Mallocationowner owner_mpd_sincos){
@@ -2152,18 +2153,18 @@ mpd_sincos_t* owned_mpd_sincos(mpd_sincos_t* _mpd_sincos,Mallocationowner owner_
 }
 /**
  * @brief returns \p _mpd_sincos disowned by \p owner_mpd_sincos
- * 
- * @param _mpd_sincos 
- * @param owner_mpd_sincos 
- * @return mpd_sincos_t* 
+ *
+ * @param _mpd_sincos
+ * @param owner_mpd_sincos
+ * @return mpd_sincos_t*
  */
 mpd_sincos_t* disowned_mpd_sincos(mpd_sincos_t* _mpd_sincos,Mallocationowner owner_mpd_sincos){
 	return(mpd_sincos_t*)DISOWNED(_mpd_sincos,owner_mpd_sincos);
 }
 /**
  * @brief frees \p _mpd_sincos
- * 
- * @param _mpd_sincos 
+ *
+ * @param _mpd_sincos
  */
 void free_mpd_sincos(mpd_sincos_t * const _mpd_sincos){
 	if(_mpd_sincos==NULL)return;
@@ -2303,9 +2304,9 @@ mpd_sincos_t* _dsinandcos(mpd_context_t const * const mpd_context,mpd_t const * 
 /**
  * @brief returns the sine or cosine of \p x in context \p mpd_context
  * @details if \p sin is true the sine is returned, otherwise the cosine
- * @param mpd_context 
- * @param x 
- * @param sin 
+ * @param mpd_context
+ * @param x
+ * @param sin
  * @return mpd_t* the sine/cosine of \p x in context \p mpd_context
  */
 mpd_t* _dsinorcos(mpd_context_t const * const mpd_context,mpd_t const * const x,bool sin){DECLARE_OWNER(__LINE__); // convergence requires x to be below 1
@@ -2322,7 +2323,7 @@ mpd_t* _dsinorcos(mpd_context_t const * const mpd_context,mpd_t const * const x,
 		// the sine of x equals the som of an infinite number of terms multiplied by x
 		// each element of the sequence has an index, say n, but let's start with n=0
 		// each term then equals (x^4n)/(4n+1)!)*(1-(x^2)/(4n+2)*(4n+3)))
-		// so n=0: (x^0/1!)*(1-x^2/2*3), n=1: 
+		// so n=0: (x^0/1!)*(1-x^2/2*3), n=1:
 		//////////mpd_qsetprec(decimalContext,mpd_getprec(decimalContext)+2); // increment the precision by 2
 		Mdecimal* _intermediateResult=(amVerboseDebugging()?owned_decimal(__decimal(mpd_context,0,0),owner):NULL);
 		mpd_t *_x2=__mpd(mpd_context,0),*_x4=__mpd(mpd_context,0),*_1minus=__mpd(mpd_context,0),*_sub=__mpd(mpd_context,0),*_prevsincos=__mpd(mpd_context,0),*_prodacc=__mpd(mpd_context,0),*_prevprodacc=__mpd(mpd_context,0); // parts that need to be initialized
@@ -2357,7 +2358,7 @@ mpd_t* _dsinorcos(mpd_context_t const * const mpd_context,mpd_t const * const x,
 						q2outputDecimal("Increment: '",_intermediateResult,"' -> ");
 						if(sin)
 							mpd_qmul(_intermediateResult->mpd,_sinorcos,x,mpd_context,&status);
-						else 
+						else
 							mpd_qcopy(_intermediateResult->mpd,_sinorcos,&status);
 						q2outputDecimal((sin?"Sine: ":"Cosine: '"),_intermediateResult,"'.\n");
 					}
@@ -2379,21 +2380,21 @@ mpd_t* _dsinorcos(mpd_context_t const * const mpd_context,mpd_t const * const x,
 				mpd_qmul(_multden,_multden,_4n,mpd_context,&status);
 				mpd_qadd_uint(_4n,_4n,1,mpd_context,&status); // now equal to (4n+1)
 				mpd_qmul(_multden,_multden,_4n,mpd_context,&status);
-				// after two increments to _4n _multden is what we want it to be for computing the 
+				// after two increments to _4n _multden is what we want it to be for computing the
 				// _multnum and _multden updated, so we can now update _mult
 				mpd_qdiv(_mult,_multnum,_multden,mpd_context,&status);
-				
+
 				mpd_qadd_uint(_4n,_4n,1,mpd_context,&status); // now equal to (4n+2)
 				mpd_qmul(_multden,_multden,_4n,mpd_context,&status);
 				mpd_qcopy(_den,_4n,&status); // initialize _den to _4n
-				
+
 				mpd_qadd_uint(_4n,_4n,1,mpd_context,&status); // now equal to (4n+3)
 				mpd_qmul(_multden,_multden,_4n,mpd_context,&status);
 				mpd_qmul(_den,_den,_4n,mpd_context,&status); // _den now equal to (4n+2)*(4n+3) as we need it to be
 
-				// with _den computed we can now update _sub 
+				// with _den computed we can now update _sub
 				mpd_qdiv(_sub,_x4,_den,mpd_context,&status);
-				// and ready to 
+				// and ready to
 			}
 		}else
 			q2outputError("Failed to create helper decimals in computing the sine of a decimal");
@@ -2427,7 +2428,7 @@ mpd_t* _dsinorcos(mpd_context_t const * const mpd_context,mpd_t const * const x,
 // MDH@06AUG2019: if we want to be able to determine the nearest stored predefined sine/cosine angle
 /**
  * @brief a relative (decimal) angle including its sine and cosine
- * 
+ *
  */
 typedef struct mpd_relative_angle{
 	Msincoselement* sincoselement;
@@ -2437,9 +2438,9 @@ typedef struct mpd_relative_angle{
 
 /**
  * @brief returns \p _mpd_relative_angle disowned from \p owner_mpd_relative_angle
- * 
- * @param _mpd_relative_angle 
- * @param owner_mpd_relative_angle 
+ *
+ * @param _mpd_relative_angle
+ * @param owner_mpd_relative_angle
  * @return mpd_relative_angle_t* \p _mpd_relative_angle disowned from \p owner_mpd_relative_angle
  */
 mpd_relative_angle_t* disowned_mpd_relative_angle(mpd_relative_angle_t* _mpd_relative_angle,Mallocationowner owner_mpd_relative_angle){
@@ -2449,9 +2450,9 @@ mpd_relative_angle_t* disowned_mpd_relative_angle(mpd_relative_angle_t* _mpd_rel
 }
 /**
  * @brief returns \p _mpd_relative_angle owned by \p owner_mpd_relative_angle
- * 
- * @param _mpd_relative_angle 
- * @param owner_mpd_relative_angle 
+ *
+ * @param _mpd_relative_angle
+ * @param owner_mpd_relative_angle
  * @return mpd_relative_angle_t* \p _mpd_relative_angle owned by \p owner_mpd_relative_angle
  */
 mpd_relative_angle_t* owned_mpd_relative_angle(mpd_relative_angle_t* _mpd_relative_angle,Mallocationowner owner_mpd_relative_angle){
@@ -2462,7 +2463,7 @@ mpd_relative_angle_t* owned_mpd_relative_angle(mpd_relative_angle_t* _mpd_relati
 /**
  * @brief frees \p _mpd_relative_angle
  * @param _mpd_relative_angle
- * 
+ *
  */
 void free_mpd_relative_angle(mpd_relative_angle_t * const _mpd_relative_angle/*,Mallocationowner owner_mpd_relative_angle*/){
 	if(_mpd_relative_angle==NULL)return;
@@ -2476,9 +2477,9 @@ void free_mpd_relative_angle(mpd_relative_angle_t * const _mpd_relative_angle/*,
 // MDH@08NOV2022: seems to get called only in _dsine() and only in this module, so I made it static
 /**
  * @brief returns a M decimal relative angle in context \p decimalcontext of decimal \p angle
- * 
- * @param decimalcontext 
- * @param angle 
+ *
+ * @param decimalcontext
+ * @param angle
  * @return mpd_relative_angle_t* a M decimal relative angle in context \p decimalcontext of decimal \p angle
  */
 static mpd_relative_angle_t* _getPredefinedSinesRelativeAngle(Mdecimalcontext const * const decimalcontext,mpd_t const * const angle){DECLARE_OWNER(__LINE__);
@@ -2530,7 +2531,7 @@ static mpd_relative_angle_t* _getPredefinedSinesRelativeAngle(Mdecimalcontext co
 					q2outputError("Predefined sines index invalid");
 				}
 				if((status&0xEFBF)!=0){FREE_MPD_RELATIVE_ANGLE(_relativeAngle,owner);_relativeAngle=NULL;}
-			}else 
+			}else
 				q2outputError("Failed to create a relative angle offset and remainder.");
 			free_mpd(_deltaAngle);free_mpd(_predefinedAngleIndex);
 		}else
@@ -2544,9 +2545,9 @@ static mpd_relative_angle_t* _getPredefinedSinesRelativeAngle(Mdecimalcontext co
 // preferable over:
 /**
  * @brief returns the M relative angle in context \p decimalcontext of angle \p angle
- * 
- * @param decimalcontext 
- * @param angle 
+ *
+ * @param decimalcontext
+ * @param angle
  * @return mpd_relative_angle_t* the M relative angle in context \p decimalcontext of angle \p angle
  */
 mpd_relative_angle_t* _getRelativeAngle(Mdecimalcontext const * const decimalcontext,mpd_t const * const angle){DECLARE_OWNER(__LINE__);
@@ -2615,9 +2616,9 @@ mpd_relative_angle_t* _getRelativeAngle(Mdecimalcontext const * const decimalcon
 /**
  * @brief returns the CORDIC sine or cosine in context \p decimalcontext of decimal \p x
  * @details if sin is true the sine is returned, otherwise the cosine
- * @param decimalcontext 
- * @param x 
- * @param sin 
+ * @param decimalcontext
+ * @param x
+ * @param sin
  * @return mpd_t* the CORDIC sine/cosine in context \p decimalcontext of decimal \p x
  */
 static mpd_t* _getCORDICsinorcos(Mdecimalcontext const * const decimalcontext,mpd_t const * const x,bool sin){DECLARE_OWNER(__LINE__);
@@ -2684,9 +2685,9 @@ static mpd_t* _getCORDICsinorcos(Mdecimalcontext const * const decimalcontext,mp
 // for testing it's a good idea to be able to ask for the CORDIC sine
 /**
  * @brief returns the cordic sine of \p x in context \p decimalcontext
- * 
- * @param decimalcontext 
- * @param x 
+ *
+ * @param decimalcontext
+ * @param x
  * @return Mdecimal* the cordic sine of \p x in context \p decimalcontext
  */
 Mdecimal* _dcordicsine(Mdecimalcontext const * decimalcontext,Mdecimal const * const x){DECLARE_OWNER(__LINE__);
@@ -2805,9 +2806,9 @@ Mdecimal* _dcordicsine(Mdecimalcontext const * decimalcontext,Mdecimal const * c
 }
 /**
  * @brief returns the M decimal cordic cosine of \p x in context \p decimalcontext
- * 
- * @param decimalcontext 
- * @param x 
+ *
+ * @param decimalcontext
+ * @param x
  * @return Mdecimal* the M decimal cordic cosine of \p x in context \p decimalcontext
  */
 Mdecimal* _dcordiccosine(Mdecimalcontext const * decimalcontext,Mdecimal const * const x){DECLARE_OWNER(__LINE__);
@@ -3000,8 +3001,8 @@ mpd_t* _getCORDICsine(Mdecimalcontext* decimalcontext,mpd_t* x){
 // MDH@26AUG2019: implementing computing the sine with a certain accuracy using Taylor series
 /**
  * @brief computes the sine of decimal \p x in context \p decimalcontext
- * 
- * @param decimalcontext 
+ *
+ * @param decimalcontext
  * @param x
  * @return Mdecimal* the sine of decimal \p x in context \p decimalcontext
  */
@@ -3130,7 +3131,7 @@ Mdecimal* _dsine(Mdecimalcontext const * decimalcontext,Mdecimal const * const x
 										_decimal->mpd=_term2;q2outputDecimal(" and sine '",_decimal,"'.\n");
 									}
 									// we still need the sine and cosine of the delta angle
-									// BUT in order to be able to compare the results we should I guess use the _dsinsquared 
+									// BUT in order to be able to compare the results we should I guess use the _dsinsquared
 									mpd_t *_deltasin=__mpd(mpd_context,0),*_deltacos=__mpd(mpd_context,0);
 									if(_deltasin&&_deltacos){
 										mpd_t* _deltasinsquared=_dsinsquared(mpd_context,_relativeAngle->_delta_angle);
@@ -3189,7 +3190,7 @@ Mdecimal* _dsine(Mdecimalcontext const * decimalcontext,Mdecimal const * const x
 											_decimal->mpd=_term2;q2outputDecimal(" and sine '",_decimal,"'.\n");
 										}
 										// we still need the sine and cosine of the delta angle
-										// BUT in order to be able to compare the results we should I guess use the _dsinsquared 
+										// BUT in order to be able to compare the results we should I guess use the _dsinsquared
 										mpd_t *_deltasin=__mpd(mpd_context,0),*_deltacos=__mpd(mpd_context,0);
 										if(_deltasin!=NULL&&_deltacos!=NULL){
 											mpd_t* _deltasinsquared=_dsinsquared(mpd_context,_predefinedSinesRelativeAngle->_delta_angle);
@@ -3267,7 +3268,7 @@ Mdecimal* _dsine(Mdecimalcontext const * decimalcontext,Mdecimal const * const x
 					q2outputError("Failed to create helper decimals for computing the sine of a decimal");
 				free_mpd(_xmod);free_mpd(_xtemp);free_mpd(_xquadrant);
 				if(_absx!=NULL)free_mpd(_absx);
-				if(_sine!=NULL)return _getDecimal(_sine,mpd_context->prec,0,true); // TODO does it matter who disowns it?				
+				if(_sine!=NULL)return _getDecimal(_sine,mpd_context->prec,0,true); // TODO does it matter who disowns it?
 			}
 		}else
 			q2outputError("No decimal context to compute the sine of a decimal");
@@ -3278,7 +3279,7 @@ Mdecimal* _dsine(Mdecimalcontext const * decimalcontext,Mdecimal const * const x
 
 /**
  * @brief computes the cosine of decimal \p x in context \p decimalcontext
- * 
+ *
  * @param decimalcontext
  * @param x
  * @return Mdecimal* the cosine of decimal \p x in context \p decimalcontext
@@ -3424,7 +3425,7 @@ Mdecimal* _dcosine(Mdecimalcontext const * decimalcontext,Mdecimal const * const
 					q2outputError("Failed to create helper decimals for computing the cosine of a decimal");
 				free_mpd(_xmod);free_mpd(_xtemp);free_mpd(_xquadrant);
 				if(_absx!=NULL)free_mpd(_absx);
-				return(_cosine!=NULL?_getDecimal(_cosine,mpd_context->prec,0,true):NULL);				
+				return(_cosine!=NULL?_getDecimal(_cosine,mpd_context->prec,0,true):NULL);
 			}
 		}
 		q2outputError("No decimal context to compute the cosine of a decimal in");
@@ -3436,9 +3437,9 @@ Mdecimal* _dcosine(Mdecimalcontext const * decimalcontext,Mdecimal const * const
 // MDH@17SEP2019: computing the tangens uses _dsinsquared just like _dsine and _dcosine do
 /**
  * @brief returns the tangent of \p x in context \p decimalcontext
- * 
- * @param decimalcontext 
- * @param x 
+ *
+ * @param decimalcontext
+ * @param x
  * @return Mdecimal* the tangent of \p x in context \p decimalcontext
  */
 Mdecimal* _dtangent(Mdecimalcontext const * decimalcontext,Mdecimal const * const x){DECLARE_OWNER(__LINE__);
@@ -3542,7 +3543,7 @@ Mdecimal* _dtangent(Mdecimalcontext const * decimalcontext,Mdecimal const * cons
 									}
 								}
 								mpd_qfinalize(_tan,mpd_context,&status);
-							}else 
+							}else
 								status=0xFFFFFFFF; // round to the original precision (NOTE if sqrt failed we didn't have to do this though!!!)
 							// some extra work as we've received the sine squared
 							if((status&0xEFBF)!=0)
@@ -3565,7 +3566,7 @@ Mdecimal* _dtangent(Mdecimalcontext const * decimalcontext,Mdecimal const * cons
 					q2outputError("Failed to create helper decimals for computing the tangent of a decimal");
 				free_mpd(_xmod);free_mpd(_xtemp);free_mpd(_xquadrant);
 				if(_absx!=NULL)free_mpd(_absx);
-				return(_tan!=NULL?_getDecimal(_tan,mpd_context->prec,0,true):NULL);				
+				return(_tan!=NULL?_getDecimal(_tan,mpd_context->prec,0,true):NULL);
 			}
 		}
 		q2outputError("No decimal context to compute the tangent of a decimal");
@@ -3576,9 +3577,9 @@ Mdecimal* _dtangent(Mdecimalcontext const * decimalcontext,Mdecimal const * cons
 
 /**
  * @brief returns the exp function value of \p x in context \p decimalcontext
- * 
- * @param decimalcontext 
- * @param x 
+ *
+ * @param decimalcontext
+ * @param x
  * @return Mdecimal* the exp function value of \p x in context \p decimalcontext
  */
 Mdecimal* _dexp(Mdecimalcontext const * decimalcontext,Mdecimal const * const x){DECLARE_OWNER(__LINE__);
@@ -3643,8 +3644,8 @@ Mdecimal* _dexp(Mdecimalcontext const * decimalcontext,Mdecimal const * const x)
 
 /**
  * @brief returns the inverse function value of \p decimal
- * 
- * @param decimal 
+ *
+ * @param decimal
  * @return Mdecimal* the inverse function value of \p decimal
  */
 Mdecimal* _getInverseDecimal(Mdecimal const * const decimal){DECLARE_OWNER(__LINE__);
@@ -3675,43 +3676,43 @@ Mdecimal* _getInverseDecimal(Mdecimal const * const decimal){DECLARE_OWNER(__LIN
 /**
  * @brief returns M_TRUE if M decimal \p decimal is undefined, M_FALSE otherwise
  * @details an M decimal is considered undefined when NULL or when its mpd field is NULL
- * @param decimal 
+ * @param decimal
  * @return long long M_TRUE or M_FALSE
  */
 long long isDecimalUndefined(Mdecimal const * const decimal){return(decimal!=NULL?(decimal->mpd!=NULL?M_FALSE:M_TRUE):M_TRUE);} // used by the sign and sign testing functions
 /**
  * @brief returns the sign of M decimal \p decimal
- * 
- * @param decimal 
+ *
+ * @param decimal
  * @return long long M_POSITIVE, M_NEGATIVE, M_ZERO or M_LL_INVALID
  */
 long long getDecimalSign(Mdecimal const * const decimal){return(isDecimalUndefined(decimal)==M_FALSE?(mpd_iszero(decimal->mpd)?M_ZERO:(mpd_ispositive(decimal->mpd)?M_POSITIVE:M_NEGATIVE)):M_LL_INVALID);}
 /**
  * @brief returns M_TRUE if \p decimal is zero, M_FALSE when \p decimal is not zero, M_LL_INVALID if \p decimal is invalid
- * 
- * @param decimal 
- * @return long long 
+ *
+ * @param decimal
+ * @return long long
  */
 long long isDecimalZero(Mdecimal const * const decimal){long long decimalSign=getDecimalSign(decimal);return(decimalSign!=M_LL_INVALID?(decimalSign==M_ZERO?M_TRUE:M_FALSE):M_LL_INVALID);}
 /**
  * @brief returns M_TRUE if \p decimal is positive, M_FALSE when \p decimal is not positive, M_LL_INVALID if \p decimal is invalid
- * 
- * @param decimal 
- * @return long long 
+ *
+ * @param decimal
+ * @return long long
  */
 long long isDecimalPositive(Mdecimal const * const decimal){long long decimalSign=getDecimalSign(decimal);return(decimalSign!=M_LL_INVALID?(decimalSign==M_POSITIVE?M_TRUE:M_FALSE):M_LL_INVALID);}
 /**
  * @brief returns M_TRUE if \p decimal is negative, M_FALSE when \p decimal is not negative, M_LL_INVALID if \p decimal is invalid
- * 
- * @param decimal 
- * @return long long 
+ *
+ * @param decimal
+ * @return long long
  */
 long long isDecimalNegative(Mdecimal const * const decimal){long long decimalSign=getDecimalSign(decimal);return(decimalSign!=M_LL_INVALID?(decimalSign==M_NEGATIVE?M_TRUE:M_FALSE):M_LL_INVALID);}
 
 static mpd_t* decimalZero=NULL;
 /**
  * @brief returns the global decimal constant equal to 0
- * 
+ *
  * @return const mpd_t* the global decimal constant equal to 0
  */
 const mpd_t* getDecimalZero(){
@@ -3724,7 +3725,7 @@ static mpd_t* decimalOne=NULL;
 // getDecimalOne() return a decimal but this is a decimal that should never be freed
 /**
  * @brief returns the global decimal constant equal to 1
- * 
+ *
  * @return const mpd_t* the global decimal constant equal to 1
  */
 const mpd_t* getDecimalOne(){
@@ -3733,8 +3734,8 @@ const mpd_t* getDecimalOne(){
 }/* VALIDATED */
 /**
  * @brief returns M_TRUE when \p decimal equals 1, M_FALSE otherwise, or M_LL_INVALID when \p decimal is undefined
- * 
- * @param decimal 
+ *
+ * @param decimal
  * @return long long M_TRUE, M_FALSE or M_LL_INVALID
  */
 long long isDecimalOne(Mdecimal const * const decimal){
@@ -3753,9 +3754,9 @@ long long isDecimalOne(Mdecimal const * const decimal){
 //				so that we should simply remove the fractional part
 /**
  * @brief returns the long integer represented by M decimal \p decimal
- * 
- * @param decimal 
- * @return long long M_LL_INVALID 
+ *
+ * @param decimal
+ * @return long long M_LL_INVALID
  */
 long long decimal2long(Mdecimal const * const decimal){
 	if(isDecimalUndefined(decimal)){
@@ -3768,8 +3769,8 @@ long long decimal2long(Mdecimal const * const decimal){
 
 /**
  * @brief outputs decimal status \p status
- * 
- * @param status 
+ *
+ * @param status
  */
 void outputDecimalStatus(uint32_t status){
 	if(status>0){
@@ -3790,8 +3791,8 @@ void outputDecimalStatus(uint32_t status){
 
 /**
  * @brief returns the square root of \p decimal
- * 
- * @param decimal 
+ *
+ * @param decimal
  * @return Mdecimal* the square root of \p decimal
  */
 Mdecimal* _getDecimalSqrt(Mdecimal const * const decimal){DECLARE_OWNER(__LINE__);

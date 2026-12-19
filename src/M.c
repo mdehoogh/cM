@@ -7468,7 +7468,7 @@ static void outputJupyterHtmlValue(Mvalue* val){
 	if(val==NULL)return;
 	DECLARE_OWNER(__LINE__);
 	//////q2outputMessage(M_INFO_PREFIX,"[DEBUG HTML] val=%p type=%d (%s)\n",(void*)val,(val?val->type:-1),(val?VALUETYPENAMES[val->type]:"NULL"));
-
+	// TODO it's best NOT to show all elements!!!
 	if(val->type==VT_LIST&&is2DTableList(val->value._list)){
 		Mlist* table=val->value._list;
 		printf("\n\x04HTML_START\n<table>\n");
@@ -7481,7 +7481,7 @@ static void outputJupyterHtmlValue(Mvalue* val){
 			if(rowVal!=NULL&&rowVal->type==VT_LIST&&rowVal->value._list!=NULL){
 				Mlistelement* cellEl=rowVal->value._list->_first;
 				while(cellEl!=NULL){
-					Mstring* _txt=owned_string(_getValueText(cellEl->_value,true,true),owner);
+					Mstring* _txt=owned_string(_getValueText(cellEl->_value,true,false),owner);
 					printf("<%s>",cellTag);
 					if(_txt!=NULL){outputHtmlEscaped(string(_txt));FREE_STRING(_txt,owner);}
 					printf("</%s>",cellTag);
@@ -7490,7 +7490,7 @@ static void outputJupyterHtmlValue(Mvalue* val){
 			}else if(rowVal!=NULL&&rowVal->type==VT_ARRAY&&rowVal->value._array!=NULL&&rowVal->value._array->elements!=NULL){
 				Marrayelements* elems=rowVal->value._array->elements;
 				for(size_t c=0;c<elems->count;c++){
-					Mstring* _txt=owned_string(_getValueText(elems->values[c],true,true),owner);
+					Mstring* _txt=owned_string(_getValueText(elems->values[c],true,false),owner);
 					printf("<%s>",cellTag);
 					if(_txt!=NULL){outputHtmlEscaped(string(_txt));FREE_STRING(_txt,owner);}
 					printf("</%s>",cellTag);
@@ -7506,7 +7506,7 @@ static void outputJupyterHtmlValue(Mvalue* val){
 		Mlistelement* el=val->value._list->_first;
 		size_t idx=1;
 		while(el!=NULL){
-			Mstring* _txt=owned_string(_getValueText(el->_value,true,true),owner);
+			Mstring* _txt=owned_string(_getValueText(el->_value,true,false),owner);
 			printf("  <tr><td>%zu</td><td>",idx++);
 			if(_txt!=NULL){outputHtmlEscaped(string(_txt));FREE_STRING(_txt,owner);}
 			printf("</td></tr>\n");
@@ -7517,7 +7517,7 @@ static void outputJupyterHtmlValue(Mvalue* val){
 		Marrayelements* elems=val->value._array->elements;
 		printf("\n\x04HTML_START\n<table>\n  <tr><th>#</th><th>Value</th></tr>\n");
 		for(size_t i=0;i<elems->count;i++){
-			Mstring* _txt=owned_string(_getValueText(elems->values[i],true,true),owner);
+			Mstring* _txt=owned_string(_getValueText(elems->values[i],true,false),owner);
 			printf("  <tr><td>%zu</td><td>",i+1);
 			if(_txt!=NULL){outputHtmlEscaped(string(_txt));FREE_STRING(_txt,owner);}
 			printf("</td></tr>\n");
@@ -7530,7 +7530,7 @@ static void outputJupyterHtmlValue(Mvalue* val){
 		char* key=NULL;
 		while((key=getMapKey(map,idx))!=NULL){
 			Mvalue* entryVal=getValueOfAttribute(map,key); // (of hoe M de value bij een map-key opvraagt)
-			Mstring* _txt=(entryVal!=NULL?owned_string(_getValueText(entryVal,true,true),owner):NULL);
+			Mstring* _txt=(entryVal!=NULL?owned_string(_getValueText(entryVal,true,false),owner):NULL);
 			printf("  <tr><td>");
 			outputHtmlEscaped(key);
 			printf("</td><td>");
@@ -9279,24 +9279,25 @@ static void runJupyterLoop(Mallocationowner owner_userInputCommand){
 				clearCommand();
 				continue;
 			}
-			if(_userInputCommand!=NULL&&_userInputCommand->_lastToken!=NULL){
-				if(_userInputCommand->_lastToken->type==TT_FUNCTION)
-					changeFunctionTokenToAVariable(_userInputCommand,false);
-				int8_t valid=isAValidCommandIndicator(_userInputCommand,false);
-				if(valid>0){
-					executeJupyterCell(owner_userInputCommand);
-					continue;
-				}
-				// Als er nog haakjes/lijsten/maps openstaan op _finisherStack, negeer de newline
-				// zodat de expressie op de volgende regel doorloopt (of aan het einde van de cel wordt afgesloten)
-				if(_finisherStack!=NULL&&string_length(_finisherStack)>0){
-					continue;
-				}
-				inputCharType='W';
-				inputChar=M_NEWLINE_CHARACTER;
-			}else{
+
+			if(NULL==_userInputCommand||NULL==_userInputCommand->_lastToken)continue;
+
+			//if(_userInputCommand!=NULL&&_userInputCommand->_lastToken!=NULL){
+			if(_userInputCommand->_lastToken->type==TT_FUNCTION)
+				changeFunctionTokenToAVariable(_userInputCommand,false);
+			int8_t valid=isAValidCommandIndicator(_userInputCommand,false);
+			if(valid>0){
+				executeJupyterCell(owner_userInputCommand);
 				continue;
 			}
+			// Als er nog haakjes/lijsten/maps openstaan op _finisherStack, negeer de newline
+			// zodat de expressie op de volgende regel doorloopt (of aan het einde van de cel wordt afgesloten)
+			if(_finisherStack!=NULL&&string_length(_finisherStack)>0)continue;
+			inputCharType='W';
+			inputChar=M_NEWLINE_CHARACTER;
+			//}else{
+			//	continue;
+			//}
 			/* replacing:
 			if(queryMode!=0){
 				// In completion-mode slaan we eerdere regels in de cel over en focussen we op de regel bij de cursor

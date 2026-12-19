@@ -11900,6 +11900,9 @@ Mvalue* Mapply(Mvalue* functionValue,Mvalue* valuesValue){DECLARE_OWNER(__LINE__
 					if(valuesList!=NULL&&valuesList->numberOfElements>0){
 						// MDH@18DEC2026: I can speed up execution by creating _functionArgumentList once
 						//                and simply exchange its values at each function execution
+						// MDH@19DEC2026: IMPORTANT by NOT using assignValue() we prevent duplication of compound values!!!
+						//                we can only do that because the element values are never kept in the resulting list!!!
+						//                (this makes it a weak list!!)
 						Mlist* _functionArgumentList=owned_list(__list("apply"),owner);
 						if(_functionArgumentList!=NULL){
 							if(appendedToList(_functionArgumentList,owner,NULL,M_LL_INVALID)>0){
@@ -11913,7 +11916,8 @@ Mvalue* Mapply(Mvalue* functionValue,Mvalue* valuesValue){DECLARE_OWNER(__LINE__
 										if(resultIndex>valuesList->numberOfElements)break; // just in case
 										Mvalue* functionValue=NULL;
 										// populate the function arguement list element value
-										assignValue(&(functionArgumentListelement->_value),valuesListelement->_value);
+										functionArgumentListelement->_value=valuesListelement->_value;
+										// replacing: assignValue(&(functionArgumentListelement->_value),valuesListelement->_value);
 										Mmap* _functionArgumentMap=_getFunctionArgumentMap(function,_functionArgumentList,owner);
 										if(_functionArgumentMap!=NULL){
 											functionValue=getValueOfFunctionCall(function,"",_functionArgumentMap);
@@ -11922,7 +11926,8 @@ Mvalue* Mapply(Mvalue* functionValue,Mvalue* valuesValue){DECLARE_OWNER(__LINE__
 										appendedToList(_resultList,owner,functionValue,resultIndex);
 										valuesListelement=valuesListelement->_next;
 									}
-									assignValue(&(functionArgumentListelement->_value),NULL); // remove last
+									functionArgumentListelement->_value=NULL;
+									// replacing: assignValue(&(functionArgumentListelement->_value),NULL); // remove last
 								}else
 									q2outputError("Function argument list element vanished");
 							}else
