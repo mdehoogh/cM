@@ -7563,12 +7563,14 @@ static bool mValueToDouble(Mvalue* val, double* out) {DECLARE_OWNER(__LINE__);
 	// Fallback voor VT_DECIMAL, VT_RATIONAL, VT_BIGINTEGER via _getValueText
 	Mstring* _txt = owned_string(_getValueText(val, true, false), owner);
 	if (_txt != NULL) {
+		///////printf("  '%s'%s",string(_txt),VALUETYPENAMES[val->type]);
 		char* endptr = NULL;
 		const char* s = string(_txt);
-		double d = strtod(s, &endptr);
+		double d = strtod(s, &endptr); // MDH@20DEC2026: TODO is locale sensitive!!!! so we might use another function to do this (perhaps Md??)
 		bool ok = (endptr != s && !isnan(d) && !isinf(d));
 		FREE_STRING(_txt, owner);
 		if (ok) {
+			printf("%f",d);
 			*out = d;
 			return true;
 		}
@@ -7768,6 +7770,55 @@ static double* evaluateFunctionSeries(Mfunction* fn, const double* xArr, size_t 
 	return yArr;
 }
 
+// MDH@20DEC2026
+// Helper: grootste gemene deler voor vereenvoudigen van breuken
+static long long gcdLL(long long a, long long b) {
+	if (a < 0) a = -a;
+	if (b < 0) b = -b;
+	while (b != 0) {
+		long long t = b;
+		b = a % b;
+		a = t;
+	}
+	return (a == 0) ? 1 : a;
+}
+// Helper: formatteer een getal als nette π-breuk (bijv. 0, π/6, -π/2, 2π/3, π, 2π)
+static void formatPiTick(double val, char* buf, size_t bufSize) {
+	if (fabs(val) < 1e-9) {
+		snprintf(buf, bufSize, "0");
+		return;
+	}
+	double ratio = val / M_PI;
+	// Zoek noemer d tussen 1 en 24 waarvoor ratio * d vrijwel een geheel getal is
+	for (long long d = 1; d <= 24; d++) {
+		double scaled = ratio * (double)d;
+		///printf("  scaled: %f",scaled);
+		long long n = llround(scaled);
+		if (fabs(scaled - (double)n) < 1e-5) {
+			if (n == 0) {
+				snprintf(buf, bufSize, "0");
+				return;
+			}
+			long long g = gcdLL(n, d);
+			n /= g;
+			d /= g;
+			const char* sign = (n < 0) ? "-" : "";
+			long long absN = (n < 0) ? -n : n;
+
+			if (d == 1) {
+				if (absN == 1) snprintf(buf, bufSize, "%sπ", sign);
+				else snprintf(buf, bufSize, "%s%lldπ", sign, absN);
+			} else {
+				if (absN == 1) snprintf(buf, bufSize, "%sπ/%lld", sign, d);
+				else snprintf(buf, bufSize, "%s%lldπ/%lld", sign, absN, d);
+			}
+			return;
+		}
+	}
+	// Fallback als het geen veelvoud van π/d is
+	snprintf(buf, bufSize, "%.6g", val);
+}
+
 // Helper: schrijf de complete SVG naar een FILE* stream (stdout en/of een .svg bestand)
 static void writePlotSvgToStream(
 	FILE* out,
@@ -7775,10 +7826,12 @@ static void writePlotSvgToStream(
 	const char* title, const char* xLabel, const char* xJustify, const char* yLabel, const char* yJustify,
 	double minX, double maxX, double stepX, double minY, double maxY, double stepY,
 	size_t numSeries, double** xSeries, double** ySeries, size_t* seriesCounts,
-	bool isBar, bool isScatter, bool connect, bool showPoints,
+	bool isBar, bool isScatter, bool connect, bool showPoints, bool xPiFormat,
 	const char* singleColor, Mvalue* colorsVal, Mvalue* legendVal,
 	const char** palette, size_t paletteSize, Mallocationowner owner
 ) {
+
+	printf("x=(%f,%f,%f) - y=(%f,%f,%f)\n",minX,maxX,stepX,minY,maxY,stepY); //D
 	// Zorg dat ook bestands-output altijd decimaalpunten gebruikt
 	fprintf(out, "\074svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%.0f\" height=\"%.0f\" viewBox=\"0 0 %.0f %.0f\" style=\"background:#ffffff;border:1px solid #e5e7eb;border-radius:6px;font-family:sans-serif;\"\076\n", W, H, W, H);
 	// replacing: fprintf(out, "\074svg xmlns=\"http://w3.org" "2000/svg\" width=\"%.0f\" height=\"%.0f\" viewBox=\"0 0 %.0f %.0f\" style=\"background:#ffffff;border:1px solid #e5e7eb;border-radius:6px;font-family:sans-serif;\"\076\n", W, H, W, H);
@@ -7812,7 +7865,16 @@ static void writePlotSvgToStream(
 		double frac = (cleanX - minX) / (maxX - minX);
 		double px = mLeft + frac * plotW;
 		fprintf(out, "  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#f3f4f6\" stroke-width=\"1\"/\076\n", px, mTop, px, mTop + plotH);
-		fprintf(out, "  \074text x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\" font-size=\"11\" fill=\"#6b7280\"\076%.6g\074/text\076\n", px, mTop + plotH + 18.0, cleanX);
+		char tickBuf[48];
+		if (xPiFormat) {
+			formatPiTick(cleanX, tickBuf, sizeof(tickBuf));
+			printf("Tickbuf: %s",tickBuf);
+		} else {
+			snprintf(tickBuf, sizeof(tickBuf), "%.6g", cleanX);
+		}
+		fprintf(out, "  \074text x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\" font-size=\"11\" fill=\"#6b7280\"\076%s\074/text\076\n",
+		        px, mTop + plotH + 18.0, tickBuf);
+		// replacing: fprintf(out, "  \074text x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\" font-size=\"11\" fill=\"#6b7280\"\076%.6g\074/text\076\n", px, mTop + plotH + 18.0, cleanX);
 	}
 
 	// Buitenste kaderlijnen
@@ -7992,8 +8054,7 @@ static void outputBase64ToStdout(const unsigned char* data, size_t len) {
 	}
 }
 
-Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
-	DECLARE_OWNER(__LINE__);
+Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {DECLARE_OWNER(__LINE__);
 	Mvalue* xVal = NULL;
 	Mvalue* yVal = NULL;
 	Mmap* opts = NULL;
@@ -8013,6 +8074,11 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 		return NULL;
 	}
 
+	// use the C numeric locale that uses a decimal period and not a comma like we do in the Netherlands
+	char* oldLocale=setlocale(LC_NUMERIC, NULL);
+	char* savedLocale=(oldLocale?strdup(oldLocale):NULL);
+	setlocale(LC_NUMERIC,"C");
+
 	Mmap* xAxisMap = getMapSubMap(opts, "x-axis");
 	Mmap* yAxisMap = getMapSubMap(opts, "y-axis");
 
@@ -8025,12 +8091,14 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 	// Geval 0: Direct één of meerdere functies plotten: plot('sin', opts) of plot(('sin', 'cos'), opts)
 	if (xVal == NULL && isFunctionOrFunctionList(yVal)) {
 		isFunctionPlot = true;
-		double fnMinX = 0.0, fnMaxX = 2.0 * M_PI, fnSamplesD = 200.0;
+		// TODO should NOT assume goniometric functions!!!
+		double fnMinX=0.0,fnMaxX =2.0 * M_PI;
 		getMapDoubleOption(xAxisMap, "min", &fnMinX);
 		getMapDoubleOption(xAxisMap, "max", &fnMaxX);
-		getMapDoubleOption(opts, "samples", &fnSamplesD);
+		if(fnMaxX<=fnMinX)fnMaxX=fnMinX+2.0*M_PI;
+		double fnSamplesD=200.0;
+		getMapDoubleOption(opts,"samples",&fnSamplesD);
 		size_t nSamples = (fnSamplesD >= 2.0 && fnSamplesD <= 10000.0) ? (size_t)fnSamplesD : 200;
-		if (fnMaxX <= fnMinX) fnMaxX = fnMinX + 2.0 * M_PI;
 
 		double* baseX = (double*)malloc(sizeof(double) * nSamples);
 		for (size_t i = 0; i < nSamples; i++) {
@@ -8127,6 +8195,7 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 			free(tmpY);
 			free(tmpNY);
 			q2outputError("plot() kon geen geldige Y-datapunten vinden.");
+			if(savedLocale!=NULL){setlocale(LC_NUMERIC, savedLocale);free(savedLocale);}
 			return NULL;
 		}
 
@@ -8143,6 +8212,7 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 				free(xSeries);
 				free(seriesCounts);
 				q2outputError("plot(): aantal X-reeksen en Y-reeksen moet gelijk zijn.");
+				if(savedLocale!=NULL){setlocale(LC_NUMERIC, savedLocale);free(savedLocale);}
 				return NULL;
 			}
 			for (size_t s = 0; s < validY; s++) {
@@ -8157,6 +8227,7 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 					free(tmpNY);
 					free(seriesCounts);
 					q2outputError("plot() kreeg een ongeldige X-subreeks.");
+					if(savedLocale!=NULL){setlocale(LC_NUMERIC, savedLocale);free(savedLocale);}
 					return NULL;
 				}
 				xSeries[s] = xa;
@@ -8174,6 +8245,7 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 				free(xSeries);
 				free(seriesCounts);
 				q2outputError("plot() kreeg een ongeldige X-reeks.");
+				if(savedLocale!=NULL){setlocale(LC_NUMERIC, savedLocale);free(savedLocale);}
 				return NULL;
 			}
 			for (size_t s = 0; s < validY; s++) {
@@ -8203,6 +8275,7 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 		free(ySeries);
 		free(seriesCounts);
 		q2outputError("plot() kon geen geldige datareeksen vinden.");
+		if(savedLocale!=NULL){setlocale(LC_NUMERIC, savedLocale);free(savedLocale);}
 		return NULL;
 	}
 
@@ -8229,345 +8302,12 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 	// MDH@18DEC2026: support for outputting the image to a file
 	Mstring *_sFilePrefix = NULL;
 	const char* filePrefix = getMapStringOption(opts, "fileprefix", "plot-", &_sFilePrefix, owner);
-  /* replacing:
-	Mstring *_sFile = NULL;
-	const char* outFile = getMapStringOption(opts, "file", "", &_sFile, owner);
-	*/
+
 	bool isBar      = (strcmp(plotType, "bar") == 0);
 	bool isScatter  = (strcmp(plotType, "scatter") == 0);
 	bool connect    = getMapBoolOption(opts, "connect", !isScatter);
 	bool showPoints = getMapBoolOption(opts, "points", !isFunctionPlot && (isScatter || maxN <= 150));
-	/* replacing:
-	// Bepaal of 1-argument vorm of 2/3-argument vorm wordt gebruikt
-	if (arg1 != NULL && (arg2 == NULL || arg2->type == VT_MAP)) {
-		yVal = arg1;
-		if (arg2 != NULL && arg2->type == VT_MAP) opts = arg2->value._map;
-	} else if (arg1 != NULL && arg2 != NULL) {
-		xVal = arg1;
-		yVal = arg2;
-		if (arg3 != NULL && arg3->type == VT_MAP) opts = arg3->value._map;
-	}
 
-	if (yVal == NULL) {
-		q2outputError("plot() verwacht minstens één niet-lege numerieke lijst of array.");
-		return NULL;
-	}
-
-	size_t numSeries = 0;
-	double** xSeries = NULL;
-	double** ySeries = NULL;
-	size_t* seriesCounts = NULL;
-
-	// Geval A: 1 argument met geneste (x, y)-paren: plot(((x1, y1), (x2, y2)))
-	bool isPairList = false;
-	if (xVal == NULL && is2DSeriesValue(yVal)) {
-		Mvalue* firstPair = getCollectionElement(yVal, 0);
-		if (is2DSeriesValue(firstPair) && getCollectionCount(firstPair) == 2) {
-			isPairList = true;
-			size_t rawCount = getCollectionCount(yVal);
-			xSeries = (double**)calloc(rawCount, sizeof(double*));
-			ySeries = (double**)calloc(rawCount, sizeof(double*));
-			seriesCounts = (size_t*)calloc(rawCount, sizeof(size_t));
-
-			for (size_t s = 0; s < rawCount; s++) {
-				Mvalue* pair = getCollectionElement(yVal, s);
-				if (getCollectionCount(pair) >= 2) {
-					size_t nx = 0, ny = 0;
-					double* xa = extractDoubleSeries(getCollectionElement(pair, 0), &nx);
-					double* ya = extractDoubleSeries(getCollectionElement(pair, 1), &ny);
-					size_t n = (nx < ny) ? nx : ny;
-					if (xa != NULL && ya != NULL && n > 0) {
-						xSeries[numSeries] = xa;
-						ySeries[numSeries] = ya;
-						seriesCounts[numSeries] = n;
-						numSeries++;
-					} else {
-						free(xa);
-						free(ya);
-					}
-				}
-			}
-		}
-	}
-
-	// Geval B: Standaard plot(y), plot((y1, y2)), plot(x, y), plot(x, (y1, y2)) of plot((x1, x2), (y1, y2))
-	if (!isPairList) {
-		// 1. Lees eerst de Y-reeksen in
-		size_t rawYCount = is2DSeriesValue(yVal) ? getCollectionCount(yVal) : 1;
-		double** tmpY = (double**)calloc(rawYCount, sizeof(double*));
-		size_t* tmpNY = (size_t*)calloc(rawYCount, sizeof(size_t));
-		size_t validY = 0;
-
-		if (is2DSeriesValue(yVal)) {
-			for (size_t s = 0; s < rawYCount; s++) {
-				size_t cnt = 0;
-				double* arr = extractDoubleSeries(getCollectionElement(yVal, s), &cnt);
-				if (arr != NULL && cnt > 0) {
-					tmpY[validY] = arr;
-					tmpNY[validY] = cnt;
-					validY++;
-				} else {
-					free(arr);
-				}
-			}
-		} else {
-			size_t cnt = 0;
-			double* arr = extractDoubleSeries(yVal, &cnt);
-			if (arr != NULL && cnt > 0) {
-				tmpY[0] = arr;
-				tmpNY[0] = cnt;
-				validY = 1;
-			} else {
-				free(arr);
-			}
-		}
-
-		if (validY == 0) {
-			free(tmpY);
-			free(tmpNY);
-			q2outputError("plot() kon geen geldige Y-datapunten vinden.");
-			return NULL;
-		}
-
-		// 2. Lees X-reeks(en) in (of genereer 1..N)
-		xSeries = (double**)calloc(validY, sizeof(double*));
-		ySeries = tmpY;
-		seriesCounts = (size_t*)calloc(validY, sizeof(size_t));
-
-		if (xVal != NULL && is2DSeriesValue(xVal)) {
-			// Gelijk aantal sublijsten per X en Y: plot((x1, x2), (y1, y2))
-			size_t rawXCount = getCollectionCount(xVal);
-			if (rawXCount != validY) {
-				for (size_t s = 0; s < validY; s++) free(ySeries[s]);
-				free(ySeries);
-				free(tmpNY);
-				free(xSeries);
-				free(seriesCounts);
-				q2outputError("plot(): aantal X-reeksen en Y-reeksen moet gelijk zijn.");
-				return NULL;
-			}
-			for (size_t s = 0; s < validY; s++) {
-				size_t nx = 0;
-				double* xa = extractDoubleSeries(getCollectionElement(xVal, s), &nx);
-				if (xa == NULL || nx == 0) {
-					free(xa);
-					for (size_t k = 0; k < s; k++) free(xSeries[k]);
-					for (size_t k = 0; k < validY; k++) free(ySeries[k]);
-					free(xSeries);
-					free(ySeries);
-					free(tmpNY);
-					free(seriesCounts);
-					q2outputError("plot() kreeg een ongeldige X-subreeks.");
-					return NULL;
-				}
-				xSeries[s] = xa;
-				seriesCounts[s] = (nx < tmpNY[s]) ? nx : tmpNY[s];
-			}
-			numSeries = validY;
-		} else if (xVal != NULL) {
-			// Gedeelde 1D X-reeks voor alle Y-reeksen
-			size_t nx = 0;
-			double* sharedX = extractDoubleSeries(xVal, &nx);
-			if (sharedX == NULL || nx == 0) {
-				free(sharedX);
-				for (size_t s = 0; s < validY; s++) free(ySeries[s]);
-				free(ySeries);
-				free(tmpNY);
-				free(xSeries);
-				free(seriesCounts);
-				q2outputError("plot() kreeg een ongeldige X-reeks.");
-				return NULL;
-			}
-			for (size_t s = 0; s < validY; s++) {
-				size_t n = (nx < tmpNY[s]) ? nx : tmpNY[s];
-				double* copyX = (double*)malloc(sizeof(double) * n);
-				memcpy(copyX, sharedX, sizeof(double) * n);
-				xSeries[s] = copyX;
-				seriesCounts[s] = n;
-			}
-			free(sharedX);
-			numSeries = validY;
-		} else {
-			// Geen X opgegeven: genereer 1..N per Y-reeks
-			for (size_t s = 0; s < validY; s++) {
-				size_t n = tmpNY[s];
-				double* genX = (double*)malloc(sizeof(double) * n);
-				for (size_t i = 0; i < n; i++) genX[i] = (double)(i + 1);
-				xSeries[s] = genX;
-				seriesCounts[s] = n;
-			}
-			numSeries = validY;
-		}
-		free(tmpNY);
-	}
-
-	if (numSeries == 0) {
-		free(xSeries);
-		free(ySeries);
-		free(seriesCounts);
-		q2outputError("plot() kon geen geldige datareeksen vinden.");
-		return NULL;
-	}
-
-	size_t maxN = 0;
-	for (size_t s = 0; s < numSeries; s++) {
-		if (seriesCounts[s] > maxN) maxN = seriesCounts[s];
-	}
-
-	// Hoofdopties & sub-maps voor assen uitlezen
-	Mmap* xAxisMap = getMapSubMap(opts, "x-axis");
-	Mmap* yAxisMap = getMapSubMap(opts, "y-axis");
-
-	Mstring *_sType = NULL, *_sTitle = NULL, *_sColor = NULL;
-	Mstring *_sXTitle = NULL, *_sXJustify = NULL, *_sYTitle = NULL, *_sYJustify = NULL;
-
-	const char* plotType    = getMapStringOption(opts, "type", "line", &_sType, owner);
-	const char* title       = getMapStringOption(opts, "title", "", &_sTitle, owner);
-	const char* singleColor = getMapStringOption(opts, "color", "", &_sColor, owner);
-
-	const char* xLabel      = getMapStringOption(xAxisMap, "title", "", &_sXTitle, owner);
-	const char* xJustify    = getMapStringOption(xAxisMap, "justify", "center", &_sXJustify, owner);
-	const char* yLabel      = getMapStringOption(yAxisMap, "title", "", &_sYTitle, owner);
-	const char* yJustify    = getMapStringOption(yAxisMap, "justify", "center", &_sYJustify, owner);
-
-	bool isBar      = (strcmp(plotType, "bar") == 0);
-	bool isScatter  = (strcmp(plotType, "scatter") == 0);
-	bool connect    = getMapBoolOption(opts, "connect", !isScatter);
-	bool showPoints = getMapBoolOption(opts, "points", isScatter || maxN <= 150);
-
-	const char* palette[] = {
-		"#2563eb", "#dc2626", "#16a34a", "#d97706",
-		"#7c3aed", "#0891b2", "#db2777", "#4b5563"
-	};
-	const size_t paletteSize = sizeof(palette) / sizeof(palette[0]);
-	Mvalue* colorsVal = (opts != NULL) ? getValueOfAttribute(opts, (char*)"colors") : NULL;
-	Mvalue* legendVal = (opts != NULL) ? getValueOfAttribute(opts, (char*)"legend") : NULL;
-
-	// Bereken ruwe min en max over alle reeksen
-	double dataMinX = xSeries[0][0], dataMaxX = xSeries[0][0];
-	double dataMinY = isBar ? 0.0 : ySeries[0][0], dataMaxY = ySeries[0][0];
-
-	for (size_t s = 0; s < numSeries; s++) {
-		for (size_t i = 0; i < seriesCounts[s]; i++) {
-			if (xSeries[s][i] < dataMinX) dataMinX = xSeries[s][i];
-			if (xSeries[s][i] > dataMaxX) dataMaxX = xSeries[s][i];
-			if (ySeries[s][i] < dataMinY) dataMinY = ySeries[s][i];
-			if (ySeries[s][i] > dataMaxY) dataMaxY = ySeries[s][i];
-		}
-	}
-	if (fabs(dataMaxX - dataMinX) < 1e-12) { dataMinX -= 1.0; dataMaxX += 1.0; }
-	if (fabs(dataMaxY - dataMinY) < 1e-12) { dataMinY -= 1.0; dataMaxY += 1.0; }
-
-	// As-grenzen en stapgroottes uit x-axis en y-axis sub-maps
-	double optXMin, optXMax, optXStep, optYMin, optYMax, optYStep;
-	bool hasXMin  = getMapDoubleOption(xAxisMap, "min",  &optXMin);
-	bool hasXMax  = getMapDoubleOption(xAxisMap, "max",  &optXMax);
-	bool hasXStep = getMapDoubleOption(xAxisMap, "step", &optXStep) && optXStep > 0.0;
-	bool hasYMin  = getMapDoubleOption(yAxisMap, "min",  &optYMin);
-	bool hasYMax  = getMapDoubleOption(yAxisMap, "max",  &optYMax);
-	bool hasYStep = getMapDoubleOption(yAxisMap, "step", &optYStep) && optYStep > 0.0;
-
-	double minX = hasXMin ? optXMin : dataMinX;
-	double maxX = hasXMax ? optXMax : dataMaxX;
-	double stepX = hasXStep ? optXStep : computeNiceStep(maxX - minX, 6);
-	if (!hasXMin) minX = floor(minX / stepX) * stepX;
-	if (!hasXMax) maxX = ceil(maxX / stepX) * stepX;
-
-	double minY = hasYMin ? optYMin : dataMinY;
-	double maxY = hasYMax ? optYMax : dataMaxY;
-	double stepY = hasYStep ? optYStep : computeNiceStep(maxY - minY, 5);
-	if (!hasYMin && !isBar) minY = floor(minY / stepY) * stepY;
-	if (!hasYMax) maxY = ceil(maxY / stepY) * stepY;
-
-	if (maxX <= minX) maxX = minX + stepX;
-	if (maxY <= minY) maxY = minY + stepY;
-
-	// SVG dimensies en marges
-	const double W = 640.0, H = 360.0;
-	const double mLeft = 65.0, mRight = 25.0, mTop = (title[0] ? 40.0 : 20.0), mBottom = (xLabel[0] ? 50.0 : 35.0);
-	const double plotW = W - mLeft - mRight;
-	const double plotH = H - mTop - mBottom;
-
-	char* oldLocale = setlocale(LC_NUMERIC, NULL);
-	char* savedLocale = oldLocale ? strdup(oldLocale) : NULL;
-	setlocale(LC_NUMERIC, "C");
-
-	printf("\n\004HTML_START\n");
-	printf("\074svg width=\"%.0f\" height=\"%.0f\" viewBox=\"0 0 %.0f %.0f\" style=\"background:#ffffff;border:1px solid #e5e7eb;border-radius:6px;font-family:sans-serif;\"\076\n", W, H, W, H);
-
-	if (title[0]) {
-		printf("  \074text x=\"%.1f\" y=\"24\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"bold\" fill=\"#111827\"\076", W / 2.0);
-		outputHtmlEscaped(title);
-		printf("\074/text\076\n");
-	}
-
-	double epsY = stepY * 1e-6;
-	for (double valY = minY; valY <= maxY + epsY; valY += stepY) {
-		double cleanY = (fabs(valY) < epsY) ? 0.0 : valY;
-		double frac = (cleanY - minY) / (maxY - minY);
-		double py = mTop + plotH - frac * plotH;
-		printf("  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#f3f4f6\" stroke-width=\"1\"/\076\n", mLeft, py, mLeft + plotW, py);
-		printf("  \074text x=\"%.1f\" y=\"%.1f\" text-anchor=\"end\" font-size=\"11\" fill=\"#6b7280\"\076%.6g\074/text\076\n", mLeft - 8.0, py + 4.0, cleanY);
-	}
-
-	double epsX = stepX * 1e-6;
-	for (double valX = minX; valX <= maxX + epsX; valX += stepX) {
-		double cleanX = (fabs(valX) < epsX) ? 0.0 : valX;
-		double frac = (cleanX - minX) / (maxX - minX);
-		double px = mLeft + frac * plotW;
-		printf("  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#f3f4f6\" stroke-width=\"1\"/\076\n", px, mTop, px, mTop + plotH);
-		printf("  \074text x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\" font-size=\"11\" fill=\"#6b7280\"\076%.6g\074/text\076\n", px, mTop + plotH + 18.0, cleanX);
-	}
-
-	// Hoofdassen
-	printf("  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#9ca3af\" stroke-width=\"1.2\"/\076\n", mLeft, mTop, mLeft, mTop + plotH);
-	printf("  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#9ca3af\" stroke-width=\"1.2\"/\076\n", mLeft, mTop + plotH, mLeft + plotW, mTop + plotH);
-
-	// X-as titel met justify ("left", "center", "right")
-	if (xLabel[0]) {
-		double xPos = mLeft + plotW / 2.0;
-		const char* xAnchor = "middle";
-		if (strcasecmp(xJustify, "left") == 0) {
-			xPos = mLeft;
-			xAnchor = "start";
-		} else if (strcasecmp(xJustify, "right") == 0) {
-			xPos = mLeft + plotW;
-			xAnchor = "end";
-		}
-		printf("  \074text x=\"%.1f\" y=\"%.1f\" text-anchor=\"%s\" font-size=\"12\" fill=\"#374151\"\076", xPos, H - 10.0, xAnchor);
-		outputHtmlEscaped(xLabel);
-		printf("\074/text\076\n");
-	}
-
-	// Y-as titel met justify ("bottom", "center", "top")
-	if (yLabel[0]) {
-		double yPos = mTop + plotH / 2.0;
-		const char* yAnchor = "middle";
-		if (strcasecmp(yJustify, "bottom") == 0) {
-			yPos = mTop + plotH;
-			yAnchor = "start";
-		} else if (strcasecmp(yJustify, "top") == 0) {
-			yPos = mTop;
-			yAnchor = "end";
-		}
-		printf("  \074text x=\"16\" y=\"%.1f\" text-anchor=\"%s\" font-size=\"12\" fill=\"#374151\" transform=\"rotate(-90 16 %.1f)\"\076", yPos, yAnchor, yPos);
-		outputHtmlEscaped(yLabel);
-		printf("\074/text\076\n");
-	}
-	/* replacing:
-	// Opties uitlezen uit optionele Mmap
-	Mstring *_sType = NULL, *_sTitle = NULL, *_sXLab = NULL, *_sYLab = NULL, *_sColor = NULL;
-	const char* plotType = getMapStringOption(opts, "type", "line", &_sType, owner);
-	const char* title    = getMapStringOption(opts, "title", "", &_sTitle, owner);
-	const char* xLabel   = getMapStringOption(opts, "xlabel", "", &_sXLab, owner);
-	const char* yLabel   = getMapStringOption(opts, "ylabel", "", &_sYLab, owner);
-	const char* singleColor = getMapStringOption(opts, "color", "", &_sColor, owner);
-
-	bool isBar      = (strcmp(plotType, "bar") == 0);
-	bool isScatter  = (strcmp(plotType, "scatter") == 0);
-	bool connect    = getMapBoolOption(opts, "connect", !isScatter);
-	bool showPoints = getMapBoolOption(opts, "points", isScatter || maxN <= 150);
-	*/
 	const char* palette[] = {
 		"#2563eb", "#dc2626", "#16a34a", "#d97706",
 		"#7c3aed", "#0891b2", "#db2777", "#4b5563"
@@ -8593,10 +8333,6 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 	}
 	if (dataMinX > dataMaxX) { dataMinX = 0.0; dataMaxX = 1.0; }
 	if (dataMinY > dataMaxY) { dataMinY = -1.0; dataMaxY = 1.0; }
-	/* replacing:
-	double dataMinX = xSeries[0][0], dataMaxX = xSeries[0][0];
-	double dataMinY = isBar ? 0.0 : ySeries[0][0], dataMaxY = ySeries[0][0];
-	*/
 
 	for (size_t s = 0; s < numSeries; s++) {
 		for (size_t i = 0; i < seriesCounts[s]; i++) {
@@ -8618,11 +8354,25 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 	bool hasYMax  = getMapDoubleOption(opts, "ymax",  &optYMax);
 	bool hasYStep = getMapDoubleOption(opts, "ystep", &optYStep) && optYStep > 0.0;
 
-	double minX = hasXMin ? optXMin : dataMinX;
-	double maxX = hasXMax ? optXMax : dataMaxX;
-	double stepX = hasXStep ? optXStep : computeNiceStep(maxX - minX, 6);
-	if (!hasXMin) minX = floor(minX / stepX) * stepX;
-	if (!hasXMax) maxX = ceil(maxX / stepX) * stepX;
+	// MDH@20DEC2026: x-axis and y-axis options should take precedence BUT WHEN INCLUDED ERROR
+	if (xAxisMap != NULL) {
+		double tmpVal;
+		if (getMapDoubleOption(xAxisMap, "min",  &tmpVal)) { optXMin = tmpVal; hasXMin = true; }
+		if (getMapDoubleOption(xAxisMap, "max",  &tmpVal)) { optXMax = tmpVal; hasXMax = true; }
+		if (getMapDoubleOption(xAxisMap, "step", &tmpVal) && tmpVal > 0.0) { optXStep = tmpVal; hasXStep = true; }
+	}
+	if (yAxisMap != NULL) {
+		double tmpVal;
+		if (getMapDoubleOption(yAxisMap, "min",  &tmpVal)) { optYMin = tmpVal; hasYMin = true; }
+		if (getMapDoubleOption(yAxisMap, "max",  &tmpVal)) { optYMax = tmpVal; hasYMax = true; }
+		if (getMapDoubleOption(yAxisMap, "step", &tmpVal) && tmpVal > 0.0) { optYStep = tmpVal; hasYStep = true; }
+	}
+
+	double minX=(hasXMin?optXMin:dataMinX);
+	double maxX=(hasXMax?optXMax:dataMaxX);
+	double stepX=(hasXStep?optXStep:computeNiceStep(maxX- minX,6));
+	if(!hasXMin)minX=floor(minX/stepX)*stepX;
+	if(!hasXMax)maxX=ceil(maxX/stepX)*stepX;
 
 	double minY = hasYMin ? optYMin : dataMinY;
 	double maxY = hasYMax ? optYMax : dataMaxY;
@@ -8633,32 +8383,28 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 	if (maxX <= minX) maxX = minX + stepX;
 	if (maxY <= minY) maxY = minY + stepY;
 
+	// MDH@20DEC2026: support for pi labels
+	Mstring *_sXFormat = NULL;
+	const char* xFormat = getMapStringOption(xAxisMap, "format", "auto", &_sXFormat, owner);
+	bool xPiFormat=(strcasecmp(xFormat, "pi")==0);
+	if ((!xPiFormat) && hasXStep && (strcasecmp(xFormat, "auto") == 0)) {
+		// Automatische detectie als x-axis step een nette breuk van PI is (bijv. PI/6, PI/4, PI/2, PI)
+		double ratio = stepX / M_PI;
+		for (int d = 1; d <= 12; d++) {
+			double scaled = ratio * d;
+			if (fabs(scaled - round(scaled)) < 1e-5 && llround(scaled) != 0) {
+				xPiFormat = true;
+				break;
+			}
+		}
+	}
+
 	// SVG dimensies en marges
 	const double W = 640.0, H = 360.0;
 	const double mLeft = 65.0, mRight = 25.0, mTop = (title[0] ? 40.0 : 20.0), mBottom = (xLabel[0] ? 50.0 : 35.0);
 	const double plotW = W - mLeft - mRight;
 	const double plotH = H - mTop - mBottom;
 
-	char* oldLocale = setlocale(LC_NUMERIC, NULL);
-	char* savedLocale = oldLocale ? strdup(oldLocale) : NULL;
-	setlocale(LC_NUMERIC, "C");
-	/* removing:
-	// 1. Indien "file" is opgegeven in options, schrijf de SVG direct naar schijf
-	if (outFile[0]) {
-		FILE* fp = fopen(outFile, "w");
-		if (fp != NULL) {
-			writePlotSvgToStream(fp, W, H, mLeft, mTop, plotW, plotH,
-				title, xLabel, xJustify, yLabel, yJustify,
-				minX, maxX, stepX, minY, maxY, stepY,
-				numSeries, xSeries, ySeries, seriesCounts,
-				isBar, isScatter, connect, showPoints,
-				singleColor, colorsVal, legendVal, palette, paletteSize, owner);
-			fclose(fp);
-		} else {
-			q2outputMessage(M_ERROR_PREFIX, "Kan plot niet opslaan naar bestand '%s'.", outFile);
-		}
-	}
-	*/
 	// 2. Render in Jupyter met een pure HTML <a download> knop (werkt ondanks JupyterLab's JS-sanitizer)
 	char* svgBuf = NULL;
 	size_t svgLen = 0;
@@ -8668,7 +8414,7 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 			title, xLabel, xJustify, yLabel, yJustify,
 			minX, maxX, stepX, minY, maxY, stepY,
 			numSeries, xSeries, ySeries, seriesCounts,
-			isBar, isScatter, connect, showPoints,
+			isBar, isScatter, connect, showPoints, xPiFormat,
 			singleColor, colorsVal, legendVal, palette, paletteSize, owner);
 		fclose(memStream);
 	}
@@ -8691,284 +8437,12 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 		       "Opslaan als SVG\074/a\076\n");
 		printf("  \074/div\076\n");
 		free(svgBuf);
-		/*
-		printf("  \074div style=\"margin-top:6px;text-align:right;font-family:sans-serif;\"\076\n");
-		Mstring* _timestamp=(outFile[0]?NULL:owned_string(_getTimestamp("%Y%m%d-%H%M%S"),owner)); // MDH@18DEC2026: put a timestamp in it
-		Mstring* _plotfileName=(_timestamp?owned_string(_getString("plot-"),owner):NULL);
-		if(_plotfileName){
-			string_append(_plotfileName,string(_timestamp));
-			string_append(_plotfileName,".svg");
-			printf("    \074a download=\"%s\" href=\"data:image/svg+xml;base64,", string(_plotfileName));
-			FREE_STRING(_plotfileName,owner);
-		}else
-			printf("    \074a download=\"%s\" href=\"data:image/svg+xml;base64,", outFile);
-		if(_timestamp)FREE_STRING(_timestamp,owner);
-		*/
-		/* replacing:
-		Mstring* _timestamp=(outFile[0]?NULL:owned_string(_getTimestamp("%Y%m%d-%H%M%S"),owner)); // MDH@18DEC2026: put a timestamp in it
-		Mstring* _plotfileName=(_timestamp?owned_string(_getString("'plot"),owner):NULL);
-		if(_plotfileName){
-			string_append(_plotfileName,string(_timestamp));
-			string_append(_plotfileName,".svg");
-			output("Plot filename '%s'.",string(_plotfileName));
-			printf("    \074a download=\"%s\" href=\"data:image/svg+xml;base64,", string(_plotfileName));
-			FREE_STRING(_plotfileName,owner);
-		}else
-			printf("    \074a download=\"%s\" href=\"data:image/svg+xml;base64,", outFile);
-		if(_timestamp)FREE_STRING(_timestamp,owner);
-		outputBase64ToStdout((const unsigned char*)svgBuf, svgLen);
-		printf("\" style=\"display:inline-block;font-size:11px;padding:3px 10px;border:1px solid #d1d5db;border-radius:4px;background:#f9fafb;color:#374151;text-decoration:none;\"\076"
-		       "Opslaan als SVG\074/a\076\n");
-		printf("  \074/div\076\n");
-		free(svgBuf);
-		*/
 	}
 	printf("\074/div\076\n\004HTML_END\n");
-	/* replacing:
-	// 2. Render in Jupyter met ingebouwde SVG en PNG (2x retina) downloadknopjes
-	printf("\n\004HTML_START\n");
-	printf("\074div style=\"display:inline-block;\"\076\n");
-	writePlotSvgToStream(stdout, W, H, mLeft, mTop, plotW, plotH,
-		title, xLabel, xJustify, yLabel, yJustify,
-		minX, maxX, stepX, minY, maxY, stepY,
-		numSeries, xSeries, ySeries, seriesCounts,
-		isBar, isScatter, connect, showPoints,
-		singleColor, colorsVal, legendVal, palette, paletteSize, owner);
 
-	printf("  \074div style=\"margin-top:4px;text-align:right;font-family:sans-serif;\"\076\n");
-	printf("    \074button style=\"font-size:11px;padding:3px 8px;margin-right:4px;border:1px solid #d1d5db;border-radius:4px;background:#f9fafb;color:#374151;cursor:pointer;\" "
-	       "onclick=\"var s=this.parentNode.previousElementSibling;var b=new Blob([new XMLSerializer().serializeToString(s)],{type:'image/svg+xml'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='plot.svg';a.click();\"\076"
-	       "Opslaan als SVG\074/button\076\n");
-	printf("    \074button style=\"font-size:11px;padding:3px 8px;border:1px solid #d1d5db;border-radius:4px;background:#f9fafb;color:#374151;cursor:pointer;\" "
-	       "onclick=\"var s=this.parentNode.previousElementSibling;var u='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(s));var i=new Image();i.onload=function(){var c=document.createElement('canvas');c.width=s.viewBox.baseVal.width*2;c.height=s.viewBox.baseVal.height*2;var g=c.getContext('2d');g.scale(2,2);g.drawImage(i,0,0);var a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='plot.png';a.click();};i.src=u;\"\076"
-	       "Opslaan als PNG\074/button\076\n");
-	printf("  \074/div\076\n");
-	printf("\074/div\076\n\004HTML_END\n");
-	*/
-	/* replacing:
-	printf("\n\004HTML_START\n");
-	printf("<svg width=\"%.0f\" height=\"%.0f\" viewBox=\"0 0 %.0f %.0f\" style=\"background:#ffffff;border:1px solid #e5e7eb;border-radius:6px;font-family:sans-serif;\">\n", W, H, W, H);
-
-	if (title[0]) {
-		printf("  <text x=\"%.1f\" y=\"24\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"bold\" fill=\"#111827\">", W / 2.0);
-		outputHtmlEscaped(title);
-		printf("</text>\n");
-	}
-
-	double epsY = stepY * 1e-6;
-	for (double valY = minY; valY <= maxY + epsY; valY += stepY) {
-		double cleanY = (fabs(valY) < epsY) ? 0.0 : valY;
-		double frac = (cleanY - minY) / (maxY - minY);
-		double py = mTop + plotH - frac * plotH;
-		printf("  <line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#f3f4f6\" stroke-width=\"1\"/>\n", mLeft, py, mLeft + plotW, py);
-		printf("  <text x=\"%.1f\" y=\"%.1f\" text-anchor=\"end\" font-size=\"11\" fill=\"#6b7280\">%.6g</text>\n", mLeft - 8.0, py + 4.0, cleanY);
-	}
-
-	double epsX = stepX * 1e-6;
-	for (double valX = minX; valX <= maxX + epsX; valX += stepX) {
-		double cleanX = (fabs(valX) < epsX) ? 0.0 : valX;
-		double frac = (cleanX - minX) / (maxX - minX);
-		double px = mLeft + frac * plotW;
-		printf("  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#f3f4f6\" stroke-width=\"1\"/\076\n", px, mTop, px, mTop + plotH);
-		printf("  \074text x=\"%.1f\" y=\"%.1f\" text-anchor=\"middle\" font-size=\"11\" fill=\"#6b7280\"\076%.6g\074/text\076\n", px, mTop + plotH + 18.0, cleanX);
-	}
-
-	// Hoofdassen
-	// Buitenste kaderlijnen (links en onder voor de ticks)
-	printf("  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#9ca3af\" stroke-width=\"1.2\"/\076\n", mLeft, mTop, mLeft, mTop + plotH);
-	printf("  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#9ca3af\" stroke-width=\"1.2\"/\076\n", mLeft, mTop + plotH, mLeft + plotW, mTop + plotH);
-
-	// Doorlopende X- en Y-assen bij 0 indien 0 binnen het bereik valt
-	if (minY < 0.0 && maxY > 0.0) {
-		double zeroY = mTop + plotH - ((0.0 - minY) / (maxY - minY)) * plotH;
-		printf("  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#4b5563\" stroke-width=\"1.3\"/\076\n", mLeft, zeroY, mLeft + plotW, zeroY);
-	}
-	if (minX < 0.0 && maxX > 0.0) {
-		double zeroX = mLeft + ((0.0 - minX) / (maxX - minX)) * plotW;
-		printf("  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"#4b5563\" stroke-width=\"1.3\"/\076\n", zeroX, mTop, zeroX, mTop + plotH);
-	}
-
-	// Clip-pad zodat extreme functiewaarden (zoals bij tan/asymptoten) binnen het plotgebied blijven
-	printf("  \074defs\076\074clipPath id=\"plot-clip\"\076\074rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\"/\076\074/clipPath\076\074/defs\076\n", mLeft, mTop, plotW, plotH);
-
-	// As-labels
-	// X-as titel met anchor/justify ("start"/"left", "middle"/"center", "end"/"right")
-	if (xLabel[0]) {
-		double xPos = mLeft + plotW / 2.0;
-		const char* xAnchor = "middle";
-		if (strcasecmp(xJustify, "start") == 0 || strcasecmp(xJustify, "left") == 0) {
-			xPos = mLeft;
-			xAnchor = "start";
-		} else if (strcasecmp(xJustify, "end") == 0 || strcasecmp(xJustify, "right") == 0) {
-			xPos = mLeft + plotW;
-			xAnchor = "end";
-		}
-		printf("  \074text x=\"%.1f\" y=\"%.1f\" text-anchor=\"%s\" font-size=\"12\" fill=\"#374151\"\076", xPos, H - 10.0, xAnchor);
-		outputHtmlEscaped(xLabel);
-		printf("\074/text\076\n");
-	}
-
-	// Y-as titel met anchor/justify ("start"/"bottom", "middle"/"center", "end"/"top")
-	if (yLabel[0]) {
-		double yPos = mTop + plotH / 2.0;
-		const char* yAnchor = "middle";
-		if (strcasecmp(yJustify, "start") == 0 || strcasecmp(yJustify, "bottom") == 0) {
-			yPos = mTop + plotH;
-			yAnchor = "start";
-		} else if (strcasecmp(yJustify, "end") == 0 || strcasecmp(yJustify, "top") == 0) {
-			yPos = mTop;
-			yAnchor = "end";
-		}
-		printf("  \074text x=\"16\" y=\"%.1f\" text-anchor=\"%s\" font-size=\"12\" fill=\"#374151\" transform=\"rotate(-90 16 %.1f)\"\076", yPos, yAnchor, yPos);
-		outputHtmlEscaped(yLabel);
-		printf("\074/text\076\n");
-	}
-
-	// Teken elke reeks (binnen plot-clip, met NaN- en asymptoot-onderbrekingen)
-	printf("  \074g clip-path=\"url(#plot-clip)\"\076\n");
-	double spanY = maxY - minY;
-
-	for (size_t s = 0; s < numSeries; s++) {
-		size_t n = seriesCounts[s];
-		Mstring* _customColStr = NULL;
-		const char* seriesColor = palette[s % paletteSize];
-		if (singleColor[0] && numSeries == 1) {
-			seriesColor = singleColor;
-		} else if (colorsVal != NULL) {
-			Mvalue* cEl = getCollectionElement(colorsVal, s);
-			if (cEl != NULL) {
-				_customColStr = owned_string(_getValueText(cEl, true, false), owner);
-				if (_customColStr != NULL && string(_customColStr)[0]) {
-					seriesColor = string(_customColStr);
-				}
-			}
-		}
-
-		if (isBar) {
-			double slotW = plotW / (double)n;
-			double groupW = slotW * 0.75;
-			double barW = groupW / (double)numSeries;
-			double zeroY = mTop + plotH - ((0.0 - minY) / (maxY - minY)) * plotH;
-			for (size_t i = 0; i < n; i++) {
-				if (isnan(ySeries[s][i]) || isinf(ySeries[s][i])) continue;
-				double px = mLeft + i * slotW + (slotW - groupW) / 2.0 + s * barW;
-				double py = mTop + plotH - ((ySeries[s][i] - minY) / (maxY - minY)) * plotH;
-				double top = (py < zeroY) ? py : zeroY;
-				double barH = fabs(zeroY - py);
-				printf("    \074rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"%s\" rx=\"2\"/\076\n",
-				       px, top, barW, barH, seriesColor);
-			}
-		} else {
-			if (connect && n > 1) {
-				bool polyOpen = false;
-				size_t polyPts = 0;
-				double prevY = 0.0;
-
-				for (size_t i = 0; i < n; i++) {
-					double xv = xSeries[s][i];
-					double yv = ySeries[s][i];
-					bool valid = !isnan(xv) && !isinf(xv) && !isnan(yv) && !isinf(yv)
-					             && yv >= (minY - spanY * 5.0) && yv <= (maxY + spanY * 5.0);
-
-					// Detecteer verticale asymptoot (tekenwisseling met een sprong > 50% van de Y-as hoogte)
-					// Detecteer verticale asymptoot (tekenwisseling met een sprong > 15% van de Y-as hoogte)
-					bool asymptote = false;
-					if (valid && polyOpen) {
-						double jump = fabs(yv - prevY);
-						if (jump > spanY * 0.15 && ((yv > 0.0 && prevY < 0.0) || (yv < 0.0 && prevY > 0.0))) {
-							asymptote = true;
-						}
-					}
-					if (!valid || asymptote) {
-						if (polyOpen) {
-							printf("\"/\076\n");
-							polyOpen = false;
-							polyPts = 0;
-						}
-						if (!valid) continue;
-					}
-
-					if (!polyOpen) {
-						printf("    \074polyline fill=\"none\" stroke=\"%s\" stroke-width=\"2\" points=\"", seriesColor);
-						polyOpen = true;
-						polyPts = 0;
-					}
-					double px = mLeft + ((xv - minX) / (maxX - minX)) * plotW;
-					double py = mTop + plotH - ((yv - minY) / (maxY - minY)) * plotH;
-					printf("%.1f,%.1f ", px, py);
-					polyPts++;
-					prevY = yv;
-				}
-				if (polyOpen) {
-					printf("\"/\076\n");
-				}
-			}
-			if (showPoints) {
-				double r = (!connect || isScatter) ? 4.0 : 2.5;
-				for (size_t i = 0; i < n; i++) {
-					double xv = xSeries[s][i];
-					double yv = ySeries[s][i];
-					if (isnan(xv) || isinf(xv) || isnan(yv) || isinf(yv)) continue;
-					double px = mLeft + ((xv - minX) / (maxX - minX)) * plotW;
-					double py = mTop + plotH - ((yv - minY) / (maxY - minY)) * plotH;
-					printf("    \074circle cx=\"%.1f\" cy=\"%.1f\" r=\"%.1f\" fill=\"%s\"/\076\n",
-					       px, py, r, seriesColor);
-				}
-			}
-		}
-
-		if (_customColStr != NULL) FREE_STRING(_customColStr, owner);
-	}
-	printf("  \074/g\076\n");
-	// Legenda tekenen indien "legend" is meegegeven
-	if (legendVal != NULL && getCollectionCount(legendVal) > 0) {
-		size_t legCount = getCollectionCount(legendVal);
-		if (legCount > numSeries) legCount = numSeries;
-		double legW = 135.0;
-		double legH = 12.0 + legCount * 20.0;
-		double legX = mLeft + plotW - legW - 10.0;
-		double legY = mTop + 10.0;
-
-		printf("  \074rect x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" fill=\"#ffffff\" fill-opacity=\"0.9\" stroke=\"#d1d5db\" rx=\"4\"/\076\n",
-		       legX, legY, legW, legH);
-
-		for (size_t s = 0; s < legCount; s++) {
-			const char* seriesColor = palette[s % paletteSize];
-			Mstring* _customColStr = NULL;
-			if (colorsVal != NULL) {
-				Mvalue* cEl = getCollectionElement(colorsVal, s);
-				if (cEl != NULL) {
-					_customColStr = owned_string(_getValueText(cEl, false, false), owner);
-					if (_customColStr != NULL && string(_customColStr)[0]) seriesColor = string(_customColStr);
-				}
-			}
-
-			double rowY = legY + 18.0 + s * 20.0;
-			printf("  \074line x1=\"%.1f\" y1=\"%.1f\" x2=\"%.1f\" y2=\"%.1f\" stroke=\"%s\" stroke-width=\"2.5\"/\076\n",
-			       legX + 10.0, rowY - 4.0, legX + 26.0, rowY - 4.0, seriesColor);
-			printf("  \074circle cx=\"%.1f\" cy=\"%.1f\" r=\"3\" fill=\"%s\"/\076\n", legX + 18.0, rowY - 4.0, seriesColor);
-
-			Mvalue* lEl = getCollectionElement(legendVal, s);
-			Mstring* _legTxt = (lEl != NULL) ? owned_string(_getValueText(lEl, true, false), owner) : NULL;
-			printf("  \074text x=\"%.1f\" y=\"%.1f\" font-size=\"11\" fill=\"#374151\"\076", legX + 34.0, rowY);
-			if (_legTxt != NULL) {
-				outputHtmlEscaped(string(_legTxt));
-				FREE_STRING(_legTxt, owner);
-			}
-			printf("\074/text\076\n");
-
-			if (_customColStr != NULL) FREE_STRING(_customColStr, owner);
-		}
-	}
-
-	printf("\074/svg\076\n\004HTML_END\n");
-	*/
 	fflush(stdout);
 
-	if (savedLocale != NULL) {
-		setlocale(LC_NUMERIC, savedLocale);
-		free(savedLocale);
-	}
+	if(savedLocale!=NULL){setlocale(LC_NUMERIC, savedLocale);free(savedLocale);}
 
 	if (_sType)     FREE_STRING(_sType, owner);
 	if (_sTitle)    FREE_STRING(_sTitle, owner);
@@ -8978,6 +8452,7 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {
 	if (_sYTitle)   FREE_STRING(_sYTitle, owner);
 	if (_sYJustify) FREE_STRING(_sYJustify, owner);
 	if (_sFilePrefix) FREE_STRING(_sFilePrefix, owner); // MDH@18DEC2026
+	if (_sXFormat) FREE_STRING(_sXFormat, owner); // MDH@20DEC2026
 
 	for (size_t s = 0; s < numSeries; s++) {
 		free(xSeries[s]);
