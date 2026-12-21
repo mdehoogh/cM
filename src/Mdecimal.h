@@ -105,7 +105,7 @@ long long isDecimalZero(Mdecimal const * const decimal);
 long long isDecimalOne(Mdecimal const * const decimal);
 
 Mstring* _getDecimalJSON(Mdecimal const * const _decimal);
-Mdecimal* _getJSONDecimal(Mstring const * const _decimalJSON);
+/////Mdecimal* _getJSONDecimal(Mstring const * const _decimalJSON);
 
 void outputDecimalStatus(uint32_t status);
 

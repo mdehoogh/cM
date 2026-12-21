@@ -17228,7 +17228,7 @@ bool shellInitialized(char const * const settingCharacters,char const * const lo
 			if(!registerFunction(_Menvironment,owner,"empty",(Function*)Mempty,1,(char*[]){"(any)"},NULL)
 			||!registerFunction(_Menvironment,owner,"clear",(Function*)Mclear,1,(char*[]){"(any)"},NULL)){
 				q2outputError("Failed to register the empty and clear function");
-				return false;
+				return NULL;
 			}
 
 			//reportNumberOfAllocations("shellInitialized 25");
@@ -17454,6 +17454,16 @@ bool shellInitialized(char const * const settingCharacters,char const * const lo
 					!registerFunction(_Menvironment,owner,"normalizedrational",(Function*)MnormalizeRational,1,(char*[]){"(q)rational(s)"},NULL))
 				q2outputError("Failed to register the normalize rationals functions");
 		}
+
+		if(!registerFunction(_Menvironment,owner,"JSON",(Function*)MtoJSON,1,(char*[]){"value"},NULL)
+				||!registerFunction(_Menvironment,owner,"parseJSON",(Function*)MfromJSON,1,(char*[]){"json(text)"},NULL)
+				||!registerFunction(_Menvironment,owner,"writeJSON",(Function*)MwriteJSON,2,(char*[]){"path(text)","value"},NULL)
+				||!registerFunction(_Menvironment,owner,"readJSON",(Function*)MreadJSON,1,(char*[]){"path(text)"},NULL)){
+			q2outputError("Failed to register the JSON, parseJSON, readJSON and writeJSON function");
+			return NULL;
+		}
+
+
 	}
 
 	//reportNumberOfAllocations("shellInitialized 100");

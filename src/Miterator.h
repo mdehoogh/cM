@@ -13,7 +13,6 @@ typedef struct Msequenceelement{
 	Mvalue* value;
 }Msequenceelement;
 
-
 typedef Msequenceelement (*Next)(void * const iterator);
 typedef unsigned long long (*NextIndex)(void * const iterator);
 

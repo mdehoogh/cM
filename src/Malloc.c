@@ -560,8 +560,8 @@ static uint8_t replaceAllocationAtIndex(Malloc const * const _alloc,allocationin
  * @brief the (module local) names of the modules in the same order as the abbreviations stored in MODULES
  *
  */
-static char const * const MODULE_NAMES[]={"Moutput","Mmessage","Malloc","Mchars","Mstring","Mjson","Msettings","Mtoken","Mmemory","Mexecution","Mbiginteger","Mrational","Mdecimal","Mvalue",
-	"Msystem","Mtime","Miterator","Marray","Mlist","Moperations","Mmatrix","Mlocale","Mfunctions","Menvironment","Mshell","Mcolors","Msession","M"};
+static char const * const MODULE_NAMES[]={"Moutput","Mmessage","Mallocai","Mchars","Mstring","Mjson","Msettings","Mtoken","Mmemory","Mexecution","Mbiginteger","Mrational","Mdecimal","Mvalue",
+	"Mjsonai","Msystem","Mtime","Miterator","Marray","Mlist","Moperations","Mmatrix","Mlocale","Mfunctions","Menvironment","Mshell","Mcolors","Msession","M"};
 /**
  * @brief returns the name of module with id \p module
  *
