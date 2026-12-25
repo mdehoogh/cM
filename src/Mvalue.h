@@ -229,6 +229,7 @@ typedef struct Mmap{
 	Mmapelement* _first;
 	Mmapelement* _last;
 	bool weak:1;
+	bool is_csv:1; // MDH@25DEC2026: as requested by Google AI to mark CSV tables (although we might use valuetype)
 	// replacing: bool immutable:1;
 }Mmap;
 

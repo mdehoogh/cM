@@ -121,7 +121,7 @@ Mvalue* Mlgroup(Mvalue* _listValue,Mvalue* _functionValue);
 Mvalue* Mcorr(Mvalue* _sequence1Value,Mvalue* _sequence2Value);
 Mvalue* Mstats(Mvalue* _sequenceValue);
 
-Mvalue* Moutputtable(Mvalue* tableValue);
+// MDH@25DEC2026: moved over to M.c Mvalue* Moutputtable(Mvalue* tableValue);
 
 void outputCommandToken(uint16_t tokenIndex,Mtoken const * const token);
 void outputCommandInfo(Mcommand const * const _command);

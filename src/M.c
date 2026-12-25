@@ -7464,6 +7464,232 @@ static bool is2DTableList(Mlist const * const list){
 	return (first!=NULL&&(first->type==VT_LIST||first->type==VT_ARRAY));
 }
 
+/*  MDH@25DEC2026 printing CSV table data
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdbool.h>
+
+// Hulpfunctie om HTML-tekens veilig te printen naar stdout
+static void print_html_escaped(const char *str) {
+    if (!str) return;
+    for (const char *p = str; *p; p++) {
+        switch (*p) {
+            case '&':  fputs("&amp;", stdout);  break;
+            case '<':  fputs("&lt;", stdout);   break;
+            case '>':  fputs("&gt;", stdout);   break;
+            case '"':  fputs("&quot;", stdout); break;
+            case '\'': fputs("&#39;", stdout);  break;
+            default:   putchar(*p);             break;
+        }
+    }
+}
+
+// Voorbeeld hoe table(df) in C de HTML opbouwt voor Jupyter (-J)
+void render_csv_map_html(Mmap *df, size_t max_rows) {
+    // 1. Controleer of dit een CSV/DataFrame map is
+    MValue *type_val = mmap_get(df, "__type");
+    if (!type_val || !is_string(type_val) || strcmp(as_string(type_val), "csv") != 0) {
+        fprintf(stderr, "Fout: object is geen CSV-tabel.\n");
+        return;
+    }
+
+    // 2. Haal de kolomvolgorde op uit "__columns" (Marray van strings)
+    MValue *cols_val = mmap_get(df, "__columns");
+    if (!cols_val || !is_array(cols_val)) {
+        fprintf(stderr, "Fout: kolommetadata ontbreekt.\n");
+        return;
+    }
+    Marray *cols = as_array(cols_val);
+    size_t num_cols = cols->count;
+    if (num_cols == 0) return;
+
+    // Bepaal het aantal rijen op basis van de eerste kolom-array
+    const char *first_col_name = as_string(cols->items[0]);
+    Marray *first_col = as_array(mmap_get(df, first_col_name));
+    size_t total_rows = first_col ? first_col->count : 0;
+    size_t display_rows = (total_rows > max_rows) ? max_rows : total_rows;
+
+    // 3. Start Jupyter HTML blok
+    fputs("\x04HTML_START", stdout);
+    fputs("<div style=\"overflow-x:auto;font-family:system-ui,-apple-system,sans-serif;font-size:13px;margin:6px 0;\">", stdout);
+    fputs("<table style=\"border-collapse:collapse;border:1px solid #d1d5db;text-align:left;\">", stdout);
+
+    // Header (<thead>)
+    fputs("<thead><tr style=\"background-color:#f3f4f6;border-bottom:2px solid #d1d5db;\">", stdout);
+    for (size_t c = 0; c < num_cols; c++) {
+        const char *col_name = as_string(cols->items[c]);
+        fputs("<th style=\"padding:6px 12px;font-weight:600;color:#111827;white-space:nowrap;\">", stdout);
+        print_html_escaped(col_name);
+        fputs("</th>", stdout);
+    }
+    fputs("</tr></thead>", stdout);
+
+    // Body (<tbody>)
+    fputs("<tbody>", stdout);
+    for (size_t r = 0; r < display_rows; r++) {
+        const char *bg = (r % 2 == 1) ? "background-color:#f9fafb;" : "";
+        printf("<tr style=\"border-bottom:1px solid #e5e7eb;%s\">", bg);
+
+        for (size_t c = 0; c < num_cols; c++) {
+            const char *col_name = as_string(cols->items[c]);
+            MValue* col_val = mmap_get(df, col_name);
+            Marray* col_arr = col_val ? as_array(col_val) : NULL;
+
+            fputs("<td style=\"padding:5px 12px;color:#374151;white-space:nowrap;\">", stdout);
+            if (col_arr && r < col_arr->count) {
+                // Zet het MValue element om naar string (getal, tekst, bool, null)
+                char *cell_str = mvalue_to_string(col_arr->items[r]);
+                print_html_escaped(cell_str);
+                free(cell_str);
+            }
+            fputs("</td>", stdout);
+        }
+        fputs("</tr>", stdout);
+    }
+    fputs("</tbody></table>", stdout);
+
+    // Voettekst met afmetingen
+    printf("<div style=\"font-size:11px;color:#6b7280;margin-top:4px;\">", stdout);
+    if (total_rows > display_rows) {
+        printf("Toont %zu van de %zu rijen &times; %zu kolommen", display_rows, total_rows, num_cols);
+    } else {
+        printf("%zu rijen &times; %zu kolommen", total_rows, num_cols);
+    }
+    fputs("</div></div>\x04HTML_END", stdout);
+    fflush(stdout);
+}
+*/
+// Hulpfunctie om HTML-tekens veilig naar stdout te schrijven
+static void _outputHtmlEscaped(const unsigned char *str) {
+	if (!str) return;
+	for (const unsigned char *p = str; *p; p++) {
+		switch (*p) {
+			case '&':  fputs("&amp;", stdout);  break;
+			case '<':  fputs("&lt;", stdout);   break;
+			case '>':  fputs("&gt;", stdout);   break;
+			case '"':  fputs("&quot;", stdout); break;
+			case '\'': fputs("&#39;", stdout);  break;
+			default:   putchar(*p);             break;
+		}
+	}
+}
+
+// Hulpfunctie om te bepalen of een cel rechts uitgelijnd moet worden (getallen)
+static bool _isNumericValuetype(Mvaluetype type) {
+	return (type == VT_INTEGER || type == VT_BIGINTEGER ||
+	        type == VT_DECIMAL || type == VT_RATIONAL || type == VT_FLOAT);
+}
+
+// Hulpfunctie om het aantal rijen uit de eerste kolom (VT_ARRAY of VT_LIST) te halen
+static unsigned long long _getMapColumnRowCount(Mvalue const * const colVal) {
+	if (!colVal) return 0;
+	if (colVal->type == VT_ARRAY && colVal->value._array && colVal->value._array->elements) {
+		return colVal->value._array->elements->count;
+	}
+	if (colVal->type == VT_LIST && colVal->value._list) {
+		return colVal->value._list->numberOfElements;
+	}
+	return 0;
+}
+
+/**
+ * @brief Rendert een Mmap (met is_csv == true) als HTML-tabel voor Jupyter (-J)
+ */
+void _outputMapAsHtmlTable(Mmap const * const df, unsigned long long maxRows) {DECLARE_OWNER(__LINE__);
+	if (!df || !df->is_csv || !df->_first || !df->_first->_variable) return;
+
+	unsigned long long numCols = df->numberOfElements;
+	unsigned long long totalRows = _getMapColumnRowCount(df->_first->_variable->_value);
+	unsigned long long displayRows = (totalRows > maxRows) ? maxRows : totalRows;
+
+	// Cursors voor het geval kolommen als VT_LIST zijn opgeslagen (voorkomt O(N^2) doorlopen)
+	Mlistelement **listCursors = (Mlistelement**)calloc((size_t)numCols, sizeof(Mlistelement*));
+	if (!listCursors) return;
+
+	// 1. Start Jupyter HTML blok
+	fputs("\x04HTML_START", stdout);
+	fputs("<div style=\"overflow-x:auto;font-family:system-ui,-apple-system,sans-serif;font-size:13px;margin:6px 0;\">", stdout);
+	fputs("<table style=\"border-collapse:collapse;border:1px solid #d1d5db;text-align:left;\">", stdout);
+
+	// 2. Tabelkop (<thead>) met kolomnamen en list-cursors initialiseren
+	fputs("<thead><tr style=\"background-color:#f3f4f6;border-bottom:2px solid #d1d5db;\">", stdout);
+	Mmapelement *el = df->_first;
+	unsigned long long colIdx = 0;
+	while (el) {
+		Mvariable *var = el->_variable;
+		fputs("<th style=\"padding:6px 12px;font-weight:600;color:#111827;white-space:nowrap;\">", stdout);
+		if (var && var->_name) {
+			_outputHtmlEscaped(var->_name->chars);
+		}
+		fputs("</th>", stdout);
+
+		if (var && var->_value && var->_value->type == VT_LIST && var->_value->value._list) {
+			listCursors[colIdx] = var->_value->value._list->_first;
+		}
+		el = el->_next;
+		colIdx++;
+	}
+	fputs("</tr></thead>", stdout);
+
+	// 3. Tabelrijen (<tbody>)
+	fputs("<tbody>", stdout);
+	for (unsigned long long r = 0; r < displayRows; r++) {
+		const char *rowBg = (r % 2 == 1) ? "background-color:#f9fafb;" : "";
+		printf("<tr style=\"border-bottom:1px solid #e5e7eb;%s\">", rowBg);
+
+		el = df->_first;
+		colIdx = 0;
+		while (el) {
+			Mvalue *colVal = el->_variable ? el->_variable->_value : NULL;
+			Mvalue *cellVal = NULL;
+
+			if (colVal) {
+				if (colVal->type == VT_ARRAY && colVal->value._array && colVal->value._array->elements) {
+					Marrayelements *elems = colVal->value._array->elements;
+					if (r < elems->count) {
+						cellVal = elems->values[r];
+					}
+				} else if (colVal->type == VT_LIST && listCursors[colIdx]) {
+					cellVal = listCursors[colIdx]->_value;
+					listCursors[colIdx] = listCursors[colIdx]->_next;
+				}
+			}
+
+			const char *align = (cellVal && _isNumericValuetype(cellVal->type)) ? "right" : "left";
+			printf("<td style=\"padding:5px 12px;color:#374151;white-space:nowrap;text-align:%s;\">", align);
+
+			if (cellVal && cellVal->type != VT_UNDEFINED) {
+				// Gebruik jouw bestaande _getValueText met dequoted=true
+				Mstring *cellText = owned_string(_getValueText(cellVal, true, false), owner);
+				if (cellText) {
+					_outputHtmlEscaped((const unsigned char*)string(cellText));
+					FREE_STRING(cellText, owner);
+				}
+			}
+			fputs("</td>", stdout);
+
+			el = el->_next;
+			colIdx++;
+		}
+		fputs("</tr>", stdout);
+	}
+	fputs("</tbody></table>", stdout);
+
+	// 4. Voettekst met rij- en kolomaantal + sluit Jupyter HTML marker
+	fputs("<div style=\"font-size:11px;color:#6b7280;margin-top:4px;\">", stdout);
+	if (totalRows > displayRows) {
+		printf("Toont %llu van de %llu rijen &times; %llu kolommen", displayRows, totalRows, numCols);
+	} else {
+		printf("%llu rijen &times; %llu kolommen", totalRows, numCols);
+	}
+	fputs("</div></div>\x04HTML_END", stdout);
+	fflush(stdout);
+
+	free(listCursors);
+}
+// MDH@25DEC2026 END
+
 static void outputJupyterHtmlValue(Mvalue* val){
 	if(val==NULL)return;
 	DECLARE_OWNER(__LINE__);
@@ -7525,20 +7751,23 @@ static void outputJupyterHtmlValue(Mvalue* val){
 		printf("</table>\n\x04HTML_END\n");
 	}else if(val->type==VT_MAP&&val->value._map!=NULL){
 		Mmap* map=val->value._map;
-		printf("\n\x04HTML_START\n<table>\n  <tr><th>Key</th><th>Value</th></tr>\n");
-		int idx=1; // 1-based net als bij _parameterMap!
-		char* key=NULL;
-		while((key=getMapKey(map,idx))!=NULL){
-			Mvalue* entryVal=getValueOfAttribute(map,key); // (of hoe M de value bij een map-key opvraagt)
-			Mstring* _txt=(entryVal!=NULL?owned_string(_getValueText(entryVal,true,false),owner):NULL);
-			printf("  <tr><td>");
-			outputHtmlEscaped(key);
-			printf("</td><td>");
-			if(_txt!=NULL){outputHtmlEscaped(string(_txt));FREE_STRING(_txt,owner);}
-			printf("</td></tr>\n");
-			idx++;
-		}
-		printf("</table>\n\x04HTML_END\n");
+		if(!map->is_csv){ // MDH@25DEC2026: if recognized as CSV table
+			printf("\n\x04HTML_START\n<table>\n  <tr><th>Key</th><th>Value</th></tr>\n");
+			int idx=1; // 1-based net als bij _parameterMap!
+			char* key=NULL;
+			while((key=getMapKey(map,idx))!=NULL){
+				Mvalue* entryVal=getValueOfAttribute(map,key); // (of hoe M de value bij een map-key opvraagt)
+				Mstring* _txt=(entryVal!=NULL?owned_string(_getValueText(entryVal,true,false),owner):NULL);
+				printf("  <tr><td>");
+				outputHtmlEscaped(key);
+				printf("</td><td>");
+				if(_txt!=NULL){outputHtmlEscaped(string(_txt));FREE_STRING(_txt,owner);}
+				printf("</td></tr>\n");
+				idx++;
+			}
+			printf("</table>\n\x04HTML_END\n");
+		}else
+			_outputMapAsHtmlTable(map, 100L);
 	}
 	fflush(stdout);
 }
@@ -8466,7 +8695,7 @@ Mvalue* Mplot(Mvalue* arg1, Mvalue* arg2, Mvalue* arg3) {DECLARE_OWNER(__LINE__)
 	return NULL;
 }
 // MDH@17DEC2026 END
-
+//
 // MDH@18DEC2026: applying finishers if any to complete the command
 // Verbruik alle openstaande afsluittekens uit _finisherStack aan het einde van een cel
 static void applyRemainingFinishers(){
@@ -8838,6 +9067,36 @@ static void runJupyterLoop(Mallocationowner owner_userInputCommand){
 	}
 }
 // MDH@14DEC2026 END
+// MDH@25DEC2026: Moutputtable moved over here
+// MDH!15SEP2024
+/**
+ * @brief outputs the table stored in \p tableValue
+ *
+ * @param tableValue
+ * @return Mvalue* the number of characters output
+ */
+Mvalue* Moutputtable(Mvalue* tableValue){
+	long long result=M_LL_INVALID;
+	if(tableValue!=NULL){
+		if(tableValue->type==VT_LIST)
+			result=outputTable(tableValue->value._list);
+		else
+		if(tableValue->type==VT_MAP){
+			if(tableValue->value._map!=NULL&&tableValue->value._map->is_csv){
+				if(jupyterMode){
+					_outputMapAsHtmlTable(tableValue->value._map, 100L);
+					result=M_TRUE;
+				}else{
+					// TODO we may outut it differently
+					result=M_FALSE;
+				}
+			}
+		}else
+			q2outputMessage(M_ERROR_PREFIX,"Input to outputtable() not a list or map but of type %s.\n",VALUETYPENAMES[tableValue->type]);
+	}
+	return _getIntegerValue(result);
+}
+
 /* replacing:
 static void runJupyterLoop(Mallocationowner owner_userInputCommand){
 	int ch;
@@ -9027,6 +9286,9 @@ int main(int argc, char **argv,char* envp[]){DECLARE_OWNER(__LINE__); // using 0
     }
 
     // MDH@17DEC2026: support for plotting in Jupyter Notebook/Lab
+    if(!registerFunction(_Menvironment,owner,"outputtable",(Function*)Moutputtable,1,(char*[]){"table(list|csvmap)"},NULL))
+    	q2outputError("Failed to register the outputtable function");
+
 		if(!registerFunction(_Menvironment,getOwnerExecutionEnvironment(),"plot",(Function*)Mplot,3,(char*[]){"x(list|array|function)","y(list|array|map)","options(map)"},NULL)){
 			fprintf(stderr,"Failed to register the plot function.\n");
 		}
@@ -9067,6 +9329,10 @@ int main(int argc, char **argv,char* envp[]){DECLARE_OWNER(__LINE__); // using 0
 	if(_settingsCharacterText){FREE_STRING(_settingsCharacterText,owner);_settingsCharacterText=NULL;}
 
 	_Menvironment=getExecutionEnvironment(); // the currently executing environment will be referenced in _Menvironment
+
+	if(!registerFunction(_Menvironment,owner,"outputtable",(Function*)Moutputtable,1,(char*[]){"table"},NULL))
+		q2outputError("Failed to register the outputtable function");
+
 
 	// prepare an interactive session
 	if(!interactiveSessionInitialized()){

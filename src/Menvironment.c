@@ -555,7 +555,13 @@ size_t outputTable(Mlist const * const tableList){DECLARE_OWNER(__LINE__);
 		if(lineCount){
 			Mlistelement* tableLinesListElement=_tableLinesList->_first;
 			while(tableLinesListElement!=NULL&&lineCount--){
-				written+=q2output(tableLinesListElement->_value->value._text->_c);
+				// who says there's text in the fields?
+				Mvalue* tableLinesListElementValue=tableLinesListElement->_value;
+				Mstring* _tableLinesListElementValueText=owned_string(_getValueText(tableLinesListElementValue,true,false),owner);
+				if(_tableLinesListElementValueText!=NULL){
+					written+=q2output(string(_tableLinesListElementValueText));
+					FREE_STRING(_tableLinesListElementValueText,owner);
+				}
 				tableLinesListElement=tableLinesListElement->_next;
 				written+=q2newline(true);
 			}

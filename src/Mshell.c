@@ -11625,17 +11625,21 @@ Mvalue* Mtablelines(Mvalue* tableValue,Mvalue* minColumnWidthsValue){
  * @param tableValue
  * @return Mvalue* the number of characters output
  */
+/*
 Mvalue* Moutputtable(Mvalue* tableValue){
 	long long result=M_LL_INVALID;
 	if(tableValue!=NULL){
 		if(tableValue->type==VT_LIST)
 			result=outputTable(tableValue->value._list);
 		else
+		if(tableValue->type==VT_MAP){
+				if(tableValue==)
+		}else
 			q2outputMessage(M_ERROR_PREFIX,"Input to outputtable() not a list but of type %s.\n",VALUETYPENAMES[tableValue->type]);
 	}
 	return _getIntegerValue(result);
 }
-
+*/
 // MDH@29OCT2020: the famous array functions of JS: foreach, map, reduce, filter
 /**
  * @brief reduces the wrapped M list \p _listValue using the wrapped M function \p _functionValue
@@ -17437,8 +17441,7 @@ bool shellInitialized(char const * const settingCharacters,char const * const lo
 			if(!registerFunction(_Menvironment,owner,"memstats",(Function*)Mmemstats,0,NULL,NULL))
 				q2outputError("Failed to register the memstats() function");
 
-			if(!registerFunction(_Menvironment,owner,"outputtable",(Function*)Moutputtable,1,(char*[]){"table"},NULL)
-					||!registerFunction(_Menvironment,owner,"tablelines",(Function*)Mtablelines,2,(char*[]){"table","[minimum column widths(list)]"},NULL)){
+			if(!registerFunction(_Menvironment,owner,"tablelines",(Function*)Mtablelines,2,(char*[]){"table","[minimum column widths(list)]"},NULL)){
 				q2outputError("Failed to register the outputtable and tablelines function");
 				return NULL;
 			}
