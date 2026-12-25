@@ -1,12 +1,16 @@
-#include "Mcsv.h"
+#include "Mcsvai.h"
 #include <ctype.h>
 #include <locale.h>
+#include <stdbool.h>
 
 extern unsigned long long M_MODULE_DEBUGGING;
 extern const char * const M_ERROR_PREFIX;
+extern const long long M_TRUE;
+extern const long long M_FALSE;
+extern const long long M_LL_INVALID;
 
 #ifndef __PRODUCTION__
-static Mallocationowner getOwner(uint16_t id) { return (Mallocationowner){MI_CSV, id}; }
+static Mallocationowner getOwner(uint16_t id){return (Mallocationowner){MI_CSVAI,id};}
 #endif
 
 typedef struct {
@@ -301,6 +305,66 @@ static Mvalue* parseCsvCellValue(const char* raw, CsvColKind colKind, char decim
 	Mvalue* tv = _getTextValue((char*)string(_s));
 	FREE_STRING(_s, owner);
 	return tv;
+}
+
+// Helper: lees een optionele tekst-property uit een Mmap
+const char* getMapStringOption(Mmap* map, const char* key, const char* fallback, Mstring** outOwned, Mallocationowner owner) {
+	if (map == NULL) return fallback;
+	Mvalue* v = getValueOfAttribute(map, (char*)key);
+	if (v == NULL) return fallback;
+	Mstring* _txt = owned_string(_getValueText(v, true, false), owner);
+	if (_txt != NULL) {
+		if (*outOwned != NULL) FREE_STRING(*outOwned, owner);
+		*outOwned = _txt;
+		return string(_txt);
+	}
+	return fallback;
+}
+// Helper: converteer elk M numeriek type naar een C double (retourneert false bij NaN/niet-numeriek)
+bool mValueToDouble(Mvalue* val, double* out) {DECLARE_OWNER(__LINE__);
+	if (val == NULL || out == NULL) return false;
+	if (val->type == VT_FLOAT && val->value._float != NULL) {
+		*out = (double)(val->value._float->ld);
+		return !isnan(*out) && !isinf(*out);
+	}
+	if (val->type == VT_INTEGER && val->value._integer != NULL) {
+		long long ll=val->value._integer->ll;
+		if(ll==M_LL_INVALID)return false;
+		*out = (double)(ll);
+		return true;
+	}
+	// Fallback voor VT_DECIMAL, VT_RATIONAL, VT_BIGINTEGER via _getValueText
+	Mstring* _txt = owned_string(_getValueText(val, true, false), owner);
+	if (_txt != NULL) {
+		///////printf("  '%s'%s",string(_txt),VALUETYPENAMES[val->type]);
+		char* endptr = NULL;
+		const char* s = string(_txt);
+		double d = strtod(s, &endptr); // MDH@20DEC2026: TODO is locale sensitive!!!! so we might use another function to do this (perhaps Md??)
+		bool ok = (endptr != s && !isnan(d) && !isinf(d));
+		FREE_STRING(_txt, owner);
+		if (ok) {
+			printf("%f",d);
+			*out = d;
+			return true;
+		}
+	}
+	return false;
+}
+// Helper: lees een optionele boolean/integer property uit een Mmap (bijv. true/false of 1/0)
+bool getMapBoolOption(Mmap* map, const char* key, bool fallback) {DECLARE_OWNER(__LINE__);
+	if (map == NULL) return fallback;
+	Mvalue* v = getValueOfAttribute(map, (char*)key);
+	if (v == NULL) return fallback;
+	double d;
+	if (mValueToDouble(v, &d)) return (d != 0.0);
+	Mstring* _txt = owned_string(_getValueText(v, false, false), owner);
+	if (_txt != NULL) {
+		const char* s = string(_txt);
+		bool res = (strcasecmp(s, "true") == 0 || strcmp(s, "1") == 0 || strcasecmp(s, "yes") == 0);
+		FREE_STRING(_txt, owner);
+		return res;
+	}
+	return fallback;
 }
 
 static Mvalue* buildCsvResultFromText(const char* raw, size_t len, Mmap* opts, Mallocationowner owner) {
@@ -681,53 +745,50 @@ static bool buildCsvTextFromValue(Mstring** outPtr, Mvalue* dataVal, Mmap* opts,
 /**
  * @brief M builtin: toCSV(data, opts?) -> Mvalue* (VT_TEXT)
  */
-Mvalue* MtoCSV(Mvalue* dataVal, Mvalue* optsValue) {
-	DECLARE_OWNER(__LINE__);
+Mvalue* MtoCSV(Mvalue* dataVal, Mvalue* optsValue){DECLARE_OWNER(__LINE__);
+	Mvalue* res=NULL;
 	Mmap* opts = (optsValue != NULL && optsValue->type == VT_MAP) ? optsValue->value._map : NULL;
-
 	Mstring* _out = owned_string(_getString("'"), owner);
-	Mvalue* res = NULL;
 	if (_out != NULL) {
-		if (buildCsvTextFromValue(&_out, dataVal, opts, owner)) {
-			res = _getTextValue((char*)string(_out));
-		}
+		if (buildCsvTextFromValue(&_out, dataVal, opts, owner))
+			res=_getTextValue((char*)string(_out));
 		FREE_STRING(_out, owner);
-	}
+	}else
+		q2outputError("Failed to convert the input value to CSV text");
 	return res;
 }
 
 /**
- * @brief M builtin: writeCSV(filePath, data, opts?) -> Mvalue* (VT_INTEGER: 1 bij succes, 0 bij fout)
+ * @brief M builtin: writeCSV(filePath, data, opts?) -> Mvalue* (VT_INTEGER: 1 on success, 0 on error)
  */
-Mvalue* MwriteCSV(Mvalue* filePathValue, Mvalue* dataVal, Mvalue* optsValue) {
-	DECLARE_OWNER(__LINE__);
-	if (filePathValue == NULL || filePathValue->type != VT_TEXT || filePathValue->value._text == NULL) {
-		q2outputError("writeCSV() verwacht als eerste argument een bestandspad als tekst.");
-		return _getIntegerValue(0);
-	}
-	Mmap* opts = (optsValue != NULL && optsValue->type == VT_MAP) ? optsValue->value._map : NULL;
-	const char* path = (const char*)filePathValue->value._text->_c;
-
-	Mstring* _out = owned_string(__string(), owner);
-	bool ok = false;
-	if (_out != NULL) {
-		if (buildCsvTextFromValue(&_out, dataVal, opts, owner)) {
-			FILE* fp = fopen(path, "wb");
-			if (fp != NULL) {
-				const char* csvChars = (const char*)string(_out);
-				size_t len = _out->length;
-				size_t written = fwrite(csvChars, 1, len, fp);
-				fclose(fp);
-				ok = (written == len);
-				if (!ok) {
-					q2outputMessage(M_ERROR_PREFIX, "writeCSV() kon niet alle bytes naar '%s' schrijven.\n", path);
-				}
-			} else {
-				q2outputMessage(M_ERROR_PREFIX, "writeCSV() kon bestand '%s' niet openen om te schrijven.\n", path);
-			}
-		}
-		FREE_STRING(_out, owner);
-	}
-	return _getIntegerValue(ok ? 1 : 0);
+Mvalue* MwriteCSV(Mvalue* filePathValue, Mvalue* dataVal, Mvalue* optsValue) {DECLARE_OWNER(__LINE__);
+	long long result=M_LL_INVALID;
+	if (filePathValue!=NULL&&filePathValue->type==VT_TEXT&&filePathValue->value._text!=NULL) {
+		Mmap* opts=(optsValue!=NULL&&optsValue->type == VT_MAP?optsValue->value._map:NULL);
+		const char* path=(const char*)filePathValue->value._text->_c;
+		Mstring* _out=owned_string(__string(), owner);
+		if (_out!=NULL){
+			if (buildCsvTextFromValue(&_out,dataVal,opts,owner)){
+				FILE* fp=fopen(path,"wb");
+				if(fp!=NULL){
+					const char* csvChars=(const char*)string(_out);
+					size_t len=_out->length;
+					size_t written = fwrite(csvChars, 1, len, fp);
+					fclose(fp);
+					if(written!=len){
+						result=M_FALSE;
+						q2outputMessage(M_ERROR_PREFIX, "Failed to write all bytes to '%s'.\n", path);
+					}else
+						result=M_TRUE;
+				}else
+					q2outputMessage(M_ERROR_PREFIX, "Failed to open '%s' to write CSV to.\n", path);
+			}else
+				q2outputError("Failed to collect the CSV output");
+			FREE_STRING(_out,owner);
+		}else
+			q2outputError("Failed to create string to host the CSV output to write");
+	}else
+		q2outputError("First argument to writeCSV() not a valid (i.e. text) file path");
+	return _getIntegerValue(result);
 }
 // MDH@21DEC2026 END

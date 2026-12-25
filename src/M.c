@@ -7546,7 +7546,7 @@ static void outputJupyterHtmlValue(Mvalue* val){
 // MDH@17DEC2026: implementing plotting in Jupyter Notebook/Lab
 #include <math.h>
 #include <float.h>
-
+/*
 // Helper: converteer elk M numeriek type naar een C double (retourneert false bij NaN/niet-numeriek)
 static bool mValueToDouble(Mvalue* val, double* out) {DECLARE_OWNER(__LINE__);
 	if (val == NULL || out == NULL) return false;
@@ -7577,7 +7577,7 @@ static bool mValueToDouble(Mvalue* val, double* out) {DECLARE_OWNER(__LINE__);
 	}
 	return false;
 }
-
+*/
 // Helper: lees een Mlist of Marray uit naar een dynamische double-array
 static double* extractDoubleSeries(Mvalue* val, size_t* outCount) {
 	if (val == NULL || outCount == NULL) return NULL;
@@ -7619,7 +7619,7 @@ static double* extractDoubleSeries(Mvalue* val, size_t* outCount) {
 	}
 	return NULL;
 }
-
+/*
 // Helper: lees een optionele tekst-property uit een Mmap
 static const char* getMapStringOption(Mmap* map, const char* key, const char* fallback, Mstring** outOwned, Mallocationowner owner) {
 	if (map == NULL) return fallback;
@@ -7633,7 +7633,7 @@ static const char* getMapStringOption(Mmap* map, const char* key, const char* fa
 	}
 	return fallback;
 }
-
+*/
 // Helper: lees een optionele numerieke property uit een Mmap
 static bool getMapDoubleOption(Mmap* map, const char* key, double* out) {
 	if (map == NULL || out == NULL) return false;
@@ -7655,7 +7655,7 @@ static double computeNiceStep(double range, int targetTicks) {
 	else niceNorm = 10.0;
 	return niceNorm * mag;
 }
-
+/*
 // Helper: lees een optionele boolean/integer property uit een Mmap (bijv. true/false of 1/0)
 static bool getMapBoolOption(Mmap* map, const char* key, bool fallback) {DECLARE_OWNER(__LINE__);
 	if (map == NULL) return fallback;
@@ -7672,6 +7672,7 @@ static bool getMapBoolOption(Mmap* map, const char* key, bool fallback) {DECLARE
 	}
 	return fallback;
 }
+*/
 // Helper: controleer of een Mvalue een 2D lijst/array van reeksen is
 static bool is2DSeriesValue(Mvalue* val) {
 	if (val == NULL) return false;

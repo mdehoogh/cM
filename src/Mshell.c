@@ -17463,6 +17463,13 @@ bool shellInitialized(char const * const settingCharacters,char const * const lo
 			return NULL;
 		}
 
+		if(!registerFunction(_Menvironment,owner,"CSV",(Function*)MtoCSV,2,(char*[]){"columns(map)","options(map)"},NULL)
+				||!registerFunction(_Menvironment,owner,"parseCSV",(Function*)MfromCSV,2,(char*[]){"csv(text)","options(map)"},NULL)
+				||!registerFunction(_Menvironment,owner,"writeCSV",(Function*)MwriteCSV,3,(char*[]){"path(text)","columns(map)","options(map)"},NULL)
+				||!registerFunction(_Menvironment,owner,"readCSV",(Function*)MreadCSV,2,(char*[]){"path(text)","options(map)"},NULL)){
+			q2outputError("Failed to register the CSV, parseCSV, readCSV and writeCSV function");
+			return NULL;
+		}
 
 	}
 
