@@ -7582,12 +7582,12 @@ static bool _isNumericValuetype(Mvaluetype type) {
 }
 
 // Hulpfunctie om het aantal rijen uit de eerste kolom (VT_ARRAY of VT_LIST) te halen
-static unsigned long long _getMapColumnRowCount(Mvalue const * const colVal) {
+static unsigned long long getMapColumnRowCount(Mvalue const * const colVal) {
 	if (!colVal) return 0;
 	if (colVal->type == VT_ARRAY && colVal->value._array && colVal->value._array->elements) {
 		return colVal->value._array->elements->count;
 	}
-	if (colVal->type == VT_LIST && colVal->value._list) {
+	if (colVal->type == VT_LIST && colVal->value._list!=NULL) {
 		return colVal->value._list->numberOfElements;
 	}
 	return 0;
@@ -7600,7 +7600,7 @@ void _outputMapAsHtmlTable(Mmap const * const df, unsigned long long maxRows) {D
 	if (!df || !df->is_csv || !df->_first || !df->_first->_variable) return;
 
 	unsigned long long numCols = df->numberOfElements;
-	unsigned long long totalRows = _getMapColumnRowCount(df->_first->_variable->_value);
+	unsigned long long totalRows = getMapColumnRowCount(df->_first->_variable->_value);
 	unsigned long long displayRows = (totalRows > maxRows) ? maxRows : totalRows;
 
 	// Cursors voor het geval kolommen als VT_LIST zijn opgeslagen (voorkomt O(N^2) doorlopen)
@@ -7619,12 +7619,11 @@ void _outputMapAsHtmlTable(Mmap const * const df, unsigned long long maxRows) {D
 	while (el) {
 		Mvariable *var = el->_variable;
 		fputs("<th style=\"padding:6px 12px;font-weight:600;color:#111827;white-space:nowrap;\">", stdout);
-		if (var && var->_name) {
-			_outputHtmlEscaped(var->_name->chars);
-		}
+		if (var!=NULL && var->_name!=NULL)
+			outputHtmlEscaped(var->_name->chars);
 		fputs("</th>", stdout);
 
-		if (var && var->_value && var->_value->type == VT_LIST && var->_value->value._list) {
+		if (var!=NULL && var->_value && var->_value->type == VT_LIST && var->_value->value._list!=NULL) {
 			listCursors[colIdx] = var->_value->value._list->_first;
 		}
 		el = el->_next;
@@ -7644,25 +7643,25 @@ void _outputMapAsHtmlTable(Mmap const * const df, unsigned long long maxRows) {D
 			Mvalue *colVal = el->_variable ? el->_variable->_value : NULL;
 			Mvalue *cellVal = NULL;
 
-			if (colVal) {
-				if (colVal->type == VT_ARRAY && colVal->value._array && colVal->value._array->elements) {
+			if (colVal!=NULL) {
+				if (colVal->type == VT_ARRAY && colVal->value._array!=NULL && colVal->value._array->elements!=NULL) {
 					Marrayelements *elems = colVal->value._array->elements;
 					if (r < elems->count) {
 						cellVal = elems->values[r];
 					}
-				} else if (colVal->type == VT_LIST && listCursors[colIdx]) {
+				} else if (colVal->type == VT_LIST && listCursors[colIdx]!=NULL) {
 					cellVal = listCursors[colIdx]->_value;
 					listCursors[colIdx] = listCursors[colIdx]->_next;
 				}
 			}
 
-			const char *align = (cellVal && _isNumericValuetype(cellVal->type)) ? "right" : "left";
+			const char *align = (cellVal!=NULL && _isNumericValuetype(cellVal->type)) ? "right" : "left";
 			printf("<td style=\"padding:5px 12px;color:#374151;white-space:nowrap;text-align:%s;\">", align);
 
-			if (cellVal && cellVal->type != VT_UNDEFINED) {
+			if (cellVal!=NULL && cellVal->type != VT_UNDEFINED) {
 				// Gebruik jouw bestaande _getValueText met dequoted=true
 				Mstring *cellText = owned_string(_getValueText(cellVal, true, false), owner);
-				if (cellText) {
+				if (cellText!=NULL) {
 					_outputHtmlEscaped((const unsigned char*)string(cellText));
 					FREE_STRING(cellText, owner);
 				}
@@ -7679,7 +7678,7 @@ void _outputMapAsHtmlTable(Mmap const * const df, unsigned long long maxRows) {D
 	// 4. Voettekst met rij- en kolomaantal + sluit Jupyter HTML marker
 	fputs("<div style=\"font-size:11px;color:#6b7280;margin-top:4px;\">", stdout);
 	if (totalRows > displayRows) {
-		printf("Toont %llu van de %llu rijen &times; %llu kolommen", displayRows, totalRows, numCols);
+		printf("Shows %llu out of %llu rows &times; %llu columns", displayRows, totalRows, numCols);
 	} else {
 		printf("%llu rijen &times; %llu kolommen", totalRows, numCols);
 	}
@@ -7751,7 +7750,7 @@ static void outputJupyterHtmlValue(Mvalue* val){
 		printf("</table>\n\x04HTML_END\n");
 	}else if(val->type==VT_MAP&&val->value._map!=NULL){
 		Mmap* map=val->value._map;
-		if(!map->is_csv){ // MDH@25DEC2026: if recognized as CSV table
+		if(map->valuetype!=VT_LIST&&map->valuetype!=VT_ARRAY){ // MDH@25DEC2026: if recognized as CSV table
 			printf("\n\x04HTML_START\n<table>\n  <tr><th>Key</th><th>Value</th></tr>\n");
 			int idx=1; // 1-based net als bij _parameterMap!
 			char* key=NULL;

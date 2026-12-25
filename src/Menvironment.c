@@ -2012,18 +2012,24 @@ static bool allListElementsAreOfType(Mlist* list,Mvaluetype valuetype){
  */
 static bool allMapAttributesAreOfType(Mmap* map,Mvaluetype valuetype){
 	// ASSERT map must NOT be NULL
-	if(map!=NULL)
-	if(valuetype!=VT_UNDEFINED){ // a specific type requested
+	if(map!=NULL&&valuetype!=VT_UNDEFINED){ // a specific type requested
 		Mmapelement* mapelement=map->_first;
 		Mvalue* attributeValue;
 		Mvariable* attribute;
 		while(mapelement!=NULL){
 			// allowing map attribute with value NULL or value type VT_UNDEFINED no matter what
 			attribute=mapelement->_variable;
-			if(attribute!=NULL&&attribute->valuetype!=VT_UNDEFINED&&attribute->valuetype!=valuetype)return false; // TODO do we need this as well??? Can't remember why we are storing map values like this (through a variable!!!!)
-			attributeValue=(attribute?attribute->_value:NULL);
+			// MDH@25DEC2026: added checking the type of the _value as well, since the attribute's type
+			if(attribute!=NULL&&attribute->valuetype!=VT_UNDEFINED&&attribute->valuetype!=valuetype){
+				q2outputMessage(M_ERROR_PREFIX,"Attribute '%s' of type '%c' not of type '%c'.\n",attribute->_name->chars,MUTABLEVALUETYPECHARS[attribute->valuetype],MUTABLEVALUETYPECHARS[valuetype]);
+				return false; // TODO do we need this as well??? Can't remember why we are storing map values like this (through a variable!!!!)
+			}
+			attributeValue=(attribute!=NULL?attribute->_value:NULL);
 			// TODO should we check the value type of the given variable as well?????
-			if(attributeValue!=NULL)if(attributeValue->type!=VT_UNDEFINED&&attributeValue->type!=valuetype)return false;
+			if(attributeValue!=NULL&&attributeValue->type!=VT_UNDEFINED&&attributeValue->type!=valuetype){
+				q2outputMessage(M_ERROR_PREFIX,"Value of attribute '%s' of type '%c' not of type '%c'.\n",attribute->_name->chars,MUTABLEVALUETYPECHARS[attributeValue->type],MUTABLEVALUETYPECHARS[valuetype]);
+				return false;
+			}
 			mapelement=mapelement->_next;
 		}
 	}

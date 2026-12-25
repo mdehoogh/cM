@@ -22,8 +22,8 @@ const char* const DOWITHFUNCTION_NAME="dowith"; // MDH@05AUG2019: the do functio
 const char* const EVALFUNCTION_NAME="eval"; // MDH@28OCT2019: evaluating a text is nice
 const char* const DEFINEUSERFUNCTION_NAME="defun"; // MDH@04MAR2020: the 'classic' approach is by defining a function with a fixed name which cannot be passed along
 const char* const DEFINEANONYMOUSFUNCTION_NAME="function"; // MDH@04MAR2020: an anonymous function that is to be assigned to a variable/argument
-const char* const MUTABLEVALUETYPECHARS="uoibdqftlmr"; // the characters associated with each of the value types
-const char* const IMMUTABLEVALUETYPECHARS="UOIBDQFTLMR"; // the characters associated with each of the value types
+const char* const MUTABLEVALUETYPECHARS="uoigdqrsblmrunft"; // the characters associated with each of the value types
+const char* const IMMUTABLEVALUETYPECHARS="UOIGDQRSBLMRUNFT"; // the characters associated with each of the value types
 const char* const INFO_PREFIX=""; // MDH@27FEB2020: as for now NO actual info prefix text to use
 const char* const M_ERROR_PREFIX="ERROR: "; // used in Mexecution.c as well (defined there as extern!!!)
 const char* const M_WARNING_PREFIX="WARNING: "; // used in Mexecution.c as well (defined there as extern!!!)
@@ -105,7 +105,7 @@ const char INPUTCHARACTERTYPES[]="iiiciiiihtniiniiiiiiiiiiiixmiiiiW!DCL%&S()*+,-
 // NOTE this can be organized in many ways perhaps it's easiest to tell per input character what the transformation is
 //      only changes to the token type need to be registered, so if the change is NOT present, no need to put it in the transition table
 //      EWW means that when starting an expression any whitespace starts a whitespace token, we use * to indicate ALL possible input character types
-//      *WW means that any W character received in any state will result in a W state 
+//      *WW means that any W character received in any state will result in a W state
 // we can make an array of transitions with each element corresponding to the character in TOKENTYPES, so the first entry contains all responses to E, the second entry the responses to W etc.
 // it's easier to tell for any possible resulting token type which input character types will result in that type
 // it's a hell of a job to create the token type transitions matrix
@@ -130,8 +130,8 @@ char* const NO_TRANSITIONS[NUMBER_OF_FINISHABLE_TOKEN_TYPES]={"","","","","","",
    You may notice that the interpretation of the first character may differ for ! - + (unary or binary) = (binary assignment behind identifier or equality operator elsewhere)
    Some of these token types are intermediate that is INCOMPLETE and I think these are the first token that is not inherently complete immediately as with identifiers and literals (wel double quoted string are also inccomplete)
    Technically we could finish up with UNARY and BINARY or even OPERATOR as the position determine if it's a unary or binary operator BUT there's nothing wrong with keeping ASSIGNMENT, COMPARISON, EQUAL_OR_UNEQUAL, COMPARISON
-   We can code these characters with digits 1, 2, 3, 4, 5, 6, 7, 8 unary could be encoded with 1 
-   Well characters with multiple meanings like ! - + and = could be represented by themselves but the first letter of the token type that would be U A B C which leaves us with four additional for which we can use % / & 
+   We can code these characters with digits 1, 2, 3, 4, 5, 6, 7, 8 unary could be encoded with 1
+   Well characters with multiple meanings like ! - + and = could be represented by themselves but the first letter of the token type that would be U A B C which leaves us with four additional for which we can use % / &
 */
 /* MDH@23MAR2019: syntacticly we have less operators
 	TOKENTYPE(TT_ONE_CHAR_UNARY=0b10000001) 						!(un) -(un) +(un)
@@ -150,7 +150,7 @@ char* const NO_TRANSITIONS[NUMBER_OF_FINISHABLE_TOKEN_TYPES]={"","","","","","",
 	printf("\nTwo character assignable binary operator     : %d.",TT_TWO_CHAR_ASSIGNABLE_BINARY);
 	printf("\nComparison or shift operator                 : %d.",TT_COMPARISON_OR_SHIFT_BINARY);
 */
-/* MDH@10APR2019: 
+/* MDH@10APR2019:
 - some transitions only change the type but do not start a new token, but this is true for all binary operators, so I guess we can force that programmatically
 - if we put ERROR at the end we do not need to add an array for dealing with error transitions (as we cannot leave an error!!)
 */
@@ -269,7 +269,7 @@ void outputTokenTypeColor(TokenType tokenType){
 void outputTokenColor(Mtoken* _token){
 	if(_token)outputTokenTypeColor(_token->type);
 	///////printf("[%d]",_userInputCommand->_lastToken->type);
-	// ah, the token colors will be a problem with the new type definitions, I suppose we need to distinguish between the operator and non-operator tokens	
+	// ah, the token colors will be a problem with the new type definitions, I suppose we need to distinguish between the operator and non-operator tokens
 }
 */
 // MDH@04MAR2020: delegating displaying the output command to a callback that can be changed
@@ -318,7 +318,7 @@ static OutputCommandInfoFunction* outputCommandInfoFunction=outputCommandInfo;
 
 /**
  * freeToken() frees the memory @_userInputCommand->_lastToken points to and returns true on successfully removing the entire chain of tokens it points to
- * @returns the previous token (as we need that )  
+ * @returns the previous token (as we need that )
  */
 static Mtoken* freeToken(Mtoken* _token,Mallocationowner owner_token){
 	// MDH@30APR2019: let's delegate to FREE_TOKEN()
@@ -326,7 +326,7 @@ static Mtoken* freeToken(Mtoken* _token,Mallocationowner owner_token){
 }
 // keep track of the state of entering a command
 // MDH@01OCT2019: result booled, but TODO can removeToken() fail??????
-// MDH@28FEB2020: we NO longer NULL Mcommand* (we can't because that would require Mcommand**) BUT that would only be required 
+// MDH@28FEB2020: we NO longer NULL Mcommand* (we can't because that would require Mcommand**) BUT that would only be required
 //                I suppose this also means that we do not need to return true or false anymore, any caller can check for a last token itself (i.e. an empty command!!!!)
 //                now returning the new last command token
 Mtoken* removedLastCommandToken(Mcommand* command,Mallocationowner owner_command){
@@ -348,7 +348,7 @@ int8_t isAValidCommandIndicator(Mcommand* command,Mallocationowner owner_command
 	if(lastCommandToken&&lastCommandToken->type==TT_COMMENT)lastCommandToken=removedLastCommandToken(command,owner_command);
 
 	if(!lastCommandToken){if(report)q2outputError("Empty command");return 0;}
-	
+
 	// 3. any command always has two significant tokens TODO could compare _userInputCommand->_firstToken with _userInputCommand->_lastToken which should be different!!!
 	//    in this case we clear the command, so that the command won't be repeated, and the user can switch to control mode immediately with the Enter key!!
 	/// TODO fix: if(firstCommandToken==lastCommandToken->expr){if(report)q2outputError("Empty command");/*clearCommand(firstCommandToken);*/return false;} // TODO do we need clearCommand() here at all???????
@@ -425,7 +425,7 @@ int8_t isAValidCommandIndicator(Mcommand* command,Mallocationowner owner_command
 	if(lastCommandToken->type==TT_DQSTRING||lastCommandToken->type==TT_SQSTRING){if(report)q2outputError("Unfinished string literal");return -10;}
 	if(lastCommandToken->type==TT_EXPRESSION){if(report)q2outputError("Unfinished expression");return -11;}
 	if(lastCommandToken->type==TT_MAP||lastCommandToken->type==TT_MAP_VALUE){if(report)q2outputError("Unfinished map");return -12;}
-	
+
 	return 1;
 
 }
@@ -443,7 +443,7 @@ Mvalue* getCommandValue(Mcommand* command,Mallocationowner owner_command,char co
 /* MDH@20JUN2019: by not using DP_value anymore, we solved the problem of DP_value holding a reference to the decimal precision value which apparently was released at some point
                   so as soon as the value pointer is released by the value list, a reference is still kept by DP_value but the memory will be reused and _integer might point into uncharted territory at some point in the future
 				  if we were to keep using DP_value we should have called assignValue() to assign the value and not DP_value=_getIntegerValue() (see initEnvironment())
-Mvalue* DP_value=NULL; 
+Mvalue* DP_value=NULL;
 */
 Mdecimalcontext* M_DECIMALCONTEXT=NULL; // the application-wide decimal context
 
@@ -616,7 +616,7 @@ Mvalue* Mforfunction(Mvalue* _initializationTokenValue,Mvalue* _conditionTokenVa
 						// MDH@11MAR2020: to force the creation of all identifiers that are assigned in the initialization token value, we have to ascertain that they are considered TT_NEW_VARIABLE
 						//                essentially this means you cannot set an outside variable in the first for loop expression
 						//                alternatively, we could simple add all these variables beforehand and mark all as TT_VARIABLE which is another way of doing that
-						//                assignment is crucial? yes, if not assigned 
+						//                assignment is crucial? yes, if not assigned
 						Mvalue* initializationValue=getValueOfExpression("for initialization",'i',(TokenType[]){},0); // return value NOT imported
 						// any map is used to initialize as local variables (just like we did in defining functions)
 						// interestingly any text can be used to variables (outside the identifiers allowed by the interpreter)
@@ -744,7 +744,7 @@ static InputResponseFunction* inputErrorFunction=NULL;
 // and the most special one
 // requiring some other stuff for being able to interpret the text and create tokens!!!
 
-// MDH@05JUN2019: it's prudent to return the negative value of the input token type if the given input character type ends the token 
+// MDH@05JUN2019: it's prudent to return the negative value of the input token type if the given input character type ends the token
 //                i.e. when NO_TRANSITIONS is a match, so that the caller can set the significantCharacterCount
 int8_t nextTokenType(uint8_t inputTokenType,char inputCharacterType){
 	logToOutputFile("Token type: %d",inputTokenType);
@@ -786,7 +786,7 @@ bool existsInCommand(Mcommand* command,char* identifierName,uint64_t identifierE
 		// if a function call or end of function call identifier, no need to check!!
 		if(commandIdentifier->type!=TT_FUNCTION&&commandIdentifier->type!=TT_END_OF_FUNCTION_CALL){ // a (new) variable
 			commandIdentifierName=string(commandIdentifier->text); // I have to do this to get the closing '\0' placed!!!
-			if(strlen(commandIdentifierName)>=l){ // a match is only possible if identifierName is at least as long as 
+			if(strlen(commandIdentifierName)>=l){ // a match is only possible if identifierName is at least as long as
 				// TODO using strstr for now, but it would be better to find the position of the first non-matching character and if that is at least l we're good
 				match=strstr(commandIdentifierName,identifierName);
 				if(match==commandIdentifierName)if(commandIdentifierName[l]=='\0'||commandIdentifierName[l]==' '){ // the names match
@@ -822,7 +822,7 @@ bool existsInCommand(Mcommand* command,char* identifierName,uint64_t identifierE
 						*/
 					}else
 						found=true;
-				} // TODO will blank always be the only possible whitespace character????? 
+				} // TODO will blank always be the only possible whitespace character?????
 			}
 		}
 		// get the next identifier
@@ -853,7 +853,7 @@ int8_t containsVariable(Menvironment const * const _environment,char /*const*/ *
     size_t l=strlen(name);
     if(l==0)return 0;
 	Mvariable* variable=NULL;
-    // MDH@12MAR2020: with dot notation it starts with also determining whether or not the dot notation is valid 
+    // MDH@12MAR2020: with dot notation it starts with also determining whether or not the dot notation is valid
     //                ok the essential thing here is that the thing holding the last property must be a variable that has a map value
     char* lastPropertySeparator=strrchr(name,M_PROPERTY_SEPARATOR_CHARACTER);
     if(lastPropertySeparator){
@@ -878,7 +878,7 @@ int8_t containsVariable(Menvironment const * const _environment,char /*const*/ *
 		return -1;
 	}
 	// ASSERT variable!=NULL
-    // if(report<0)inputInfo("'%s' %s recognized as an existing variable.",name,(variable?"":" NOT "));else 
+    // if(report<0)inputInfo("'%s' %s recognized as an existing variable.",name,(variable?"":" NOT "));else
     if(representsAFunction(variable)){
         if(report>0)output("'%s' holds a function, not a value.\n",name);else if(report>0)(*inputInfoFunction)("'%s' holds a function, not a value.\n",name);
         return 1;
@@ -1003,10 +1003,10 @@ Mtoken* commandCharacterAppended(Mcommand* command,char inputChar,char *inputCha
 		// TODO just like unary operators expressions, maps and list end immediately
 		// some combinations are (still) not allowed...
 		if(newTokenType<0||newTokenType==lastCommandToken->type){
-			/* 
+			/*
 			   MDH@27MAY2019: most of the time we do allow the same one-character token behind another!!!
-			   MDH@12JUL2019: BUT NOT ALWAYS (values and binary operator e.g.) I have to think this through again 
-			   MDH@14AUG2019: start of list i.e. [ is allowed behind another [ always, also ( behind ( is also allowed, 
+			   MDH@12JUL2019: BUT NOT ALWAYS (values and binary operator e.g.) I have to think this through again
+			   MDH@14AUG2019: start of list i.e. [ is allowed behind another [ always, also ( behind ( is also allowed,
 			*/
 			if(newTokenType==lastCommandToken->type){
 				if(lastCommandToken->significantCharacterCount>0){
@@ -1066,7 +1066,7 @@ Mtoken* commandCharacterAppended(Mcommand* command,char inputChar,char *inputCha
 				//                but we do need a variable in front of those
 				while(lastTokenToCheck&&lastTokenToCheck->type==TT_END_OF_LIST){ // end of a list
 					// we have to find the associated start of the list, and the token in front of that (which should be a variable!!!)
-					// which is easy because the expr tells us the start of the list BUT 
+					// which is easy because the expr tells us the start of the list BUT
 					lastTokenToCheck=lastTokenToCheck->expr;
 					///////////if(amVerbose())(*inputInfoFunction)("Presumed list start token");
 					if(lastTokenToCheck)lastTokenToCheck=lastTokenToCheck->prev;else (*inputErrorFunction)("%s","Start of index list not found!");
@@ -1084,7 +1084,7 @@ Mtoken* commandCharacterAppended(Mcommand* command,char inputChar,char *inputCha
 			// MDH@23JUL2019: _getToken() will now also use newTokenType to set the (initial) type of the new token
 			// MDH@23SEP2019: replacing _getToken() call by createUserInputCommandToken (and generating an error when this goes wrong somehow)
 			lastCommandToken=_getNewCommandToken(lastCommandToken,newTokenType/*,endOfInput*/);
-			
+
 			if(endOfInput)if(updateLastTokenAutocompletionTextFunction)(*updateLastTokenAutocompletionTextFunction)(); // MDH@28FEB2020: a bit of a nuisance...
 
 			if(!lastCommandToken)return NULL;
@@ -1151,7 +1151,7 @@ Mtoken* commandCharacterAppended(Mcommand* command,char inputChar,char *inputCha
 							}
 							break;
 					}
-					// if we do the following we need to move 
+					// if we do the following we need to move
 					// TODO we can do the following even on error but what if we didn't???
 					///////////////////_userInputCommand->_lastToken->expr=_userInputCommand->_lastToken->expr->expr;
 				}else{
@@ -1164,7 +1164,7 @@ Mtoken* commandCharacterAppended(Mcommand* command,char inputChar,char *inputCha
 			*/
 
 			// MDH@27MAY2019: a lot of tokens are one-character tokens
-	
+
 			// MDH@15APR2019: there are some other characters as well, that immediately end the token like parentheses, comma's and semicolons and ? and : TODO are there more??????
 			if(lastCommandToken->significantCharacterCount==0){
 				if(isOneCharacterTokenType(lastCommandToken->type)){
@@ -1230,7 +1230,7 @@ Mtoken* commandCharacterAppended(Mcommand* command,char inputChar,char *inputCha
 					if(amDebugging()){
 						if(!initializationsChanged)
 							(*inputInfoFunction)("Token with text '%c' of type %s considered to be a one character token.",inputChar,TOKENTYPE_STRING[_userInputCommand->_lastToken->type]);
-						else 
+						else
 						if(!amVerbose())showInitializations();
 					}
 					*/
@@ -1270,7 +1270,7 @@ Mvalue* Mevalfunction(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
 		Mcommand* _evalCommand=(Mcommand*)OWNED(_getNewCommand(true),owner);
 		if(_evalCommand){
 			Mtoken* _evalCommandToken=_evalCommand->_firstToken;
-			/* already set: 
+			/* already set:
 			_evalCommandToken->expr=NULL; // MDH@28OCT2019: essential bto'
 			Mtoken* _lastEvalCommandToken=_evalCommandToken;
 			*/
@@ -1368,7 +1368,7 @@ Mtoken* _getToken(Mtoken* prevToken,TokenType newTokenType){Mallocationowner own
 			// MDH@23JUL2019: we're going to change this a little bit because we want } ) ] to point to what the expr of prevToken points to
 			//                and NOT wait for the next token
 			//                typically a new token points to the same expr that the predecessor points to
-			//                but we want 
+			//                but we want
 			// take special care when the new token ends a list, map or function call
 			// MDH@29OCT2019: no need for \p first anymore (that we used previously) because testing for the first TT_EXPRESSION can also be done by looking at the text in the expression
 			//                TODO in time we should change the first token into a WHITESPACE token
@@ -1376,7 +1376,7 @@ Mtoken* _getToken(Mtoken* prevToken,TokenType newTokenType){Mallocationowner own
 				pNewToken->expr=prevToken;
 			else
 				pNewToken->expr=prevToken->expr; // DEFAULT: take over the expr of the previous token
-			
+
 			// MDH@09AUG2019: before we actually kill the expr in the end of function call we update the envid
 			// if ending a special function call, we should zero the last set octet, but determining whether that is the case is not as easy as it seems
 			// I suppose the argument of the expr field of the new token will tell us if it is a special function call (because the argument field would then be positive)
@@ -1391,7 +1391,7 @@ Mtoken* _getToken(Mtoken* prevToken,TokenType newTokenType){Mallocationowner own
 				pNewToken->envid=prevToken->envid; // MDH@09AUG2019: take over the environment id!!
 
 			// MDH@16OCT2019: if the previous token was an end of list/function call/map it was accepted and itself would be pointing to the start of the list/function call/map
-			//                therefore we do not need to set 
+			//                therefore we do not need to set
 			if(prevToken->type==TT_END_OF_LIST||prevToken->type==TT_END_OF_FUNCTION_CALL||prevToken->type==TT_END_OF_MAP){
 				// MDH@23JUL2019: this new token is actually only allowed when there's a matching token, but if there isn't pNewToken->expr will most likely be NULL
 				//                TODO this is checked afterwards, so perhaps we should do that here?????
@@ -1426,7 +1426,7 @@ Mtoken* _getToken(Mtoken* prevToken,TokenType newTokenType){Mallocationowner own
 				// all new tokens have argument equal to zero (and counting down on each comma encountered, so all variables created are considered global, because only the tokens with argument equal to 1 should be considered local)
 				// MDH@11AUG2019: the default now no longer should be zero, because 1 will be toggled to -1 and back, therefore we should not encounter -1s in an ordinary function call
 				if(!strcmp(_functionName,DOFUNCTION_NAME)||!strcmp(_functionName,FORFUNCTION_NAME)||!strcmp(_functionName,DEFINEANONYMOUSFUNCTION_NAME))pNewToken->argument=1;else if(!strcmp(_functionName,DEFINEUSERFUNCTION_NAME))pNewToken->argument=2;else pNewToken->argument=-2;
-				// MDH@09AUG2019: special function calls have arguments that declare local variables explicitly, execution of these function calls will run in their own execution environment in which these local variables are created, 
+				// MDH@09AUG2019: special function calls have arguments that declare local variables explicitly, execution of these function calls will run in their own execution environment in which these local variables are created,
 				if(pNewToken->argument>0){ // a special function call // MDH@09MAR2020: added >0 TODO is that correct?
 					uint64_t incrementoctet=(prevToken->envid&15),environmentid=prevToken->envid,addendum=16; // addendum: what we need to add to the envid to get a new unique environment id, ander: what we need to and the envid with to make the octet to the left 0 again (ready for having nested special function calls)
 					// the maximum value of incrementoctet (the environment depth) is 60/M_BITS_PER_ENV_LEVEL
@@ -1441,10 +1441,10 @@ Mtoken* _getToken(Mtoken* prevToken,TokenType newTokenType){Mallocationowner own
 				}
 				free(_functionName);
 				// every , that ends a function call argument should decrement the argument value
-			}else{ // not a function identifier	
-				/////if(amDebugging())inputInfo("E4");		
+			}else{ // not a function identifier
+				/////if(amDebugging())inputInfo("E4");
 				if(prevToken->type!=TT_NEW_VARIABLE&&prevToken->type!=TT_VARIABLE&&prevToken->type!=TT_END_OF_FUNCTION_CALL) // not behind a variable identifier or end of function call
-					/////inputInfo("Checking new token of type %s behind token of type %s!",TOKENTYPE_STRING[newTokenType],TOKENTYPE_STRING[prevToken->type]);	
+					/////inputInfo("Checking new token of type %s behind token of type %s!",TOKENTYPE_STRING[newTokenType],TOKENTYPE_STRING[prevToken->type]);
 					pNewToken->prevIdentifier=prevToken->prevIdentifier;
 				else // behind a variable identifier or end of function call
 					pNewToken->prevIdentifier=prevToken;
@@ -1459,7 +1459,7 @@ Mtoken* _getToken(Mtoken* prevToken,TokenType newTokenType){Mallocationowner own
 				/////if(amDebugging())inputInfo("E6");
 				// should we change the argument??????
 				if(newTokenType==TT_LISTELEMENT){ // ha ha, can't use pNewToken->type here as not assigned yet!!!
-					///////inputInfo("List element!");	
+					///////inputInfo("List element!");
 					// careful now, is this a comma that ends a function call argument??????
 					// let's inspect the expr field which should point to start parenthesis
 					// BUT we should only subtract from argument when this is a `do`, `for` or `function` call
@@ -1475,7 +1475,7 @@ Mtoken* _getToken(Mtoken* prevToken,TokenType newTokenType){Mallocationowner own
 								pNewToken->argument=pNewToken->argument-1;
 								if(amDebugging())inputInfo("New function call argument!");
 								// MDH@09MAR2020: we need to do something on every argument with 0 argument attribute
-								//                what we would do on ) 
+								//                what we would do on )
 								if(pNewToken->argument==0){
 
 								}
@@ -1500,10 +1500,10 @@ Mtoken* _getToken(Mtoken* prevToken,TokenType newTokenType){Mallocationowner own
 		pNewToken->text=owned_string(__string(),Msubowner(owner,1));
 		// MDH@23JUL2019: we can do this for now TODO this is a serious memory error which a better way to deal with that is crucial
 		if(!pNewToken->text){
-			pNewToken->type=TT_ERROR; 
+			pNewToken->type=TT_ERROR;
 			if(inputErrorFunction)(*inputErrorFunction)("Failed to initialize the new token.");
 		}
-		if(amDebugging())inputInfo("New token text initialized."); // TODOhow about 
+		if(amDebugging())inputInfo("New token text initialized."); // TODOhow about
 		/////if(amDebugging())inputInfo("E9");
 		/* not needed with calloc() allocation
 		pNewToken->significantCharacterCount=0; // MDH@22MAR2019: remembers the amount of significant characters (to be set when the token ends)
@@ -1517,7 +1517,7 @@ Mtoken* _getToken(Mtoken* prevToken,TokenType newTokenType){Mallocationowner own
 	pNewToken->type=newTokenType;
 	return disowned_token(pNewToken,owner);
 }
-// MDH@23SEP2019: prudent to replace all calls to _getToken that simply append a new token to the command, by a method that will always call setLastTokenType() 
+// MDH@23SEP2019: prudent to replace all calls to _getToken that simply append a new token to the command, by a method that will always call setLastTokenType()
 // command generic (i.e. it does not need to be the user input command, it could be some command that is being parsed)
 Mtoken* _getNewCommandToken(Mtoken* lastCommandToken,TokenType tokenType/*,bool endOfInput*/){Mallocationowner owner=getOwner(__LINE__);
 	// MDH@01OCT2019: because the current token is NOT removed from the command, we should NOT delete its associated feed forward text
@@ -1624,7 +1624,7 @@ Mrational* _qdivide(Mrational* _rational1,Mrational* _rational2){
 	if(delta1undefined&&delta2undefined){
 	    return _getRational(_num,_den,M_LD_NAN,true,true);
 	}
-	// if we assume the delta's to be very small (as they will be), the parts containing squares to be too small to care about 
+	// if we assume the delta's to be very small (as they will be), the parts containing squares to be too small to care about
 	if(delta1undefined){
 		// second denominator term is -(b*d*delta2)**2 which for reasonably small b and d (both denominators) will be negligable
 
@@ -1653,7 +1653,7 @@ Mrational* _qdivide(Mrational* rational1,Mrational* rational2){
 				if(isBigintegerOne(_denominator)){FREE_BIGINTEGER(_denominator);_denominator=NULL;} // prevent storing 1 explicitly...
 				_rational=_getRational(_numerator,_denominator,M_LD_NAN,true,true); // free num/den when failing to bind them
 			}
-		}else{ // either one or both are unpure i.e. 'reals' approximated by rationals 
+		}else{ // either one or both are unpure i.e. 'reals' approximated by rationals
 			if(amVerbose())output("Approximate rational division.");
 		}
 	}
@@ -1733,7 +1733,7 @@ Mdecimal* _ddiv(Mdecimal* _decimal1,Mdecimal* _decimal2){
 			FREE_DECIMAL(_result);_result=NULL;
 			q2outputError("Failed to compute the quotient of two decimals");
 		}
-	}else 
+	}else
 		q2outputError("Failed to create the quotient decimal");
 	return _result;
 }
@@ -1797,9 +1797,9 @@ Mvalue* Mpi(Mvalue* value,Mvalue* computesinetableValue){Mallocationowner owner=
 			output("denote a valid small integer");
 		else
 		if(numberOfRequestedDecimals<=0)
-			output("denote a positive integer");		
+			output("denote a positive integer");
 		else
-			output("at least equal 6");	
+			output("at least equal 6");
 		output(", which it does not!\n");
 		return NULL;
 	}
@@ -1819,7 +1819,7 @@ def PI(maxK=70, prec=1008, disp=1007): # parameter defaults chosen to gain 1000+
     gc().prec = prec
     K, M, L, X, S = 6, 1, 13591409, 1, 13591409
     for k in range(1, maxK+1):
-        M = (K**3 - 16*K) * M // k**3 
+        M = (K**3 - 16*K) * M // k**3
         L += 545140134
         X *= -262537412640768000
         S += Dec(M * L) / X
@@ -1831,7 +1831,7 @@ def PI(maxK=70, prec=1008, disp=1007): # parameter defaults chosen to gain 1000+
 
 Pi = PI()
 print("\nFor greater precision and more digits (takes a few extra seconds) - Try")
-print("Pi = PI(317,4501,4500)") 
+print("Pi = PI(317,4501,4500)")
 print("Pi = PI(353,5022,5020)")
  */
 // but the primary formula is pretty simple: 4*sum((-1)k/(2k+1)): this is the very slow Gregory-Leibniz series approximation
@@ -1881,7 +1881,7 @@ Mvalue* pi_ql(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
 							}
 							// increment the denominator BEFORE we loose the addendum denominator we have now (as part of _rational)
 							if(amVerbose())
-								outputBiginteger("Incrementing the addendum denominator by ",_denominatorIncrement,".\n");		
+								outputBiginteger("Incrementing the addendum denominator by ",_denominatorIncrement,".\n");
 							Mbiginteger* _newAddendumDenominator=owned_biginteger(_Iadd(_addendumDenominator,_denominatorIncrement),owner);
 							if(!_newAddendumDenominator){
 								// MDH@27MAY2020: FREE_BIGINTEGER(_addendumDenominator,owner); // won't be using this in the addendum rational
@@ -2070,7 +2070,7 @@ Mvalue* l2ml(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
 	if(value&&value->type==VT_LIST){
 		Mlist* _maplist=owned_list(_getListOfType(VT_LIST),owner); // this will give me a strong list
 		if(!_maplist)return NULL;
-		// TODO check if we're passing the right 
+		// TODO check if we're passing the right
 		if(!listAppendedToMaplist(_maplist,owner,value->value._list))
 			q2outputError("Failed to append a list to a map list")
 		; // TODO should we 'release' the map that was created somehow???? I guess the map not getting assigned will be released somehow automatically...
@@ -2243,7 +2243,7 @@ Mvalue* o(Mvalue* value){ // little-endian representation list to return
 		}
 	}
 	return NULL;
-} 
+}
 
 Mvalue* O(Mvalue* value){Mallocationowner owner=getOwner(__LINE__); // big endian decimal representation list to return
 	if(value){
@@ -2282,7 +2282,7 @@ Mvalue* b(Mvalue* value){//Mallocationowner owner=getOwner(__LINE__);
  * md: max denominator value.  Note that machine floating point number
  *     has a finite resolution (10e-16 ish for 64 bit double), so specifying
  *     a "best match with minimal error" is often wrong, because one can
- *     always just retrieve the significand and return that divided by 
+ *     always just retrieve the significand and return that divided by
  *     2**52, which is in a sense accurate, but generally not very useful:
  *     1.0/7.0 would be "2573485501354569/18014398509481984", for example.
  */
@@ -2292,25 +2292,25 @@ Mrational* _getLongDoubleRational(long double f){ // taking out: int64_t md, int
 	long long a, h[3] = { 0, 1, 0 }, k[3] = { 1, 0, 0 };
 	long long x, d, n = 1;
 	int i, neg = 0;
- 
+
 	long long md=1000000; //////LLONG_MAX; // the largest possible long long
 
 	// MDH@03JUN2019: with md equal to LLONG_MAX no need for: if (md <= 1) { *denom = 1; *num = (int64_t) f; return; }
- 
+
 	if (f < 0) { neg = 1; f = -f; }
- 
+
 	while (f != floor(f)) { n <<= 1; f *= 2; }
 	d = f;
-  
+
 	output("%llu.",d);
 
 	// continued fraction and check denominator each step
 	for (i = 0; i < 64; i++) {
 		a = n ? d / n : 0;
 		if (i && !a) break;
- 
+
 		x = d; d = n; n = x % n;
- 
+
 		x = a;
 		if (k[1] * a + k[0] >= md) {
 			x = (md - k[0]) / k[1];
@@ -2319,7 +2319,7 @@ Mrational* _getLongDoubleRational(long double f){ // taking out: int64_t md, int
 			else
 				break;
 		}
- 
+
 		h[2] = x * h[1] + h[0]; h[0] = h[1]; h[1] = h[2];
 		k[2] = x * k[1] + k[0]; k[0] = k[1]; k[1] = k[2];
 	}
@@ -2607,7 +2607,7 @@ static Mstring* _getConcatenated(Mlist* list,char* separator){Mallocationowner o
 			}
 			listelement=listelement->_next;
 		}
-	}else 
+	}else
 		q2outputError("Failed to initialize the concatenation result text");
 	return disowned_string(_concatenated,owner);
 }
@@ -2625,7 +2625,7 @@ Mvalue* Mconcat(Mvalue* value1,Mvalue* value2){Mallocationowner owner=getOwner(_
 			// _result itself won't contain quotes, so in order to make it usable we need to prepend either a single quote or a double quote
 			if(string_insert_char(_concat,0,'\''))
 				_concatValue=_getTextValue(string(_concat));
-			else 
+			else
 				q2outputError("Failed to construct the concatenation text");
 			FREE_STRING(_concat,owner);
 		}
@@ -2660,7 +2660,7 @@ Mvalue* Mfibonacci(Mvalue* value){Mallocationowner owner=getOwner(__LINE__);
 								if((status=mp_copy(MP_INT_POINTER(_secondBiginteger),MP_INT_POINTER(_firstBiginteger)))!=MP_OKAY)break;
 								if((status=mp_copy(MP_INT_POINTER(_fibonacciBiginteger),MP_INT_POINTER(_secondBiginteger)))!=MP_OKAY)break;
 							}
-						}else 
+						}else
 							q2outputError("Failed to initialize the Fibonacci sequence");
 						FREE_BIGINTEGER(_firstBiginteger,owner);FREE_BIGINTEGER(_secondBiginteger,owner);
 					}else // no additions
@@ -2687,7 +2687,7 @@ Mvalue* getListValue(Mlist* _list){
 // the following is not required if we only allow the x[i/a,i/a,i/a] syntax or alternatively x[i/a][i/a] etc. and we only need to keep the last value and the 'index' or 'attribute' value reference
 /* MDH@06MAY2019: expressions contain references to places where values are stored which is not a variable
 typedef struct Mvaluepointeritem{
-	Mvalue* _value; // index (list) or attribute 
+	Mvalue* _value; // index (list) or attribute
 	struct Mvaluepointeritem* _item; // the next item to access within this composite value
 }Mvaluepointeritem;
 // at the top we have a pointer that references a variable (in some environment)
@@ -2706,7 +2706,7 @@ Mvaluepointeritem* getLastValuepointeritem(Mvaluepointer* _valuepointer){
 		// if we have an item and a value
 		while(_item&&_value){
 			Mvalue* _itemvalue=_item->_value;
-			// the value of the item could be of the wrong type i.e. 
+			// the value of the item could be of the wrong type i.e.
 			if(_itemvalue->type==VT_INTEGER&&_value->type==VT_LIST){
 				_value=getListElement(_value->value._list,_itemvalue->value._integer);
 			}else
@@ -2746,7 +2746,7 @@ void free_expressionvalue(Mexpressionvalue* _expressionvalue){
 		free(_expressionvalue);
 	}else
 	if(amVerbose())q2outputInfo("No result to free!");
-	
+
 }
 */
 /* MDH@21MAY2019: replaced by placing the list and map (which is what it was used for) on the main value list, so it can be removed when no longer referenced!!!!
@@ -2774,7 +2774,7 @@ an expression represents a value, and therefore:
 <expression>::=<value>{<binary operator><value>}
 NOTE that binary operator is atomic
 this is not a recursive definition but it could be <expression>::=<value>[<binary operator><expression>] but that would result in right-to-left evaluation
-But I forgot to include assignment 
+But I forgot to include assignment
 
 
 NOTE that a formula differs from an expression in that it does not contain assignments!!!!
@@ -3117,7 +3117,7 @@ static FunctionBodyRequest* registerFunctionBodyRequest(char* functionName){
 	if(getFunctionBodyRequest(functionName)){output("%sDuplicate function name '%s'.",M_ERROR_PREFIX,functionName);return NULL;} // already have it
 	// technically it should not have been requested already (or exist)
 	FunctionBodyRequest* _functionBodyRequest=OWNED(__functionbodyrequest(functionName),owner_functionBodyRequest); // guarantees that functionName is defined
-	if(_functionBodyRequest){		
+	if(_functionBodyRequest){
 		if(_lastFunctionBodyRequest)_lastFunctionBodyRequest->_next=_functionBodyRequest;
 		_lastFunctionBodyRequest=_functionBodyRequest;
 		if(!_firstFunctionBodyRequest)_firstFunctionBodyRequest=_lastFunctionBodyRequest;
@@ -3325,7 +3325,7 @@ Mvalue* getReferencedValue(Mvaluereference* _valuereference){Mallocationowner ow
 									// MDH@30MAR2020: we need to create newValueholder here because when we have a list as index we get copies of the value holder, so instead of assigning to value holder we assign to new value holder instead
 									//                of course this makes it a bit more complicated, of course the alternative is to only duplicate the value holders when we come across a list, which makes perfect sense as well
 									//                obviously we can check for a list BEFORE the loop instead of in the loop
-									//                we can solve it by flattening the list, which means that we create a queue where we append elements to, so if we come across a list we 
+									//                we can solve it by flattening the list, which means that we create a queue where we append elements to, so if we come across a list we
 									// MDH@06APR2020: because I want to allow for sublist representing indices to the current values we should NOT flatten the list anymore...
 									//                so I have added a flattenLevel int argument, representing the flatten depth, when passing 0 the list values remain intact!!!
 									Mlist* _flattenedIndexList=owned_list(_getFlattenedList(indexorattributenameListelementValue,0,true),owner); // pass in a non-NULL value will only return NULL when an error occurs
@@ -3400,7 +3400,7 @@ Mvalue* getReferencedValue(Mvaluereference* _valuereference){Mallocationowner ow
 																			if(indexorattributenameListelementValue){
 																				Mstring* _attributenameText=_getValueText(indexorattributenameListelementValue,true);
 																				if(_attributenameText){
-																					newValueholder=getValueHolderOfAttribute(valueholderMap,string(_attributenameText));		
+																					newValueholder=getValueHolderOfAttribute(valueholderMap,string(_attributenameText));
 																					if(!newValueholder){
 																						if(appendedToMap(valueholderMap,Msubowner(getValueOwner(),1),string(_attributenameText),NULL)!=1)
 																							output("%sFailed to add property '%s'.\n",M_ERROR_PREFIX,string(_attributenameText));
@@ -3450,7 +3450,7 @@ Mvalue* getReferencedValue(Mvaluereference* _valuereference){Mallocationowner ow
 																						if(listIndex>0){
 																							newValueholder=getValueHolderAtIndex(valueholderList,listIndex);
 																							if(amDebugging())
-																								output("List element at index #%zd retrieved.\n",listIndex);	
+																								output("List element at index #%zd retrieved.\n",listIndex);
 																						}else
 																							output("%sFailed to add list element at index '%lld'.\n",M_ERROR_PREFIX,listIndex);
 																					}
@@ -3462,7 +3462,7 @@ Mvalue* getReferencedValue(Mvaluereference* _valuereference){Mallocationowner ow
 																			// we have another property 'index', so we should have a value holder map
 																			valueholderList=(newValueholder&&*newValueholder&&(*newValueholder)->type==VT_LIST?(*newValueholder)->value._list:NULL);
 																		}
-																		_valueholders[valueholderIndex+numberOfNewValueholders]=newValueholder;									
+																		_valueholders[valueholderIndex+numberOfNewValueholders]=newValueholder;
 																	}
 																	if(_valueIndexList)FREE_LIST(_valueIndexList,owner);
 																}else
@@ -3533,12 +3533,12 @@ Mvalue* getReferencedValue(Mvaluereference* _valuereference){Mallocationowner ow
 						if(referencedValue->type==VT_MAP){
 							Mstring* attributenameText=_getValueText(indexorattributenameListelementValue,true); // TODO should we dequote??
 							if(attributenameText){
-								referencedValue=getValueOfAttribute(referencedValue->value._map,string(attributenameText));		
+								referencedValue=getValueOfAttribute(referencedValue->value._map,string(attributenameText));
 								FREE_STRING(attributenameText);
-								continue;	
+								continue;
 							}
 							output("%s",M_ERROR_PREFIX);
-							outputValue("Failed to convert assumed attribute name '",indexorattributenameListelementValue,"' to text.\n");		
+							outputValue("Failed to convert assumed attribute name '",indexorattributenameListelementValue,"' to text.\n");
 						}else
 						if(referencedValue->type==VT_LIST){
 							// MDH@17OCT2019: how about allowing an index to be a list of indices????
@@ -3576,7 +3576,7 @@ Mvalue* getReferencedValue(Mvaluereference* _valuereference){Mallocationowner ow
 							referencedValue=NULL; // prevent further use TODO does this make sense?
 							break;
 						}
-						
+
 						// neither a list nor a map, so nothing to return!!!
 						////////////////////////return NULL;
 
@@ -3646,7 +3646,7 @@ bool setReferencedValue(Mvaluereference* _valuereference,Mallocationowner owner_
 								// MDH@30MAR2020: we need to create newValueholder here because when we have a list as index we get copies of the value holder, so instead of assigning to value holder we assign to new value holder instead
 								//                of course this makes it a bit more complicated, of course the alternative is to only duplicate the value holders when we come across a list, which makes perfect sense as well
 								//                obviously we can check for a list BEFORE the loop instead of in the loop
-								//                we can solve it by flattening the list, which means that we create a queue where we append elements to, so if we come across a list we 
+								//                we can solve it by flattening the list, which means that we create a queue where we append elements to, so if we come across a list we
 								// MDH@06APR2020: because I want to allow for sublist representing indices to the current values we should NOT flatten the list anymore...
 								//                so I have added a flattenLevel int argument, representing the flatten depth, when passing 0 the list values remain intact!!!
 								Mlist* _flattenedIndexList=owned_list(_getFlattenedList(indexorattributenameListelementValue,0,true),owner); // pass in a non-NULL value will only return NULL when an error occurs
@@ -3712,7 +3712,7 @@ bool setReferencedValue(Mvaluereference* _valuereference,Mallocationowner owner_
 															output("Will initialize '%s' to a composite value.\n",_valuereference->_name);
 														// if the index is of type integer we should make a list out of it
 														// NOTE no need to use assignValue here BECAUSE that would only result in copying the empty list or map again
-														// if the index is a list we will be duplicating 
+														// if the index is a list we will be duplicating
 														if(_flattenedIndexList->valuetype==VT_INTEGER){
 															assignValue(_valueholders[valueholderIndex+numberOfNewValueholders],_getListValue(VT_UNDEFINED,false));
 															if(amVerbose())output("Element #%zd of value of '%s' initialized to a list.\n",valueholderIndex+numberOfNewValueholders,_valuereference->_name);
@@ -3745,7 +3745,7 @@ bool setReferencedValue(Mvaluereference* _valuereference,Mallocationowner owner_
 																		if(indexorattributenameListelementValue){
 																			Mstring* _attributenameText=_getValueText(indexorattributenameListelementValue,true);
 																			if(_attributenameText){
-																				newValueholder=getValueHolderOfAttribute(valueholderMap,string(_attributenameText));		
+																				newValueholder=getValueHolderOfAttribute(valueholderMap,string(_attributenameText));
 																				if(!newValueholder){
 																					if(appendedToMap(valueholderMap,Msubowner(getValueOwner(),1),string(_attributenameText),NULL)==M_TRUE){
 																						newValueholder=getValueHolderOfAttribute(valueholderMap,string(_attributenameText));
@@ -3817,7 +3817,7 @@ bool setReferencedValue(Mvaluereference* _valuereference,Mallocationowner owner_
 																		output("%c\n",'E'); // DEBUG
 																	}
 																	output("Storing value holder #%lld: %p.\n",valueholderIndex+numberOfNewValueholders,newValueholder); // DEBUG
-																	_valueholders[valueholderIndex+numberOfNewValueholders]=newValueholder;									
+																	_valueholders[valueholderIndex+numberOfNewValueholders]=newValueholder;
 																}
 																if(_valueIndexList)FREE_LIST(_valueIndexList,owner);
 															}else
@@ -3905,7 +3905,7 @@ bool setReferencedValue(Mvaluereference* _valuereference,Mallocationowner owner_
 														output("Will initialize element #%zd of '%s' to a list or a map.\n",valueholderIndex+numberOfNewValueholders,_valuereference->_name);
 													// if the index is of type integer we should make a list out of it
 													// NOTE no need to use assignValue here BECAUSE that would only result in copying the empty list or map again
-													// if the index is a list we will be duplicating 
+													// if the index is a list we will be duplicating
 													if(indexorattributenameListelementValue->type==VT_INTEGER||indexorattributenameListelementValue->type==VT_BIGINTEGER){
 														assignValue(_valueholders[valueholderIndex+numberOfNewValueholders],_getListValue(VT_UNDEFINED,false));
 														// if(amVerbose())
@@ -4087,7 +4087,7 @@ Mvaluereference* _getValueReference(char* info,TokenType endTokenTypes[],uint8_t
 		output("_getValueReference() extracting a(n) '%s' value that starts with token '%s' of type '%s'.\n",info,string(expressionToken->text),TOKENTYPE_STRING[expressionToken->type]);
 
 	Mstring* unaryOperators=NULL; // a value starts with a number (zero or more) of unary operators
-		
+
 	while(expressionToken&&expressionToken->type==TT_UNARY){
 		char unaryOperatorChar=string_char(expressionToken->text,0);
 		if(unaryOperatorChar!='+'){
@@ -4286,7 +4286,7 @@ Mvaluereference* _getValueReference(char* info,TokenType endTokenTypes[],uint8_t
 					if(indexListValue&&indexListValue->type==VT_LIST){ // a non-empty list
 						if(amVerbose())outputValue("Index id: '",indexListValue,"'.\n");
 						// MDH@15OCT2019: apparently there is enlisting too many: we can take the first element to unlist what we received BUT this must mean there's a mistake somewhere
-						// _valueReference->_itemid=indexListValue; // MDH@02NOV2019 replacing: 
+						// _valueReference->_itemid=indexListValue; // MDH@02NOV2019 replacing:
 						assignValue(&_valueReference->_itemid,indexListValue); //////////// NOT SURE... indexListValue->value._list->_first->_value); // now storing the entire index/attribute name list
 						//// replacing (storing only the last index/attribute name):
 						// Mlist* indexList=indexListValue->value._list;
@@ -4306,7 +4306,7 @@ Mvaluereference* _getValueReference(char* info,TokenType endTokenTypes[],uint8_t
 					if(indexListValue)
 						output("%sIndex of variable '%s' not a list!\n",M_ERROR_PREFIX,_valueReference->_name);
 					else
-						output("%sIndex of variable '%s' undefined!\n",M_ERROR_PREFIX,_valueReference->_name);	
+						output("%sIndex of variable '%s' undefined!\n",M_ERROR_PREFIX,_valueReference->_name);
 				}else
 				if(amVerbose())output("Unindexed variable '%s'!\n",_valueReference->_name);
 				// MDH@29MAY2019: if we do NOT have an indexed value, retrieve the value...
@@ -4330,7 +4330,7 @@ Mvaluereference* _getValueReference(char* info,TokenType endTokenTypes[],uint8_t
 				_valueReference->_name=owned_chars(_getChars(_significantTokenText),Msubowner(owner,1)); // MDH@09JUN2020: OOPS ownership again
 				// replacing: _valueReference->_name=_significantTokenText;_significantTokenText=NULL; // store a copy of the name of the variable being referenced
 				if(amVerboseDebugging())output("Value reference referenced variable name: '%s'.\n",_valueReference->_name->chars);
-				break;			
+				break;
 			case TT_INTEGER: // an integer possibly followed by a real (fractional) part
 				// MDH@20JUN2019: some error in the following part because every now and then we get a segmentation fault!!!!
 				if(expressionToken->next&&expressionToken->next->type==TT_REAL){ // the integer part of a real
@@ -4349,7 +4349,7 @@ Mvaluereference* _getValueReference(char* info,TokenType endTokenTypes[],uint8_t
 						if(strlen(_realSignificantTokenText)==1)pRealText=string_append_char(pRealText,'0'); // a single period is NOT considered equal to zero apparently!!!!
 						if(amVerboseDebugging())output("Parsing '%s' to a decimal.\n",string(pRealText));
 						// MDH@13JUN2019: instead of using a rational we can now use a decimal
-						//                the problem is that we need a context, and therefore a decimal precision 
+						//                the problem is that we need a context, and therefore a decimal precision
 						//                to this purpose I've added an integer variable in which the actual decimal precision can be set
 						uint32_t l=strlen(_realSignificantTokenText); // replacing: string_length(expressionToken->text);
 						free(_realSignificantTokenText); // freed!!!
@@ -4513,7 +4513,7 @@ Mvaluereference* _getValueReference(char* info,TokenType endTokenTypes[],uint8_t
 			}
 		}
 
-		// MDH@24MAR2020: with dot property notation now syntacticly accepted, after an index 
+		// MDH@24MAR2020: with dot property notation now syntacticly accepted, after an index
 
 		// apply the unary operators (backwards)
 		// MDH@17NOV2019: why is the unary operator applied to the _value instead of what _valueReference references?????
@@ -4533,7 +4533,7 @@ Mvaluereference* _getValueReference(char* info,TokenType endTokenTypes[],uint8_t
 				//                because if the name and/or item id remains it will be used again later on
 				if(_valueReference->_name){FREECHARS(_valueReference->_name,Msubowner(getValueOwner(),1));_valueReference->_name=NULL;}
 				if(_valueReference->_itemid){ // this is is a value wrapping a list of indices
-					// conform what would happen in free_valuereference!!! 
+					// conform what would happen in free_valuereference!!!
 					// TODO consider alternative creating a new value reference
 					//      which is probably better!!!!
 					assignValue(&_valueReference->_itemid,NULL);
@@ -4546,7 +4546,7 @@ Mvaluereference* _getValueReference(char* info,TokenType endTokenTypes[],uint8_t
 			if(amVerboseDebugging())outputValue("Result after applying unary operators: '",_valueReference->_value,"'.\n");
 		}else
 		if(amVerboseDebugging())q2outputInfo("No unary operators to apply!");
-		
+
 		// move over to the next expression token (following the end token)
 		if(expressionToken)expressionToken=nextEnvironmentExpressionToken();
 
@@ -4559,7 +4559,7 @@ Mvaluereference* _getValueReference(char* info,TokenType endTokenTypes[],uint8_t
 		}else
 			q2outputInfo("No value result!");
 	}
-	
+
 	return disowned_valuereference(_valueReference,owner);
 
 	/*
@@ -4579,7 +4579,7 @@ Mvaluereference* _getValueReference(char* info,TokenType endTokenTypes[],uint8_t
 				if(firstToken->type==TT_NEW_VARIABLE)addVariable(_Menvironment,firstTokenText,VT_UNDEFINED,false);
 				Mvalue* _expressionValue=getValueOfExpression("assignment",'a',endTokenTypes,endTokenTypeCount);
 				if(_expressionValue){
-					if(shortcutBinaryOperator){ 
+					if(shortcutBinaryOperator){
 						// TODO apply the shortcut binary operator to the current value of the assignee before assigning
 					}
 					// if we failed to create the variable (see above), the following obviously will fail!!! (or of course when the type of the value is wrong)
@@ -4709,7 +4709,7 @@ Mvalue* Madd(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__
 		// NOTE _getBiginteger() was adjusted to return NULL in case ll equals M_LL_INVALID because in that case the result should also be M_LL_INVALID
 		// CORRECTION: _getBiginteger() is also used in the I() function and it's a problem if NOT allowing to actually use NAI in computations (as the smallest possible integer)
 		// DISCUSSION: M_LL_INVALID is a single long long value that is considered invalid like dividing by zero, or asking for the sign of an undefined real (= long double)
-		//             
+		//
 		bool smallinteger1=(_value1->type==VT_INTEGER),smallinteger2=(_value2->type==VT_INTEGER);
 		bool invalidinteger1=(smallinteger1&&_value1->value._integer->ll==M_LL_INVALID),invalidinteger2=(smallinteger2&&_value2->value._integer->ll==M_LL_INVALID);
 		if(invalidinteger1||invalidinteger2)return _getIntegerValue(M_LL_INVALID); // if either integer is invalid return an invalid integer (which per definition will be small)
@@ -4808,7 +4808,7 @@ Mvalue* Madd(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__
 			// are we going to convert it to an integer or a real????
 			// NOTE a real has a period in the text, so use that
 			char* valueText=_value2->value._text->_c;
-			if(strchr(valueText,'.')!=NULL){ // a period 
+			if(strchr(valueText,'.')!=NULL){ // a period
 				////////if(strlen(_valueText)==1)return _value1; // if a single period no need to actually add it unless someone want to change an integer in a real????
 				////// we can use _strtold!!! long double ld=0;if(strlen(valueText)>1){char *endPtr=NULL;ld=strtold(valueText,&endPtr);if(endPtr==valueText){output("ERROR: Can't add '%s'.",valueText);return NULL;}} // failure
 				_value2=_getFloatValue(_strtold(valueText,getNAR()));
@@ -4824,9 +4824,9 @@ Mvalue* Madd(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__
 }
 /**
  * @brief returns the difference of \p _value1 and \p _value2
- * 
- * @param _value1 
- * @param _value2 
+ *
+ * @param _value1
+ * @param _value2
  * @return Mvalue* the difference between \p _value1 and \p _value2
  */
 Mvalue* Msubtract(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
@@ -4855,7 +4855,7 @@ Mvalue* Msubtract(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwn
 		// NOTE _getBiginteger() was adjusted to return NULL in case ll equals M_LL_INVALID because in that case the result should also be M_LL_INVALID
 		// CORRECTION: _getBiginteger() is also used in the I() function and it's a problem if NOT allowing to actually use NAI in computations (as the smallest possible integer)
 		// DISCUSSION: M_LL_INVALID is a single long long value that is considered invalid like dividing by zero, or asking for the sign of an undefined real (= long double)
-		//             
+		//
 		bool smallinteger1=(_value1->type==VT_INTEGER),smallinteger2=(_value2->type==VT_INTEGER);
 		bool invalidinteger1=(smallinteger1&&_value1->value._integer->ll==M_LL_INVALID),invalidinteger2=(smallinteger2&&_value2->value._integer->ll==M_LL_INVALID);
 		if(invalidinteger1||invalidinteger2)return _getIntegerValue(M_LL_INVALID); // if either integer is invalid return an invalid integer (which per definition will be small)
@@ -4941,7 +4941,7 @@ Mvalue* Mmultiply(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwn
 		// NOTE _getBiginteger() was adjusted to return NULL in case ll equals M_LL_INVALID because in that case the result should also be M_LL_INVALID
 		// CORRECTION: _getBiginteger() is also used in the I() function and it's a problem if NOT allowing to actually use NAI in computations (as the smallest possible integer)
 		// DISCUSSION: M_LL_INVALID is a single long long value that is considered invalid like dividing by zero, or asking for the sign of an undefined real (= long double)
-		//             
+		//
 		bool smallinteger1=(_value1->type==VT_INTEGER),smallinteger2=(_value2->type==VT_INTEGER);
 		bool invalidinteger1=(smallinteger1&&_value1->value._integer->ll==M_LL_INVALID),invalidinteger2=(smallinteger2&&_value2->value._integer->ll==M_LL_INVALID);
 		if(invalidinteger1||invalidinteger2)return _getIntegerValue(M_LL_INVALID); // if either integer is invalid return an invalid integer (which per definition will be small)
@@ -5156,7 +5156,7 @@ Mvalue* _getBigintegerBigintegerPowerValue(Mbiginteger* baseBiginteger,Mbiginteg
 }
 Mrational* _getRationalBigintegerPower(Mrational* baseRational,Mbiginteger* exponentBiginteger){Mallocationowner owner=getOwner(__LINE__);
 	// the result is the rational of the power of the numerator and the power of the denominator
-	// if the exponent is negative we simply exchange the numerator and the denominator!!	
+	// if the exponent is negative we simply exchange the numerator and the denominator!!
 	Mrational* _rationalPower=NULL;
 	if(baseRational&&exponentBiginteger){
 		bool neg=(mp_isneg(MP_INT_POINTER(exponentBiginteger))==MP_YES);
@@ -5170,7 +5170,7 @@ Mrational* _getRationalBigintegerPower(Mrational* baseRational,Mbiginteger* expo
 	}
 	return disowned_rational(_rationalPower,owner);
 }
-mpd_context_t* getContextOfDecimals(Mdecimal* d1,Mdecimal* d2){// TODO check ownership 
+mpd_context_t* getContextOfDecimals(Mdecimal* d1,Mdecimal* d2){// TODO check ownership
 	Mdecimalcontext* decimalcontext=getDecimalcontext(MAX((d1?d1->prec:0),(d2?d2->prec:0)));
 	return(decimalcontext?decimalcontext->mpd_context:get_default_mpd_context());
 }
@@ -5304,7 +5304,7 @@ Mrational* _getRationalBigintegerRootRational(Mrational* rootArgumentRational,Mb
 						// TODO how to check whether rootDegreeBiginteger is nottoo large????
 						mp_err result=MP_OKAY;
 						// MDH@13OCT2019: TODO if there's exactly one mp_digit being used in the root degree we can improve on the initial approximation
-						//                NOTE assuming that 
+						//                NOTE assuming that
 						int64_t rootDegreeDigit=mp_get_i64(MP_INT_POINTER(rootDegreeBiginteger));
 						// let's change the initial approximation of the root using the n root method on the big integer numerator and denominator
 						if((result=mp_n_root(MP_INT_POINTER(p_a),(mp_digit)rootDegreeDigit,MP_INT_POINTER(_pk)))==MP_OKAY&&
@@ -5314,7 +5314,7 @@ Mrational* _getRationalBigintegerRootRational(Mrational* rootArgumentRational,Mb
 							// _qk now not above n root of q_a
 							// TODO knowing that the root argument rational is now between p_a/(q_a+1) and (p_a+1)/q_a
 							/* let's not do this and allow the first initial solution to be on the wrong side
-							// if we have a denominator that is smaller than p_a (i.e. the argument rational is larger than 1) go over 
+							// if we have a denominator that is smaller than p_a (i.e. the argument rational is larger than 1) go over
 							if(q_a&&mp_cmp(p_a,q_a)>0)result=mp_incr(_pk);
 							*/
 						}
@@ -5398,7 +5398,7 @@ Mrational* _getRationalBigintegerRootRational(Mrational* rootArgumentRational,Mb
 										outputChar('\n');
 
 										if(mp_iszero(MP_INT_POINTER(_distancenumerator)))break; // if delta is zero, exact hit (which I think can only happen when)
-										
+
 										if(mp_div(MP_INT_POINTER(_pktothepowern),MP_INT_POINTER(_pk),MP_INT_POINTER(_pktothepowernminus1),MP_INT_POINTER(_divremainder))!=MP_OKAY){q2outputError("Failed to compute a helper big integer in the rational approximation of the root of a rational");break;}
 										// update _pk (next) and _qk (next)
 										if(mp_mul(MP_INT_POINTER(_pktothepowern),MP_INT_POINTER(_np_a),MP_INT_POINTER(_nextpk))!=MP_OKAY){q2outputError("Failed to update the numerator of the rational approximation to the root of a rational");break;}
@@ -5412,10 +5412,10 @@ Mrational* _getRationalBigintegerRootRational(Mrational* rootArgumentRational,Mb
 																	||mp_div(MP_INT_POINTER(_nextqk),MP_INT_POINTER(_gcd),MP_INT_POINTER(_nextqk),MP_INT_POINTER(_divremainder))!=MP_OKAY))
 										{q2outputError("Failed to normalize the numerator and denominator approximation to the root of a rational");break;}
 
-										// do the bracketing here (on the next pk and qk) 
+										// do the bracketing here (on the next pk and qk)
 										// ASSERT we have to ascertain that the denominator remains the same!!!!!
 										// the sign of distance numerator tells us on which side of the root we are
-										// how about using two big integers???? starting out with 
+										// how about using two big integers???? starting out with
 										if(computeBigintegerPower(_nextpk,rootDegreeBiginteger,_pktothepowern)!=MP_OKAY){q2outputError("Failed to initialize the distance numerator for bracketing.");break;}
 										if(computeBigintegerPower(_nextqk,rootDegreeBiginteger,_qktothepowern)!=MP_OKAY){q2outputError("Failed to initialize the distance denominator for bracketing.");break;}
 										if(mp_mul(MP_INT_POINTER(_pktothepowern),MP_INT_POINTER(q_a),MP_INT_POINTER(_delta1))!=MP_OKAY){q2outputError("Failed to compute delta1 in the rational approximation to the root of a rational");break;}
@@ -5451,7 +5451,7 @@ Mrational* _getRationalBigintegerRootRational(Mrational* rootArgumentRational,Mb
 													if(mp_copy(MP_INT_POINTER(_pkhalfway),(mp_isneg(MP_INT_POINTER(_distancehalfway))==mp_isneg(MP_INT_POINTER(_distanceontheotherside))?MP_INT_POINTER(_pkontheotherside):MP_INT_POINTER(_pkonthisside)))!=MP_OKAY)break;
 													halvingiterations++;
 												}else{
-													if(mp_add(MP_INT_POINTER(_pkontheotherside),MP_INT_POINTER(_deltapk),MP_INT_POINTER(_pkontheotherside))!=MP_OKAY)break; // keep going 
+													if(mp_add(MP_INT_POINTER(_pkontheotherside),MP_INT_POINTER(_deltapk),MP_INT_POINTER(_pkontheotherside))!=MP_OKAY)break; // keep going
 													// as we are computing _distanceontheotherside we can use it to store intermediate results
 													if(computeBigintegerPower(_pkontheotherside,rootDegreeBiginteger,_distanceontheotherside)!=MP_OKAY)break;
 													// what is the distance now???? NOTE _delta2 remains the same because _qk won't change!!!!
@@ -5718,7 +5718,7 @@ Mvalue* power(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(_
 	if(_value1->type==VT_LIST)return _appliedToList(_value1->value._list,_value2,power);
 	if(_value2->type==VT_LIST)return _appliedToList2(_value1,_value2->value._list,power);
 	if(isValueZero(_value1)==M_TRUE)return _value1;
-	if(isValueZero(_value2)==M_TRUE)return _getValueOneOfType(_value1->type); // if the power is zero, we return the value 1 with the same type as 
+	if(isValueZero(_value2)==M_TRUE)return _getValueOneOfType(_value1->type); // if the power is zero, we return the value 1 with the same type as
 	// MDH@26OCT2019: TODO same approach with any integer as in the other binary operators??????
 	// MDH@27OCT2019: let's deal with if either is a real first
 	// I suppose if the base or exponent is real, the result should also be real (because it will be approximate)
@@ -5778,11 +5778,11 @@ Mvalue* power(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(_
 			_returnValue=_getBigintegerPowerValue(_value1,_exponentBiginteger);
 			if(_value2->type!=VT_BIGINTEGER)FREE_BIGINTEGER(_exponentBiginteger,owner);
 		}else{ // non-integer exponent, only decimals and rationals remaining
-			// if the exponent is inherently rational we should use 
+			// if the exponent is inherently rational we should use
 			Mrational* _exponentRational=NULL;
 			if(_value2->type==VT_RATIONAL)
 				_exponentRational=_value2->value._rational;
-			else 
+			else
 			if(_value2->type==VT_DECIMAL&&_value2->value._decimal->repeating>0)
 				_exponentRational=owned_rational(_getDecimalRational(_value2->value._decimal),owner);
 			// MDH@14OCT2019: let's only do a rational approximation if the exponent is rational but the denominator is not too large i.e. using at most a single mp_digit (which might be large enough as it is though)
@@ -5793,14 +5793,14 @@ Mvalue* power(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(_
 				bool neg=(MP_INT_POINTER(_exponentRational->num)->sign==MP_NEG);
 				Mbiginteger* _positiveExponentNumerator=(neg?owned_biginteger(_getBigintegerNeg(_exponentRational->num),owner):_exponentRational->num);
 				Mbiginteger* exponentDenominator=_exponentRational->den;
-				if(_positiveExponentNumerator){ // we 
+				if(_positiveExponentNumerator){ // we
 					// TODO now we are testing whether the denominator does not equal one, but in the future all rationals with denominator 1 should have a NULL denominator!!!
 					if(exponentDenominator&&!isBigintegerOne(exponentDenominator)){ // a 'real' rational (i.e. not simply pretending to be one)
 						// MDH@10OCT2019: we can improve on the computation of the power by computing the integer quotient of the rational and the remainder
 						// MDH@10OCT2019: we can even improve even more by choosing the smallest of the numerator and denominator to be used in the power computation
 						//                NO we can't because 2**(x/y) is NOT equal to 1/2**(y/x) as I conjectured, so we have to stick to the original approximation for now
 						// MDH@13OCT2019: if the numerator is negative we will have to invert the solution
-						
+
 						mp_ord numdencomp=mp_cmp(MP_INT_POINTER(_positiveExponentNumerator),MP_INT_POINTER(exponentDenominator));
 						if(numdencomp!=MP_EQ){ // numerator and denominator are not equal
 							Mbiginteger *_integerdividend=owned_biginteger(__biginteger(),owner)
@@ -5812,7 +5812,7 @@ Mvalue* power(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(_
 							{
 								// if _integerdividend is not zero we may compute the multiplier
 								Mvalue* _multiplierValue=(mp_iszero(MP_INT_POINTER(_integerdividend))!=MP_YES?_getBigintegerPowerValue(_value1,_integerdividend):NULL);
-								// MDH@10OCT2019: we have a special situation when the root argument (_value1) is rational itself in which case we are computing the 
+								// MDH@10OCT2019: we have a special situation when the root argument (_value1) is rational itself in which case we are computing the
 								// instead of computing the power of the numerator we use the _remainder instead
 								Mvalue* rootArgumentValue=_getBigintegerPowerValue(_value1,_remainder); // NOTE will be released by the value garbage collector
 								// if the root argument is rational, we should use pure big integer computations and have all rational approximations to the root
@@ -5831,7 +5831,7 @@ Mvalue* power(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(_
 									// TODO if the base is not a pure rational, we could of course purify it
 									_rootValue=_getValueOfRational(_getRationalBigintegerRootRational(_rootArgumentRational,exponentDenominator));
 									if(rootArgumentValue->type!=VT_RATIONAL)FREE_RATIONAL(_rootArgumentRational,owner);
-								}else // base NOT a pure rational, so we're goint go stick with using decimal root approximation i.e. the decimal approximation to the base will be used 
+								}else // base NOT a pure rational, so we're goint go stick with using decimal root approximation i.e. the decimal approximation to the base will be used
 									_rootValue=_getBigintegerRootValue(rootArgumentValue,exponentDenominator);
 								// now apply the multiplier if need be
 								//if(amVerbose())outputValue("The value to take the root of: '",_rootArgumentValue,"'.\n");
@@ -6004,7 +6004,7 @@ Mvalue* divide(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(
 	// if one of them is a rational do a rational division
 	if((_value1->type==VT_RATIONAL||(_value1->type==VT_DECIMAL&&_value1->value._decimal->repeating>0))||(_value2->type==VT_RATIONAL||(_value2->type==VT_DECIMAL&&_value2->value._decimal->repeating>0))){
 		Mrational *_rational1=getValueRational(_value1),*_rational2=getValueRational(_value2);
-		if(_value1->type!=VT_RATIONAL)owned_rational(_rational1,owner);else if(_value2->type!=VT_RATIONAL)owned_rational(_rational2,owner);	
+		if(_value1->type!=VT_RATIONAL)owned_rational(_rational1,owner);else if(_value2->type!=VT_RATIONAL)owned_rational(_rational2,owner);
 		Mrational* _quotientRational=owned_rational(_getRationalQuotient(_rational1,_rational2),owner); // _qdivide replaced by _getRationalQuotient (as defined in Mrational.h/c)
 		if(_value1->type!=VT_RATIONAL)FREE_RATIONAL(_rational1,owner);else if(_value2->type!=VT_RATIONAL)FREE_RATIONAL(_rational2,owner); // after dividing the two rationals we do not need the newly created rationals anymore
 		Mvalue* _quotientValue=NULL;
@@ -6020,8 +6020,8 @@ Mvalue* divide(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(
 	// if either is a decimal, compute the quotient decimal
 	if(_value1->type==VT_DECIMAL||_value2->type==VT_DECIMAL){
 		Mdecimal *_decimal1=getValueDecimal(_value1),*_decimal2=getValueDecimal(_value2); // OOPS careful here, _getValueDecimal would make a copy which we do not want here!!!!
-		if(_value1->type!=VT_DECIMAL)owned_decimal(_decimal1,owner);else if(_value2->type!=VT_DECIMAL)owned_decimal(_decimal2,owner); 
-		// after adding the two rationals we do not need the newly created rationals anymore		
+		if(_value1->type!=VT_DECIMAL)owned_decimal(_decimal1,owner);else if(_value2->type!=VT_DECIMAL)owned_decimal(_decimal2,owner);
+		// after adding the two rationals we do not need the newly created rationals anymore
 		Mdecimal* _divideDecimal=owned_decimal(_getDecimalQuotient(_decimal1,_decimal2),owner); // _ddiv now replaced by _getDecimalQuotient which should be able to divide any two decimals not just the pure once!!!!!
 		if(_value1->type!=VT_DECIMAL)FREE_DECIMAL(_decimal1,owner);else if(_value2->type!=VT_DECIMAL)FREE_DECIMAL(_decimal2,owner); // after adding the two rationals we do not need the newly created rationals anymore
 		return _getValueOfDecimal(disowned_decimal(_divideDecimal,owner));
@@ -6055,7 +6055,7 @@ Mvalue* integerdivide(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=ge
 		// NOTE _getBiginteger() was adjusted to return NULL in case ll equals M_LL_INVALID because in that case the result should also be M_LL_INVALID
 		// CORRECTION: _getBiginteger() is also used in the I() function and it's a problem if NOT allowing to actually use NAI in computations (as the smallest possible integer)
 		// DISCUSSION: M_LL_INVALID is a single long long value that is considered invalid like dividing by zero, or asking for the sign of an undefined real (= long double)
-		//             
+		//
 		bool smallinteger1=(_value1->type==VT_INTEGER),smallinteger2=(_value2->type==VT_INTEGER);
 		bool invalidinteger1=(smallinteger1&&_value1->value._integer->ll==M_LL_INVALID),invalidinteger2=(smallinteger2&&_value2->value._integer->ll==M_LL_INVALID);
 		if(invalidinteger1||invalidinteger2)return _getIntegerValue(M_LL_INVALID); // if either integer is invalid return an invalid integer (which per definition will be small)
@@ -6108,10 +6108,10 @@ Mvalue* integerdivide(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=ge
 						if(mp_div(_biginteger1,_biginteger2,_integerdivideBiginteger,_integerremainderBiginteger)!=MP_OKAY){FREE_BIGINTEGER(_integerdivideBiginteger);_integerdivideBiginteger=NULL;} // _dmul replaced by _getDecimalProduct which should be able to multiply any two decimals (not just the pure decimals)
 						FREE_BIGINTEGER(_integerremainderBiginteger);
 					}
-				}else 
+				}else
 					q2outputError("Failed to create the integer divide result big integer");
 			}
-		}else 
+		}else
 			q2outputError("Failed to create two helper big integers");
 		if(_value1->type!=VT_BIGINTEGER)FREE_BIGINTEGER(_biginteger1);else if(_value2->type!=VT_BIGINTEGER)FREE_BIGINTEGER(_biginteger2); // after adding the two rationals we do not need the newly created rationals anymore
 		return _getValueOfBiginteger(disowned_biginteger(_integerdivideBiginteger,true);
@@ -6134,7 +6134,7 @@ Mvalue* integerdivide(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=ge
 	}
 	if(_value1->type==VT_DECIMAL||_value2->type==VT_DECIMAL){
 		Mdecimal *_decimal1=getValueDecimal(_value1),*_decimal2=getValueDecimal(_value2); // OOPS careful here, _getValueDecimal would make a copy which we do not want here!!!!
-		if(_value1->type!=VT_DECIMAL)OWNED(_decimal1,owner);else if(_value2->type!=VT_DECIMAL)OWNED(_decimal2,owner); 
+		if(_value1->type!=VT_DECIMAL)OWNED(_decimal1,owner);else if(_value2->type!=VT_DECIMAL)OWNED(_decimal2,owner);
 		Mdecimal* _divideDecimal=_getDecimalQuotient(_decimal1,_decimal2); // _ddiv now replaced by _getDecimalQuotient which should be able to divide any two decimals not just the pure once!!!!!
 		if(_value1->type!=VT_DECIMAL)FREE_DECIMAL(_decimal1,owner);else if(_value2->type!=VT_DECIMAL)FREE_DECIMAL(_decimal2,owner); // after adding the two rationals we do not need the newly created rationals anymore
 		if(!_divideDecimal)return NULL;
@@ -6173,7 +6173,7 @@ Mvalue* divideremainder(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=
 		// NOTE _getBiginteger() was adjusted to return NULL in case ll equals M_LL_INVALID because in that case the result should also be M_LL_INVALID
 		// CORRECTION: _getBiginteger() is also used in the I() function and it's a problem if NOT allowing to actually use NAI in computations (as the smallest possible integer)
 		// DISCUSSION: M_LL_INVALID is a single long long value that is considered invalid like dividing by zero, or asking for the sign of an undefined real (= long double)
-		//             
+		//
 		bool smallinteger1=(_value1->type==VT_INTEGER),smallinteger2=(_value2->type==VT_INTEGER);
 		bool invalidinteger1=(smallinteger1&&_value1->value._integer->ll==M_LL_INVALID),invalidinteger2=(smallinteger2&&_value2->value._integer->ll==M_LL_INVALID);
 		if(invalidinteger1||invalidinteger2)return _getIntegerValue(M_LL_INVALID); // if either integer is invalid return an invalid integer (which per definition will be small)
@@ -6249,7 +6249,7 @@ Mvalue* divideremainder(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=
 	}
 	if(_value1->type==VT_DECIMAL||_value2->type==VT_DECIMAL){
 		Mdecimal *_decimal1=getValueDecimal(_value1),*_decimal2=getValueDecimal(_value2); // OOPS careful here, _getValueDecimal would make a copy which we do not want here!!!!
-		if(_value1->type!=VT_DECIMAL)OWNED(_decimal1,owner);else if(_value2->type!=VT_DECIMAL)OWNED(_decimal2,owner); 
+		if(_value1->type!=VT_DECIMAL)OWNED(_decimal1,owner);else if(_value2->type!=VT_DECIMAL)OWNED(_decimal2,owner);
 		Mdecimal* _divideDecimal=_getDecimalQuotient(_decimal1,_decimal2); // _ddiv now replaced by _getDecimalQuotient which should be able to divide any two decimals not just the pure once!!!!!
 		if(_value1->type!=VT_DECIMAL)FREE_DECIMAL(_decimal1,owner);else if(_value2->type!=VT_DECIMAL)FREE_DECIMAL(_decimal2,owner); // after adding the two rationals we do not need the newly created rationals anymore
 		if(!_divideDecimal)return NULL;
@@ -6275,7 +6275,7 @@ Mvalue* divideremainder(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=
 	return NULL;
 }
 
-// integer arithmetic 
+// integer arithmetic
 // TODO yet to complete for big integers, rationals, decimals etc.
 long long not(long long boolean){return(boolean==M_LL_INVALID?M_LL_INVALID:(boolean==M_TRUE?M_FALSE:M_TRUE));} // if invalid, stays invalid, otherwise return M_FALSE when M_TRUE and vice versa
 // bitwise operators (and, or, xor)
@@ -6369,7 +6369,7 @@ Mvalue* logicaland(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOw
 		if(_biginteger1&&_biginteger2)_logicalandbiginteger=_getBiginteger(mp_iszero(MP_INT_POINTER(_biginteger1))==MP_YES||mp_iszero(MP_INT_POINTER(_biginteger2))==MP_YES?0:1); // if either is zero, the result is zero otherwise 1
 		FREE_BIGINTEGER(_biginteger1,owner);FREE_BIGINTEGER(_biginteger2,owner); // free the created copies
 		return _getValueOfBiginteger(disowned_biginteger(_logicalandbiginteger,owner));
-	}	
+	}
 	if(_value1->type==VT_DECIMAL||_value2->type==VT_DECIMAL){
 	}else
 	if(_value1->type==VT_RATIONAL||_value2->type==VT_RATIONAL){
@@ -6423,8 +6423,8 @@ Mvalue* shiftleft(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwn
 		if(_shiftleftBiginteger){
 			if((shiftleftinteger<0?mp_div_2d(MP_INT_POINTER(_value1->value._biginteger),-shiftleftinteger,MP_INT_POINTER(_shiftleftBiginteger),NULL):mp_mul_2d(MP_INT_POINTER(_value1->value._biginteger),shiftleftinteger,MP_INT_POINTER(_shiftleftBiginteger)))!=MP_OKAY){
 				FREE_BIGINTEGER(_shiftleftBiginteger,owner);_shiftleftBiginteger=NULL;
-				output("%s",M_ERROR_PREFIX);outputBiginteger("Failed to shift '",_value1->value._biginteger,"' to the left.\n");			
-			}else 
+				output("%s",M_ERROR_PREFIX);outputBiginteger("Failed to shift '",_value1->value._biginteger,"' to the left.\n");
+			}else
 				q2outputError("Failed to shift left a big integer");
 		}else
 			q2outputError("Failed to create the shift left result big integer");
@@ -6449,7 +6449,7 @@ Mvalue* shiftleft(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwn
 					}
 					// force normalization
 					if(_shiftleftRational){_shiftleftRational->normalized=false;normalizeRational(_shiftleftRational,owner);}
-				}else{ 
+				}else{
 					if(mp_mul_2d(MP_INT_POINTER(_shiftleftRational->num),shiftleftinteger,MP_INT_POINTER(_shiftleftRational->num))!=MP_OKAY){
 						FREE_RATIONAL(_shiftleftRational,owner);_shiftleftRational=NULL;
 						q2outputError("Failed to double a rational");
@@ -6460,22 +6460,22 @@ Mvalue* shiftleft(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwn
 					if(!normalizeRational(_shiftleftRational,owner))
 					{output("%s",M_ERROR_PREFIX);outputRational("Failed to normalize shift left rational ",_shiftleftRational,".\n");}
 				}
-			}else 
+			}else
 				q2outputError("Failed to copy a rational");
 			// BUG FIX removed: if(_value1->type!=VT_RATIONAL)
 			FREE_RATIONAL(_rational1,owner);
-		}else 
+		}else
 			q2outputError("Failed to convert a decimal to a rational");
 		return _getValueOfRational(disowned_rational(_shiftleftRational,owner));
 	}
-	if(_value1->type==VT_DECIMAL){ // a pure decimal 
+	if(_value1->type==VT_DECIMAL){ // a pure decimal
 		// similar approach as with a rational, except decimals have a shiftl and shiftr method
 		Mdecimal* _shiftleftDecimal=owned_decimal(_getDecimalCopy(_value1->value._decimal),owner);
 		if(_shiftleftDecimal){
 			uint32_t status=0;
 			if(_shiftleftDecimal>0)mpd_qshiftr(_shiftleftDecimal->mpd,_shiftleftDecimal->mpd,shiftleftinteger,&status);else mpd_qshiftl(_shiftleftDecimal->mpd,_shiftleftDecimal->mpd,-shiftleftinteger,&status);
 			if((status&0xEFBF)!=0){FREE_DECIMAL(_shiftleftDecimal,owner);_shiftleftDecimal=NULL;q2outputError("Failed to shift a decimal to the left");}
-		}else 
+		}else
 			q2outputError("Failed to copy a decimal");
 		return _getValueOfDecimal(disowned_decimal(_shiftleftDecimal,owner));
 	}
@@ -6498,8 +6498,8 @@ Mvalue* shiftright(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOw
 		if(_shiftrightBiginteger){
 			if((shiftrightinteger>0?mp_div_2d(MP_INT_POINTER(_value1->value._biginteger),shiftrightinteger,MP_INT_POINTER(_shiftrightBiginteger),NULL):mp_mul_2d(MP_INT_POINTER(_value1->value._biginteger),-shiftrightinteger,MP_INT_POINTER(_shiftrightBiginteger)))!=MP_OKAY){
 				FREE_BIGINTEGER(_shiftrightBiginteger,owner);_shiftrightBiginteger=NULL;
-				output("%s",M_ERROR_PREFIX);outputBiginteger("Failed to shift '",_value1->value._biginteger,"' to the right.\n");			
-			}else 
+				output("%s",M_ERROR_PREFIX);outputBiginteger("Failed to shift '",_value1->value._biginteger,"' to the right.\n");
+			}else
 				q2outputError("Failed to shift right a big integer");
 		}else
 			q2outputError("Failed to create the shift right result big integer");
@@ -6513,7 +6513,7 @@ Mvalue* shiftright(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOw
 				if(_biginteger1){
 					if(amVerbose()){outputBiginteger("Shifting big integer '",_biginteger1,"' left");output(" by %" PRIi64 ".\n",shr);}
 					if((shr>0?mp_div_2d(_biginteger1,shr,_biginteger1,NULL):mp_mul_2d(_biginteger1,-shr,_biginteger1))==MP_OKAY)return _getValueOfBiginteger(disowned_biginteger(_biginteger1,true);
-					output("%s",M_ERROR_PREFIX);outputBiginteger("Failed to shift '",_biginteger1,"' to the right.\n");			
+					output("%s",M_ERROR_PREFIX);outputBiginteger("Failed to shift '",_biginteger1,"' to the right.\n");
 					FREE_BIGINTEGER(_biginteger1);
 				}
 			}
@@ -6551,22 +6551,22 @@ Mvalue* shiftright(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOw
 					if(!normalizeRational(_shiftrightRational,owner))
 					{output("%s",M_ERROR_PREFIX);outputRational("Failed to normalize shift right rational ",_shiftrightRational,".\n");}
 				}
-			}else 
+			}else
 				q2outputError("Failed to copy a rational");
 			// BUG FIX removed: if(_value1->type!=VT_RATIONAL)
 			FREE_RATIONAL(_rational1,owner);
-		}else 
+		}else
 			q2outputError("Failed to convert a decimal to a rational");
 		return _getValueOfRational(disowned_rational(_shiftrightRational,owner));
 	}
-	if(_value1->type==VT_DECIMAL){ // a pure decimal 
+	if(_value1->type==VT_DECIMAL){ // a pure decimal
 		// similar approach as with a rational, except decimals have a shiftl and shiftr method
 		Mdecimal* _shiftrightDecimal=owned_decimal(_getDecimalCopy(_value1->value._decimal),owner);
 		if(_shiftrightDecimal){
 			uint32_t status=0;
 			if(_shiftrightDecimal>0)mpd_qshiftr(_shiftrightDecimal->mpd,_shiftrightDecimal->mpd,shiftrightinteger,&status);else mpd_qshiftl(_shiftrightDecimal->mpd,_shiftrightDecimal->mpd,-shiftrightinteger,&status);
 			if((status&0xEFBF)!=0){FREE_DECIMAL(_shiftrightDecimal,owner);_shiftrightDecimal=NULL;q2outputError("Failed to shift a decimal to the right");}
-		}else 
+		}else
 			q2outputError("Failed to copy a decimal");
 		return _getValueOfDecimal(disowned_decimal(_shiftrightDecimal,owner));
 	}
@@ -6659,7 +6659,7 @@ Mvalue* largerthan(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOw
 				if(amVerbose())outputRational("Difference in determining whether a rational is larger than another rational: '",_rationalDifference,"'.\n");
 				result=not(isRationalNegative(_rationalDifference));
 				FREE_RATIONAL(_rationalDifference,owner);
-			}else 
+			}else
 				q2outputError("Failed to compute the difference of two rationals");
 		}else
 			q2outputError("Failed to convert comparison operator arguments to rationals");
@@ -6714,7 +6714,7 @@ Mvalue* largerthanorequalto(Mvalue* _value1,Mvalue* _value2){Mallocationowner ow
 				if(amVerbose())outputRational("Difference in determining whether a rational is larger than or equal to another rational: '",_rationalDifference,"'.\n");
 				result=not(isRationalNegative(_rationalDifference));
 				FREE_RATIONAL(_rationalDifference,owner);
-			}else 
+			}else
 				q2outputError("Failed to compute the difference of two rationals");
 		}else
 			q2outputError("Failed to convert comparison operator arguments to rationals");
@@ -6771,9 +6771,9 @@ Mvalue* unequalto(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwn
 			Mrational* _rationalDifference=owned_rational(_getRationalDifference(_rational1,_rational2),owner);
 			if(_rationalDifference){
 				if(amVerbose())outputRational("Difference in determining whether a rational is not equal to another rational: '",_rationalDifference,"'.\n");
-				result=not(isRationalZero(_rationalDifference)); 
+				result=not(isRationalZero(_rationalDifference));
 				FREE_RATIONAL(_rationalDifference,owner);
-			}else 
+			}else
 				q2outputError("Failed to compute the difference of two rationals");
 		}else
 			q2outputError("Failed to convert comparison operator arguments to rationals");
@@ -6827,7 +6827,7 @@ Mvalue* equalto(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner
 				if(amVerbose())outputRational("Difference in determining whether a rational is equal to another rational: '",_rationalDifference,"'.\n");
 				result=isRationalZero(_rationalDifference);
 				FREE_RATIONAL(_rationalDifference,owner);
-			}else 
+			}else
 				q2outputError("Failed to compute the difference of two rationals");
 		}else
 			q2outputError("Failed to convert comparison operator arguments to rationals");
@@ -6886,7 +6886,7 @@ Mvalue* smallerthanorequalto(Mvalue* _value1,Mvalue* _value2){Mallocationowner o
 				if(amVerbose())outputRational("Difference in determining whether a rational is smaller than or equal to another rational: '",_rationalDifference,"'.\n");
 				result=not(isRationalPositive(_rationalDifference)); // i.e. if difference is NOT positive, we should return M_TRUE
 				FREE_RATIONAL(_rationalDifference,owner);
-			}else 
+			}else
 				q2outputError("Failed to compute the difference of two rationals");
 		}else
 			q2outputError("Failed to convert comparison operator arguments to rationals");
@@ -6922,7 +6922,7 @@ Mvalue* smallerthanorequalto(Mvalue* _value1,Mvalue* _value2){Mallocationowner o
 // end comparison operator implementation
 
 // MDH@01APR2020: we can make a list with intermediate values for multi-dimensional ranging by passing in the start list, the delta list and the end list each of which should have equal length
-//                I guess we can pass in a count that tells us how many multidimensional points to return instead of the end 
+//                I guess we can pass in a count that tells us how many multidimensional points to return instead of the end
 static Mlist* _getRangeList(Mlist* start,Mlist* delta,long long count){
 	return NULL;
 }
@@ -6977,10 +6977,10 @@ static Mlist* _getScalarRangeList(Mvalue* firstRangeValue,Mvalue* lastRangeValue
 
 /**
  * @brief returns the range of integers in the closed interval starting at \p _value1 and ending at \p _value2
- * 
- * @param _value1 
- * @param _value2 
- * @return Mvalue* 
+ *
+ * @param _value1
+ * @param _value2
+ * @return Mvalue*
  */
 Mvalue* Mrange(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(__LINE__);
 	if(NULL==_value1||NULL==_value2)return NULL;
@@ -7000,7 +7000,7 @@ Mvalue* Mrange(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(
 		Mlistelement* endIntegerRangeListelement=(_value2->type==VT_LIST?_value2->value._list->_first:NULL);
 		Mvalue* endIntegerRangeValue=(_value2->type==VT_LIST?(endIntegerRangeListelement?endIntegerRangeListelement->_value:NULL):_value2);
 		if(!endIntegerRangeValue)return NULL; // we need a end value (whether from a scalar or from a list)
-		
+
 		Mlistelement* startIntegerRangeListelement=_value1->value._list->_first;
 		Mvalue* startIntegerRangeValue=startIntegerRangeListelement->_value;
 		if(!startIntegerRangeValue)return NULL;
@@ -7021,7 +7021,7 @@ Mvalue* Mrange(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(
 
 		// the multiplication factor (deltato use in each successive dimension equals the difference between end and start value divided by rangeValue
 
-		Mlist* _multFactorList=owned_list(_getListOfType(VT_UNDEFINED),owner);		
+		Mlist* _multFactorList=owned_list(_getListOfType(VT_UNDEFINED),owner);
 		if(!_multFactorList){FREE_LIST(_integerRangeList,owner);return NULL;} // MDH@17JUN2020: free the integer range list please...
 
 		// iterate over all successive elements in the _value1 list
@@ -7035,7 +7035,7 @@ Mvalue* Mrange(Mvalue* _value1,Mvalue* _value2){Mallocationowner owner=getOwner(
 				endIntegerRangeListelement=endIntegerRangeListelement->_next;
 				if(endIntegerRangeListelement)endIntegerRangeValue=endIntegerRangeListelement->_value;
 			}
-			// we need to compute the delta (step) 
+			// we need to compute the delta (step)
 			Mvalue* deltaRangeValue=divide(subtract(endIntegerRangeValue,startIntegerRangeValue),rangeValue);
 			if(!deltaRangeValue)continue;
 			if(appendedToList(_multFactorList,owner,deltaRangeValue,M_LL_INVALID)<=0){
@@ -7168,7 +7168,7 @@ char getOperatorPrecedence(Mstring* operator){
 
 typedef struct Mformulaelement{
 	Mvaluereference* _operand; // an operand to apply the binary operator to
-	Mstring* _operator; // a (shortcut) binary operator 
+	Mstring* _operator; // a (shortcut) binary operator
 	struct Mformulaelement* _next;
 	struct Mformulaelement* _prev; // MDH@21MAY2019: unfortunately needed for moving back!!
 }Mformulaelement;
@@ -7222,7 +7222,7 @@ char* getSignificantTokenText(Mtoken* token){
 	if(token->significantCharacterCount){
 		if(!string_setlength(tokenText,tokenTextLength)||!string_setchar(tokenText,firstInsignificantTokenCharacter,token->significantCharacterCount)){
 			// this would be very serious but also very unlikely because we're resetting the length, and writing a character in front of that length
-			output("BUG: Failed to restore the token text.\n"); 
+			output("BUG: Failed to restore the token text.\n");
 			significantTokenText=NULL;
 		}
 	}
@@ -7241,9 +7241,9 @@ Mvalue* getValueOfExpression(const char* info,char resulttype,TokenType endToken
 
 	Mtoken* expressionToken=getEnvironmentExpressionToken();
 	// typically the offset token determines what the expression ends with!!
-	// e.g. ( ends with , or )    [ ends with ]     { ends with }    etc.   
+	// e.g. ( ends with , or )    [ ends with ]     { ends with }    etc.
 	/////////_expressionvalue->_valuereference=(Mvaluereference*)calloc(1,sizeof(Mvaluereference)); // create a value reference that is to hold a single value reference as result
-	
+
 	if(expressionToken){
 		if(amVerboseDebugging()){
 			output("getValueOfExpression() interpreting %s expression starting with token '%s' of type '%s'",info,string(expressionToken->text),TOKENTYPE_STRING[expressionToken->type]);
@@ -7254,7 +7254,7 @@ Mvalue* getValueOfExpression(const char* info,char resulttype,TokenType endToken
 			}
 			output(".\n");
 		}
-		
+
 		///////////output("Number of allocated formula elements before: %zd.\n",getAllocationTypeCount('4'));
 
 		Mvaluereference* _valuereference;
@@ -7265,7 +7265,7 @@ Mvalue* getValueOfExpression(const char* info,char resulttype,TokenType endToken
 		int8_t endTokenTypeIndex; // max. 127 token types should suffice!!!
 
 		while(expressionToken){
-			
+
 			if(amVerboseDebugging())
 				output("getValueOfExpression() processing %s expression token '%s' of type %s.\n",info,string(expressionToken->text),TOKENTYPE_STRING[expressionToken->type]);
 			// does this token end the expression????
@@ -7277,7 +7277,7 @@ Mvalue* getValueOfExpression(const char* info,char resulttype,TokenType endToken
 					output("End of %s expression.\n",info);
 				break;
 			}
-			
+
 			if(_formulaelement){
 				_formulaelement->_operand=owned_valuereference(_getValueReference("operand",endTokenTypes,endTokenTypeCount),Msubowner(owner,1)); // MDH@08JUN2020: whatever we bind in the formula element needs to be subowned by it
 				expressionToken=getEnvironmentExpressionToken(); // essential after calling a function that might advance the current expression token
@@ -7318,7 +7318,7 @@ Mvalue* getValueOfExpression(const char* info,char resulttype,TokenType endToken
 										q2outputError("Failed to append augmented item id.");
 									newItemIdListElement=newItemIdListElement->_next;
 								}
-							}else 
+							}else
 								q2outputBug("Item ids not a list.");
 							// indexListValue will be removed by the garbage collector
 						}else // no item id yet, so the same way as is done before set _itemid to the index list value
@@ -7405,7 +7405,7 @@ Mvalue* getValueOfExpression(const char* info,char resulttype,TokenType endToken
 			}
 			if(amVerboseDebugging())
 				output("Number of assignments: %u.\n",numberOfAssignments);
-			
+
 			unsigned long long allocated=getAllocationTypeOccupied('4',0),freed=getAllocationTypeFreed('4',0);
 			if(amVerboseDebugging())
 				output("Type '4' BEFORE: allocated: %llu - freed: %llu.\n",allocated,freed);
@@ -7425,7 +7425,7 @@ Mvalue* getValueOfExpression(const char* info,char resulttype,TokenType endToken
 					// if we replace any value stored in the value reference of the first operand, we can reuse that formula element
 					_formulaelement->_operand->_value=_result;
 					// MDH@02NOV2019 replacing: assignValue(&(_formulaelement->_operand->_value),_result);
-					// but because _result could be NULL we have to force _name to be NULL just in case 
+					// but because _result could be NULL we have to force _name to be NULL just in case
 					if(_formulaelement->_operand->_name){FREECHARS(_formulaelement->_operand->_name,owner);_formulaelement->_operand->_name=NULL;}
 					// we need to point the formula operand to the next of the consumed formula element, so the consumed formula element won't be used again in computations
 					nextformulaelement=_formulaelement->_next;
@@ -7501,15 +7501,15 @@ Mvalue* getValueOfExpression(const char* info,char resulttype,TokenType endToken
 						// replacing:	assignValue(&_result,applyBinaryOperator(string(_formulaelement->_operator),getValue(_Menvironment,_valuereference->_name),_result));
 					}
 					if(amVerboseDebugging())outputValue("Result to store in the value reference: '",_result,"'.\n");
-					
+
 					setReferencedValue(_valuereference,Msubowner(owner,1),_result); // MDH@19JUN2020: should check whether or not we should pass the owner of the value reference
-					
+
 					// if(amVerboseDebugging())outputValue("###### Stored in the value reference: '",_valuereference->_value,"'.\n");
-					
+
 					Mvalue* referencedValue=getReferencedValue(_valuereference);
-					
+
 					// if(amVerboseDebugging())outputValue("###### Referenced value to use as result: '",referencedValue,"'.\n");
-					
+
 					// MDH@02NOV2019: we still didn't get a change to a list argument so here also we need to prevent copying the list/map
 					_result=referencedValue; // MDH@02NOV2019: replacing: assignValue(&_result,referencedValue); // should we do this???? well, in case the assignment failed!!!
 					/* replacing:
@@ -7530,17 +7530,17 @@ Mvalue* getValueOfExpression(const char* info,char resulttype,TokenType endToken
 
 			// the expression value is the value of the first operand!!!
 			if(amVerboseDebugging()){outputValue("Storing '",_result,"'");output(" as value of expression '%s'.\n",info);}
-			
+
 			_expressionValue=_result; // MDH@02NOV2019 replacing: assignValue(&_expressionValue,_result); // MDH@21MAY2019: this will increment the reference count of _result so it makes sense to actually decrement its reference count after being used
 
 			// free the formula
 			if(amVerboseDebugging())output("Freeing %zd formula elements.\n",formulaElementCount);
-			
+
 			// if(amVerbose())outputAllocationTypeMarks();
 
 			// MDH@14MAY2020 think we shouldn't free formula actually as its pointer is passed to a formula element which is freed eventually:
 			size_t numberOfFormulaElementsFreed=free_formulaelement(formula,owner);
-			
+
 			if(amVerboseDebugging())output("Number of formula elements freed: %zd.\n",numberOfFormulaElementsFreed);
 
 			//*/
@@ -7565,8 +7565,8 @@ Mvalue* getValueOfExpression(const char* info,char resulttype,TokenType endToken
 	return _expressionValue;
 }
 /**
- * getValueOfExpression() is the work horse for evaluating individual (simple i.e. non composite expressions) expressions 
- * the first token is being passed in which of course should represent a value somehow, evaluateExpression needs 
+ * getValueOfExpression() is the work horse for evaluating individual (simple i.e. non composite expressions) expressions
+ * the first token is being passed in which of course should represent a value somehow, evaluateExpression needs
  */
 /*
 Mexpressionvalue* getFunctionValue(Mtoken* _offsetToken,char* functionName){
@@ -7586,10 +7586,10 @@ Mexpressionvalue* getFunctionValue(Mtoken* _offsetToken,char* functionName){
 		}
 		// 2. apply the function to the arguments and return it's result
 		if(functionName){
-		
+
 		}
 		// ASSERT if we get here arguments is the result
-		if(arguments->numberOfElements){ 
+		if(arguments->numberOfElements){
 			// we have arguments left
 			if(arguments->numberOfElements==1)return arguments->_first->_value; // the first argument's value is the result
 			// wrap the list in an Mvalue!!
@@ -7636,14 +7636,14 @@ bool shellInitialized(char const * const settingCharacters,InputCharReadFunction
 	if(!UNDEFINED_value){q2outputError("Failed to initialize UNDEFINED.");return false;}
 
 	// MDH@23OCT2019: we really want NULL to be a variable with NO value, so we can actually use it to NULL a value!!
-	//                therefore it shouldn't be a token value 
+	//                therefore it shouldn't be a token value
 	/*
 	NULL_value=_getValueOfToken(_getToken(NULL,TT_SQSTRING),true);
 	if(NULL_value)NULL_value->value._token->text=__string("NULL");else q2outputBug("Failed to create NULL value!");
 	*/
 
 	// either set the DP_value to 0 (failed to get a decimal context somehow)
-	/* MDH@20JUN2019: no need for DP_value anymore (as setdp() return _decimalContext->prec now): 
+	/* MDH@20JUN2019: no need for DP_value anymore (as setdp() return _decimalContext->prec now):
 	_decimalContext=get_mpd_context(M_DP); // initialize the application-wide decimal context with precision M_DP
 	assignValue(DP_value,_getIntegerValue(_decimalContext?_decimalContext->prec:0L));
 	if(!DP_value)output("WARNING: Failed to initialize the decimal precision.");
@@ -7901,4 +7901,3 @@ bool shellInitialized(char const * const settingCharacters,InputCharReadFunction
 	return(pushExecutionEnvironment(disowned_environment(_Menvironment,owner)));
 
 }
-
