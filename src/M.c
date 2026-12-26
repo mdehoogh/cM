@@ -7619,6 +7619,7 @@ void _outputMapAsHtmlTable(Mmap const * const df, long long maxRows) {DECLARE_OW
 	fputs("<thead><tr style=\"background-color:#f3f4f6;border-bottom:2px solid #d1d5db;\">", stdout);
 	Mmapelement *el = df->_first;
 	unsigned long long colIdx = 0;
+	fputs("<th style=\"padding:6px 12px;font-weight:600;color:#111827;text-align:right;white-space:nowrap;\">#</th>", stdout);
 	while (el) {
 		Mvariable *var = el->_variable;
 		fputs("<th style=\"padding:6px 12px;font-weight:600;color:#111827;white-space:nowrap;\">", stdout);
@@ -7658,7 +7659,7 @@ void _outputMapAsHtmlTable(Mmap const * const df, long long maxRows) {DECLARE_OW
 	unsigned long long displayedRows,nonmissingCellVals;
 	// show at most maxRows (when positive)
 	for(displayedRows=0;displayedRows<totalRows;displayedRows++){
-		if(displayedRows>maxRows)break;
+		if(displayedRows>=maxRows)break;
 		// we should check whether all cell values are available
 		// it makes sense to collect all cell values in advance
 		Mvalue** _cellVals=calloc(numCols,sizeof(Mvalue*));
@@ -7672,9 +7673,7 @@ void _outputMapAsHtmlTable(Mmap const * const df, long long maxRows) {DECLARE_OW
 			if (colVal!=NULL) {
 				if (colVal->type == VT_ARRAY && colVal->value._array!=NULL && colVal->value._array->elements!=NULL) {
 					Marrayelements *elems = colVal->value._array->elements;
-					if (totalRows < elems->count) {
-						cellVal = elems->values[totalRows];
-					}
+					if (displayedRows < elems->count) cellVal = elems->values[displayedRows];
 				}
 				if (colVal->type == VT_LIST && listCursors[colIdx]!=NULL) {
 					cellVal = listCursors[colIdx]->_value;
@@ -7688,6 +7687,10 @@ void _outputMapAsHtmlTable(Mmap const * const df, long long maxRows) {DECLARE_OW
 		}
 		const char *rowBg = (displayedRows % 2 == 1) ? "background-color:#f9fafb;" : "";
 		printf("<tr style=\"border-bottom:1px solid #e5e7eb;%s\">", rowBg);
+		printf("<td style=\"padding:5px 12px;color:#374151;white-space:nowrap;text-align:right;\">");
+		Mstring* _cellText=owned_string(_getLongLongText(displayedRows+1),owner);
+		_outputHtmlEscaped((const unsigned char*)string(_cellText));FREE_STRING(_cellText,owner);
+		fputs("</td>",stdout);
 		if(nonmissingCellVals){
 			for(colIdx=0;colIdx<numCols;colIdx++){
 				Mvalue* cellVal=_cellVals[colIdx];
@@ -7803,7 +7806,7 @@ static void outputJupyterHtmlValue(Mvalue* val){
 			}
 			printf("</table>\n\x04HTML_END\n");
 		}else{
-			printf("Outputting map with lists as table.\n");
+			////printf("Outputting map with lists as table.\n");
 			_outputMapAsHtmlTable(map, 100L);
 		}
 	}
