@@ -39,8 +39,8 @@ const char* const DOWITHFUNCTION_NAME="dowith"; // MDH@05AUG2019: the do functio
 const char* const EVALFUNCTION_NAME="eval"; // MDH@28OCT2019: evaluating a text is nice
 const char* const DEFINEUSERFUNCTION_NAME="defun"; // MDH@04MAR2020: the 'classic' approach is by defining a function with a fixed name which cannot be passed along
 const char* const DEFINEANONYMOUSFUNCTION_NAME="function"; // MDH@04MAR2020: an anonymous function that is to be assigned to a variable/argument
-const char* const MUTABLEVALUETYPECHARS="uoibdqrtalmrfe#$"; // the characters associated with each of the value types
-const char* const IMMUTABLEVALUETYPECHARS="UOIBDQRTALMRFE#$"; // the characters associated with each of the value types
+const char* const MUTABLEVALUETYPECHARS="uoibdqftyalmrue#$"; // the characters associated with each of the value types
+const char* const IMMUTABLEVALUETYPECHARS="UOIBDQFTYALMRUE#$"; // the characters associated with each of the value types
 const char* const M_INFO_PREFIX=""; // MDH@27FEB2020: as for now NO actual info prefix text to use
 const char* const M_ERROR_PREFIX="ERROR"; // used in Mexecution.c as well (defined there as extern!!!)
 const char* const M_WARNING_PREFIX="WARNING"; // used in Mexecution.c as well (defined there as extern!!!)
@@ -16880,14 +16880,15 @@ bool shellInitialized(char const * const settingCharacters,char const * const lo
 				appendedToMap(TYPES_map,valueOwner,"integer",_getTextValue("'i"));
 				appendedToMap(TYPES_map,valueOwner,"biginteger",_getTextValue("'b"));
 				appendedToMap(TYPES_map,valueOwner,"rational",_getTextValue("'q"));
-				appendedToMap(TYPES_map,valueOwner,"real",_getTextValue("'r"));
+				appendedToMap(TYPES_map,valueOwner,"float",_getTextValue("'f"));
 				appendedToMap(TYPES_map,valueOwner,"decimal",_getTextValue("'d"));
 				appendedToMap(TYPES_map,valueOwner,"text",_getTextValue("'t"));
+				appendedToMap(TYPES_map,valueOwner,"bytes",_getTextValue("'y"));
 				appendedToMap(TYPES_map,valueOwner,"array",_getTextValue("'a"));
 				appendedToMap(TYPES_map,valueOwner,"list",_getTextValue("'l"));
 				appendedToMap(TYPES_map,valueOwner,"map",_getTextValue("'m"));
 				appendedToMap(TYPES_map,valueOwner,"reference",_getTextValue("'r"));
-				appendedToMap(TYPES_map,valueOwner,"function",_getTextValue("'f"));
+				appendedToMap(TYPES_map,valueOwner,"function",_getTextValue("'u"));
 				appendedToMap(TYPES_map,valueOwner,"environment",_getTextValue("'e"));
 				appendedToMap(TYPES_map,valueOwner,"file",_getTextValue("'#"));
 				appendedToMap(TYPES_map,valueOwner,"time",_getTextValue("'$"));

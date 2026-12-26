@@ -2249,7 +2249,7 @@ Mvalue* Mseteltype(Mvalue* compositeValue,Mvalue* valuetypeValue){
 		}
 	}
 	/* replacing:
-		// MDH@17AUG2023: if the type is set of a complex data type, we should set the type on that complex value type instead!!!!
+		// MDH@17AUG2023: if the type is set of a complex data type, we should set the type on that compound value type instead!!!!
 		if(compositeValue->type==VT_ARRAY){
 			// if changing to a more strict type (it is always possible to return to the VT_UNDEFINED type)
 			if(compositeValue->value._array->valuetype!=valuetype){
@@ -2728,10 +2728,10 @@ Mvalue* Munlock(Mvalue* variableNameValue,Mvalue* unlockCodeValue){
 							q2outputMessage(M_ERROR_PREFIX,"Unlock code given (%lld) does not match the unlock code of variable '%s'.",unlockCode,variable->_name->chars);
 						}
 					}else
-						q2outputError("Cannot unlock this type! Only variables and complex values can be (un)locked!");
+						q2outputError("Cannot unlock this type! Only variables and compound values can be (un)locked!");
 				}
 			}else
-				q2outputError("Undefined variable name or complex value.");
+				q2outputError("Undefined variable name or compound value.");
 		}else
 			q2outputError("The given unlock code is invalid, as it is not positive.");
 	}else
@@ -2782,10 +2782,10 @@ Mvalue* Mlocked(Mvalue* variableNameValue){
 			if(variable!=NULL)
 				result=(variable->unlockCode>0?M_TRUE:M_FALSE);
 			else
-				q2outputError("Cannot unlock this type! Only variables and complex values can be (un)locked!");
+				q2outputError("Cannot unlock this type! Only variables and compound values can be (un)locked!");
 		}
 	}else
-		q2outputError("Undefined variable name or complex value.");
+		q2outputError("Undefined variable name or compound value.");
 	return _getIntegerValue(result);
 }
 
@@ -2811,7 +2811,7 @@ Mvalue* Msettype(Mvalue* value,Mvalue* valuetypeValue/*Mvalue* immutableValue*/)
 		long long immutable=(mutablevaluetypechar==valuetypechar?M_FALSE:M_TRUE); // if the same we received the mutable variant
 		*/
 		Mvaluetype valuetype=getCharacterOfMutableValueType(mutablevaluetypechar);
-		// MDH@17AUG2023: if the type is set of a complex data type, we should set the type on that complex value type instead!!!!
+		// MDH@17AUG2023: if the type is set of a complex data type, we should set the type on that compound value type instead!!!!
 		if(value->type==VT_ARRAY){
 			// if changing to a more strict type (it is always possible to return to the VT_UNDEFINED type)
 			if(value->value._array->valuetype!=valuetype){
@@ -4039,16 +4039,16 @@ bool registerInternalFunctions(Menvironment* const _environment,Mallocationowner
 	if(!registerFunction(_environment,owner_environment,"ceil",(Function*)Mceil,1,(char*[]){"number"},(Mvalue*[]){getValueZeroOfType(VT_FLOAT)}))return false;
 	if(!registerFunction(_environment,owner_environment,"exp",(Function*)Mexp,1,(char*[]){"number"},(Mvalue*[]){getValueZeroOfType(VT_FLOAT)}))return false;
 	if(!registerFunction(_environment,owner_environment,"dexp",(Function*)Mdexp,1,(char*[]){"number"},(Mvalue*[]){getValueZeroOfType(VT_FLOAT)}))return false;
-	// MDH@04NOV2019: settype now has 3 arguments the last one being the immutable flag MDH@17AUG2023: immutable flag removed again, use lock() to make a variable or complex value immutable
+	// MDH@04NOV2019: settype now has 3 arguments the last one being the immutable flag MDH@17AUG2023: immutable flag removed again, use lock() to make a variable or compound value immutable
 	if(!registerFunction(_environment,owner_environment,"vartype",(Function*)Mvartype,1,(char*[]){"variable/property name"},(Mvalue*[]){NULL}))return false; // MDH@26SEP2023
 	if(!registerFunction(_environment,owner_environment,"setvartype",(Function*)Msetvartype,2,(char*[]){"variable/property name","a value type character"},(Mvalue*[]){NULL,_getTextValue("'u")}))return false; // MDH@26SEP2023
 	if(!registerFunction(_environment,owner_environment,"eltype",(Function*)Meltype,1,(char*[]){"((referenced) variable/property name with) composite value"},(Mvalue*[]){NULL}))return false; // MDH@26SEP2023
 	if(!registerFunction(_environment,owner_environment,"seteltype",(Function*)Mseteltype,2,(char*[]){"((referenced) variable/property/reference name with) composite value","a value type character"},(Mvalue*[]){NULL,_getTextValue("'u")}))return false; // MDH@26SEP2023
-	if(!registerFunction(_environment,owner_environment,"type",(Function*)Mtype,1,(char*[]){"variable name|complex value"},(Mvalue*[]){NULL}))return false;
-	if(!registerFunction(_environment,owner_environment,"lock",(Function*)Mlock,1,(char*[]){"variable name|complex value"},(Mvalue*[]){NULL}))return false;
-	if(!registerFunction(_environment,owner_environment,"locked",(Function*)Mlocked,1,(char*[]){"variable name|complex value"},(Mvalue*[]){NULL}))return false;
-	if(!registerFunction(_environment,owner_environment,"settype",(Function*)Msettype,2,(char*[]){"variable name|complex value","a type character"},(Mvalue*[]){NULL,_getTextValue("'u")}))return false;
-	if(!registerFunction(_environment,owner_environment,"unlock",(Function*)Munlock,2,(char*[]){"variable name|complex value","the unlock code"},(Mvalue*[]){NULL,NULL}))return false;
+	if(!registerFunction(_environment,owner_environment,"type",(Function*)Mtype,1,(char*[]){"variable name|compound value"},(Mvalue*[]){NULL}))return false;
+	if(!registerFunction(_environment,owner_environment,"lock",(Function*)Mlock,1,(char*[]){"variable name|compound value"},(Mvalue*[]){NULL}))return false;
+	if(!registerFunction(_environment,owner_environment,"locked",(Function*)Mlocked,1,(char*[]){"variable name|compound value"},(Mvalue*[]){NULL}))return false;
+	if(!registerFunction(_environment,owner_environment,"settype",(Function*)Msettype,2,(char*[]){"variable name|compound value","a type character"},(Mvalue*[]){NULL,_getTextValue("'u")}))return false;
+	if(!registerFunction(_environment,owner_environment,"unlock",(Function*)Munlock,2,(char*[]){"variable name|compound value","the unlock code"},(Mvalue*[]){NULL,NULL}))return false;
 
 	if(!registerFunction(_environment,owner_environment,"pow",(Function*)Mpow,2,(char*[]){"base","exponent"},(Mvalue*[]){getValueZeroOfType(VT_FLOAT),NULL}))return false;
 

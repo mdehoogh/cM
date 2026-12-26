@@ -24,6 +24,11 @@ const char* const DEFINEUSERFUNCTION_NAME="defun"; // MDH@04MAR2020: the 'classi
 const char* const DEFINEANONYMOUSFUNCTION_NAME="function"; // MDH@04MAR2020: an anonymous function that is to be assigned to a variable/argument
 const char* const MUTABLEVALUETYPECHARS="uoigdqrsblmrunft"; // the characters associated with each of the value types
 const char* const IMMUTABLEVALUETYPECHARS="UOIGDQRSBLMRUNFT"; // the characters associated with each of the value types
+TYPES = {'undefined':'u','token':'o','integer':'i','biginteger':'b','rational':'q',
+'real':'r','decimal':'d','text':'t','array':'a','list':'l',
+'map':'m','reference':'r','function':'f','environment':'e','file':'#',
+'time':'$'}
+
 const char* const INFO_PREFIX=""; // MDH@27FEB2020: as for now NO actual info prefix text to use
 const char* const M_ERROR_PREFIX="ERROR: "; // used in Mexecution.c as well (defined there as extern!!!)
 const char* const M_WARNING_PREFIX="WARNING: "; // used in Mexecution.c as well (defined there as extern!!!)

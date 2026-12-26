@@ -7596,13 +7596,16 @@ static unsigned long long getMapColumnRowCount(Mvalue const * const colVal) {
 /**
  * @brief Rendert een Mmap (met is_csv == true) als HTML-tabel voor Jupyter (-J)
  */
-void _outputMapAsHtmlTable(Mmap const * const df, unsigned long long maxRows) {DECLARE_OWNER(__LINE__);
-	if (!df || !df->is_csv || !df->_first || !df->_first->_variable) return;
+void _outputMapAsHtmlTable(Mmap const * const df, long long maxRows) {DECLARE_OWNER(__LINE__);
+	// MDH@26DEC2026: decided to use the listness of the map element type instead of explicit is_csv flag in Mmap!!!
+	if (NULL==df /*|| !df->is_csv*/ || NULL==df->_first || NULL==df->_first->_variable) return;
 
 	unsigned long long numCols = df->numberOfElements;
+	// MDH@26DEC2026: since the different lists/arrays may have different lengths we won't use the first column's length
+	/*
 	unsigned long long totalRows = getMapColumnRowCount(df->_first->_variable->_value);
 	unsigned long long displayRows = (totalRows > maxRows) ? maxRows : totalRows;
-
+	*/
 	// Cursors voor het geval kolommen als VT_LIST zijn opgeslagen (voorkomt O(N^2) doorlopen)
 	Mlistelement **listCursors = (Mlistelement**)calloc((size_t)numCols, sizeof(Mlistelement*));
 	if (!listCursors) return;
@@ -7633,54 +7636,85 @@ void _outputMapAsHtmlTable(Mmap const * const df, unsigned long long maxRows) {D
 
 	// 3. Tabelrijen (<tbody>)
 	fputs("<tbody>", stdout);
-	for (unsigned long long r = 0; r < displayRows; r++) {
-		const char *rowBg = (r % 2 == 1) ? "background-color:#f9fafb;" : "";
-		printf("<tr style=\"border-bottom:1px solid #e5e7eb;%s\">", rowBg);
 
+	unsigned long long totalRows=0;
+	// let's determine totalRows
+	el = df->_first;
+	colIdx = 0;
+	while (el!=NULL) {
+		Mvalue* colVal = (el->_variable ? el->_variable->_value : NULL);
+		if(NULL==colVal)continue;
+		unsigned long long numberOfColVals=0;
+		if (colVal->type == VT_ARRAY && colVal->value._array!=NULL && colVal->value._array->elements!=NULL) {
+			Marrayelements *elems = colVal->value._array->elements;
+			numberOfColVals=elems->count;
+		}else
+		if (colVal->type == VT_LIST)
+			numberOfColVals=colVal->value._list->numberOfElements;
+		if(numberOfColVals>totalRows)
+			totalRows=numberOfColVals;
+		el=el->_next;
+	}
+	unsigned long long displayedRows,nonmissingCellVals;
+	// show at most maxRows (when positive)
+	for(displayedRows=0;displayedRows<totalRows;displayedRows++){
+		if(displayedRows>maxRows)break;
+		// we should check whether all cell values are available
+		// it makes sense to collect all cell values in advance
+		Mvalue** _cellVals=calloc(numCols,sizeof(Mvalue*));
+		if(NULL==_cellVals)break;
+		nonmissingCellVals=0; // count the number of nonmissing cell values
 		el = df->_first;
 		colIdx = 0;
-		while (el) {
-			Mvalue *colVal = el->_variable ? el->_variable->_value : NULL;
-			Mvalue *cellVal = NULL;
-
+		while (el!=NULL) {
+			Mvalue* colVal = (el->_variable ? el->_variable->_value : NULL);
+			Mvalue* cellVal = NULL;
 			if (colVal!=NULL) {
 				if (colVal->type == VT_ARRAY && colVal->value._array!=NULL && colVal->value._array->elements!=NULL) {
 					Marrayelements *elems = colVal->value._array->elements;
-					if (r < elems->count) {
-						cellVal = elems->values[r];
+					if (totalRows < elems->count) {
+						cellVal = elems->values[totalRows];
 					}
-				} else if (colVal->type == VT_LIST && listCursors[colIdx]!=NULL) {
+				}
+				if (colVal->type == VT_LIST && listCursors[colIdx]!=NULL) {
 					cellVal = listCursors[colIdx]->_value;
 					listCursors[colIdx] = listCursors[colIdx]->_next;
 				}
 			}
-
-			const char *align = (cellVal!=NULL && _isNumericValuetype(cellVal->type)) ? "right" : "left";
-			printf("<td style=\"padding:5px 12px;color:#374151;white-space:nowrap;text-align:%s;\">", align);
-
-			if (cellVal!=NULL && cellVal->type != VT_UNDEFINED) {
-				// Gebruik jouw bestaande _getValueText met dequoted=true
-				Mstring *cellText = owned_string(_getValueText(cellVal, true, false), owner);
-				if (cellText!=NULL) {
-					_outputHtmlEscaped((const unsigned char*)string(cellText));
-					FREE_STRING(cellText, owner);
-				}
-			}
-			fputs("</td>", stdout);
-
-			el = el->_next;
+			//store
+			if(cellVal!=NULL){_cellVals[colIdx]=cellVal;nonmissingCellVals++;}
 			colIdx++;
+			el=el->_next;
 		}
-		fputs("</tr>", stdout);
+		const char *rowBg = (displayedRows % 2 == 1) ? "background-color:#f9fafb;" : "";
+		printf("<tr style=\"border-bottom:1px solid #e5e7eb;%s\">", rowBg);
+		if(nonmissingCellVals){
+			for(colIdx=0;colIdx<numCols;colIdx++){
+				Mvalue* cellVal=_cellVals[colIdx];
+				const char *align = (cellVal!=NULL && _isNumericValuetype(cellVal->type)) ? "right" : "left";
+				printf("<td style=\"padding:5px 12px;color:#374151;white-space:nowrap;text-align:%s;\">", align);
+				if (cellVal!=NULL && cellVal->type != VT_UNDEFINED) {
+					// Gebruik jouw bestaande _getValueText met dequoted=true
+					Mstring *cellText = owned_string(_getValueText(cellVal, true, false), owner);
+					if (cellText!=NULL) {
+						_outputHtmlEscaped((const unsigned char*)string(cellText));
+						FREE_STRING(cellText, owner);
+					}
+				}
+				fputs("</td>", stdout);
+			}
+			fputs("</tr>", stdout);
+		}
+		free(_cellVals);
 	}
 	fputs("</tbody></table>", stdout);
 
 	// 4. Voettekst met rij- en kolomaantal + sluit Jupyter HTML marker
 	fputs("<div style=\"font-size:11px;color:#6b7280;margin-top:4px;\">", stdout);
-	if (totalRows > displayRows) {
-		printf("Shows %llu out of %llu rows &times; %llu columns", displayRows, totalRows, numCols);
+	if (displayedRows<totalRows) {
+		printf("%llu out of %llu rows &times; %llu columns shown.", displayedRows, totalRows, numCols);
 	} else {
-		printf("%llu rijen &times; %llu kolommen", totalRows, numCols);
+		printf("All %llu rows &times; %llu coluns shown.", totalRows, numCols);
 	}
 	fputs("</div></div>\x04HTML_END", stdout);
 	fflush(stdout);
@@ -7726,7 +7760,8 @@ static void outputJupyterHtmlValue(Mvalue* val){
 			rowIdx++;
 		}
 		printf("</table>\n\x04HTML_END\n");
-	}else if(val->type==VT_LIST&&val->value._list!=NULL&&val->value._list->numberOfElements>0){
+	}else
+	if(val->type==VT_LIST&&val->value._list!=NULL&&val->value._list->numberOfElements>0){
 		printf("\n\x04HTML_START\n<table>\n  <tr><th>#</th><th>Value</th></tr>\n");
 		Mlistelement* el=val->value._list->_first;
 		size_t idx=1;
@@ -7738,7 +7773,8 @@ static void outputJupyterHtmlValue(Mvalue* val){
 			el=el->_next;
 		}
 		printf("</table>\n\x04HTML_END\n");
-	}else if(val->type==VT_ARRAY&&val->value._array!=NULL&&val->value._array->elements!=NULL&&val->value._array->elements->count>0){
+	}else
+	if(val->type==VT_ARRAY&&val->value._array!=NULL&&val->value._array->elements!=NULL&&val->value._array->elements->count>0){
 		Marrayelements* elems=val->value._array->elements;
 		printf("\n\x04HTML_START\n<table>\n  <tr><th>#</th><th>Value</th></tr>\n");
 		for(size_t i=0;i<elems->count;i++){
@@ -7748,7 +7784,8 @@ static void outputJupyterHtmlValue(Mvalue* val){
 			printf("</td></tr>\n");
 		}
 		printf("</table>\n\x04HTML_END\n");
-	}else if(val->type==VT_MAP&&val->value._map!=NULL){
+	}else
+	if(val->type==VT_MAP&&val->value._map!=NULL){
 		Mmap* map=val->value._map;
 		if(map->valuetype!=VT_LIST&&map->valuetype!=VT_ARRAY){ // MDH@25DEC2026: if recognized as CSV table
 			printf("\n\x04HTML_START\n<table>\n  <tr><th>Key</th><th>Value</th></tr>\n");
@@ -7765,8 +7802,10 @@ static void outputJupyterHtmlValue(Mvalue* val){
 				idx++;
 			}
 			printf("</table>\n\x04HTML_END\n");
-		}else
+		}else{
+			printf("Outputting map with lists as table.\n");
 			_outputMapAsHtmlTable(map, 100L);
+		}
 	}
 	fflush(stdout);
 }
@@ -9081,17 +9120,17 @@ Mvalue* Moutputtable(Mvalue* tableValue){
 			result=outputTable(tableValue->value._list);
 		else
 		if(tableValue->type==VT_MAP){
-			if(tableValue->value._map!=NULL&&tableValue->value._map->is_csv){
+			if(tableValue->value._map!=NULL&&tableValue->value._map->valuetype==VT_LIST){ // replacing: tableValue->value._map->is_csv){
 				if(jupyterMode){
 					_outputMapAsHtmlTable(tableValue->value._map, 100L);
 					result=M_TRUE;
 				}else{
-					// TODO we may outut it differently
+					// TODO we may output it differently
 					result=M_FALSE;
 				}
 			}
 		}else
-			q2outputMessage(M_ERROR_PREFIX,"Input to outputtable() not a list or map but of type %s.\n",VALUETYPENAMES[tableValue->type]);
+			q2outputMessage(M_ERROR_PREFIX,"Input to outputtable() not a list or map containing lists but of type %s.\n",VALUETYPENAMES[tableValue->type]);
 	}
 	return _getIntegerValue(result);
 }

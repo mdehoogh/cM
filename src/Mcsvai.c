@@ -403,7 +403,8 @@ static Mvalue* buildCsvResultFromText(const char* raw, size_t len, Mmap* opts, M
 
 	Mmap* _resMap = hasHeader ? owned_map(__map("fromCSV"), owner) : NULL;
 	_resMap->valuetype=VT_LIST; // MDH@25DEC2026: this is more generic (and has the same effect of being shown as a table)
-	// replacing: _resMap->is_csv=true; // MDH@25DEC2026: by marking it as CSV table it will be recognized as such in Jupyter sessions
+	// replacing:
+	_resMap->is_csv=true; // MDH@25DEC2026: by marking it as CSV table it will be recognized as such in Jupyter sessions
 
 	Mlist* _resList = !hasHeader ? owned_list(__list("fromCSV"), owner) : NULL;
 
