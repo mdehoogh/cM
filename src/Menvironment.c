@@ -2486,9 +2486,14 @@ Mvalue* Mtype(Mvalue* value){DECLARE_OWNER(__LINE__);
 				FREE_STRING(referencedVariableName,owner);
 			}
 			// MDH@12DEC2026: must be a better way to do this
+			char quotedCharText[]={'\'',getValueTypeCharacter(referencedVariable->valuetype,referencedVariable->unlockCode>0),'\0'};
+			assignValue(&_mapelement2->_variable->_value,_getTextValue(quotedCharText));
+			/*replacing:
 			Mtext* _charText=owned_text(_getCharText(getValueTypeCharacter(referencedVariable->valuetype,referencedVariable->unlockCode>0),'\''),owner);
-			assignValue(&_mapelement2->_variable->_value,_getTextValue(_charText->_c));
+			// MDH@27DEC2026 TODO _getTextValue creates an Mtext itself wrapping the text from _charText, so?
+			assignValue(&_mapelement2->_variable->_value,_getTextValue((char*)_charText));
 			FREE_TEXT(_charText,owner);
+			*/
 			assignValue(&_mapelement3->_variable->_value,Mtype(referencedVariable->_value));
 		}
 		//D outputMap("Result map: ",_map,".\n");

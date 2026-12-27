@@ -910,7 +910,10 @@ Mtext* _getCharText(char c,char quote){DECLARE_OWNER(__LINE__); // _text assumed
 	Mtext* _charText=NULL;
 	Mstring* _charString=owned_string(__string(),owner);
 	if(_charString!=NULL){
-		if((!quote||string_append_char(_charString,quote))&&string_append_char(_charString,c))_charText=owned_text(_getText(string(_charString)),owner);
+		if((!quote||string_append_char(_charString,quote))&&string_append_char(_charString,c)){
+			///q2output("Quoted text: '%s'.\n",string(_charString)); //D
+			_charText=owned_text(_getText(string(_charString)),owner);
+		}
 		FREE_STRING(_charString,owner);
 	}
 	return disowned_text(_charText,owner);
@@ -925,13 +928,13 @@ Mtext* _getCharText(char c,char quote){DECLARE_OWNER(__LINE__); // _text assumed
  */
 Mstring* _getQuotedTextString(char const * const text,char quote){DECLARE_OWNER(__LINE__);
 	if(text!=NULL){
-			Mstring* _quotedTextString=owned_string(_getString("_getQuotedTextString()"),owner);
+			Mstring* _quotedTextString=owned_string(__string(),owner);
 			if(_quotedTextString!=NULL){
 				if((!quote||string_append_char(_quotedTextString,quote))&&string_append(_quotedTextString,text))
 					return disowned_string(_quotedTextString,owner);
 				FREE_STRING(_quotedTextString,owner);
 			}else
-				q2outputError("Failed to create a quoted text string");
+				q2outputMessage(M_ERROR_PREFIX,"Failed to return the quoted text wrapping '%s'.\n",text);
 	}
 	return NULL;
 }/* VALIDATED */

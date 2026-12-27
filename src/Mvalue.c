@@ -4186,7 +4186,7 @@ Marray* appliedToArray(Marray* _array,OneArgumentFunction oneArgumentFunction,Mv
 			Marrayelements* resultElements=_result->elements;
 			if(resultElements!=NULL){
 				for(unsigned long long i=0;i<l;i++){
-					output("Applying the function to '",arrayElements->values[i],"'\n"); //D
+					///output("Applying the function to '",arrayElements->values[i],"'\n"); //D
 					Mvalue* resultValue=oneArgumentFunction(arrayElements->values[i]);
 					//D outputValue("Assigning result value '",resultValue,"'.\n"); //D
 					assignValue(&resultElements->values[i],resultValue);
