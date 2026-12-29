@@ -6,3 +6,6 @@ Mvalue* MfromJSON(Mvalue* jsonTextValue);
 
 Mvalue* MreadJSON(Mvalue* filePathValue);
 Mvalue* MwriteJSON(Mvalue* filePathValue, Mvalue* val);
+
+// MDH@29DEC2026: for convenience also contains the HTTP GET using curl
+Mvalue* Mhttpget(Mvalue* arg1);

@@ -699,3 +699,148 @@ Mvalue* MwriteJSON(Mvalue* filePathValue, Mvalue* val) {
 	}
 	return _getIntegerValue(ok ? 1 : 0);
 }
+
+// MDH@29DEC2026: combined with CURL functionality (replace by Mcurlai.h/c if you want to eventually)
+// MDH@29DEC2026: M interface to the curl external library
+#include <curl/curl.h>
+
+typedef struct {
+    char *data;
+    size_t size;
+} HttpBuffer;
+
+static size_t http_write_callback(void *contents, size_t size, size_t nmemb, void *userp) {
+    size_t realsize = size * nmemb;
+    HttpBuffer *mem = (HttpBuffer *)userp;
+    char *ptr = realloc(mem->data, mem->size + realsize + 1);
+    if (!ptr) return 0;
+    mem->data = ptr;
+    memcpy(&(mem->data[mem->size]), contents, realsize);
+    mem->size += realsize;
+    mem->data[mem->size] = '\0';
+    return realsize;
+}
+
+// Hulpfunctie voor standaard HTTP-omschrijvingen (RFC 9110)
+static const char* http_status_description(long code) {
+    switch (code) {
+        case 200: return "OK";
+        case 201: return "Created";
+        case 204: return "No Content";
+        case 400: return "Bad Request";
+        case 401: return "Unauthorized";
+        case 403: return "Forbidden";
+        case 404: return "Not Found";
+        case 405: return "Method Not Allowed";
+        case 429: return "Too Many Requests";
+        case 500: return "Internal Server Error";
+        case 502: return "Bad Gateway";
+        case 503: return "Service Unavailable";
+        case 504: return "Gateway Timeout";
+        default:  return (code >= 200 && code < 300) ? "OK" : "HTTP Error";
+    }
+}
+
+static Mvalue* _getQuotedTextValue(const char* rawText,const char quoteChar){DECLARE_OWNER(__LINE__);
+    if (!rawText) rawText = "";
+    Mstring *s = owned_string(__string(), owner);
+    if (!s) return NULL;
+    Mvalue* val=NULL;
+    Mstring *p=NULL;
+    p = string_append_char(s, quoteChar); // Voeg de vereiste quote-prefix toe
+    p = string_append(p, rawText);
+    if(p) val = _getTextValue(string(p));
+    FREE_STRING((p?p:s),owner);
+    return val;
+}
+
+/**
+ * @brief requests \p URL and returns the response data (if any)
+ * @details the map returned contains keys 'ok', 'status', 'error' and 'body'
+ * @param URL path
+ * @return NULL on failure, or a map containing the returned response on success
+ */
+Mvalue* Mhttpget(Mvalue* arg1){DECLARE_OWNER(__LINE__);
+    /// (void)arg2; (void)arg3; (void)arg4; (void)arg5;
+
+    if (NULL == arg1 || arg1->type != VT_TEXT) {
+        q2outputError("httpGet expects a text URL as first argument");
+        return NULL;
+    }
+
+    // Haal de C-string uit arg1 (pas aan naar jouw Mtext getter, bijv. string(arg1->value._text->text))
+    /*
+    Mstring* urlStr = owned_string(_getStringOfText(arg1->value._text, true), owner);
+    if (!urlStr) return NULL;
+    const char *url = string(urlStr);
+    */
+    const char* url=arg1->value._text->_c; // easiest way ignoring the prefix
+
+    // Maak de Mmap aan met VT_UNDEFINED zodat zowel integers als teksten erin passen
+    /* replacing:
+    Mvalue* mapVal = _getMapValue(VT_UNDEFINED, false, "Mhttpget");
+    if (!mapVal) {
+        FREE_STRING(urlStr, owner);
+        return NULL;
+    }
+    */
+
+    // setting up making the HTTP request
+    CURL *curl = curl_easy_init();
+    if (NULL == curl) {
+        ////FREE_STRING(urlStr, owner);
+        // Voeg evt. error toe aan mapVal of geef NULL terug
+        q2outputError("Failed to initialize CURL");
+        return NULL;
+    }
+
+    Mmap* _map=owned_map(__map("Mttpget"),owner);
+    if(NULL == _map){
+    	curl_easy_cleanup(curl);
+    	q2outputError("Failed to create the HTTP query result map");
+    	return NULL;
+    }
+
+    HttpBuffer chunk = { .data = malloc(1), .size = 0 };
+    if (NULL == chunk.data) {
+        curl_easy_cleanup(curl);
+        FREE_MAP(_map,owner); ////FREE_STRING(urlStr, owner);
+        q2outputError("Failed to initialize the HTTP buffer");
+        return NULL;
+    }
+    chunk.data[0] = '\0';
+
+    curl_easy_setopt(curl, CURLOPT_URL, url);
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, http_write_callback);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, (void *)&chunk);
+    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);
+    curl_easy_setopt(curl, CURLOPT_USERAGENT, "M-Interpreter/1.0");
+
+    CURLcode res = curl_easy_perform(curl);
+    long http_code = 0;
+    if (res == CURLE_OK) {
+        curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http_code);
+    }
+    curl_easy_cleanup(curl);
+    //////FREE_STRING(urlStr, owner);
+
+    bool success = (res == CURLE_OK && http_code >= 200 && http_code < 300);
+    const char* errText = "";
+    if (res != CURLE_OK) {
+        errText = curl_easy_strerror(res);
+    } else if (!success) {
+        errText = http_status_description(http_code);
+    }
+
+    // --- Vul de Mmap (gebruik hier jouw eigen Mvalue-constructors + vrijgave na assignValue) ---
+    appendedToMap(_map, owner, "ok", _getIntegerValue(success ? M_TRUE : M_FALSE));
+    appendedToMap(_map, owner, "status", _getIntegerValue(http_code));
+    appendedToMap(_map, owner, "error", _getQuotedTextValue(errText,'\''));
+    appendedToMap(_map, owner, "body", _getQuotedTextValue(chunk.data,'\''));
+    //
+    // (Vergeet hier evt. FREE_VALUE / unreference van vOk, vStatus, vError, vBody als assignValue count verhoogt!)
+
+    free(chunk.data);
+    return _getValueOfMap(disowned_map(_map,owner));
+}

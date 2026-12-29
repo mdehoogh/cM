@@ -17462,8 +17462,9 @@ bool shellInitialized(char const * const settingCharacters,char const * const lo
 		if(!registerFunction(_Menvironment,owner,"JSON",(Function*)MtoJSON,1,(char*[]){"value"},NULL)
 				||!registerFunction(_Menvironment,owner,"parseJSON",(Function*)MfromJSON,1,(char*[]){"json(text)"},NULL)
 				||!registerFunction(_Menvironment,owner,"writeJSON",(Function*)MwriteJSON,2,(char*[]){"path(text)","value"},NULL)
-				||!registerFunction(_Menvironment,owner,"readJSON",(Function*)MreadJSON,1,(char*[]){"path(text)"},NULL)){
-			q2outputError("Failed to register the JSON, parseJSON, readJSON and writeJSON function");
+				||!registerFunction(_Menvironment,owner,"readJSON",(Function*)MreadJSON,1,(char*[]){"path(text)"},NULL)
+				||!registerFunction(_Menvironment,owner,"httpget",(Function*)Mhttpget,1,(char*[]){"URL"},NULL)){
+			q2outputError("Failed to register the JSON, parseJSON, readJSON, writeJSON and httpget function");
 			return NULL;
 		}
 

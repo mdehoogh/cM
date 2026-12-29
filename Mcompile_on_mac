@@ -124,7 +124,7 @@ ar cvq libM.a *.o
 # compile the M interactive session source files separately
 cc -std=c2x -D__PRODUCTION__ -O2 -Wall -Wno-dangling-else -Wno-char-subscripts -Wno-unused-result -Wincompatible-pointer-types -Wno-unused-const-variable -Wno-tautological-pointer-compare -Wno-switch -Wno-pointer-type-mismatch -Wno-incompatible-pointer-types-discards-qualifiers -Wno-unused-function -Wno-unused-variable -Wno-comment -Wno-pointer-sign -Wno-incompatible-pointer-types-discards-qualifiers -g -c Mcolors.c Msession.c M.c
 # then link the lot together to create the interactive M program (force use the static library)
-cc -std=c2x -D__PRODUCTION__ -O2 -Wall -Wno-dangling-else -Wno-char-subscripts -Wno-unused-result -Wincompatible-pointer-types -Wno-unused-const-variable -Wno-tautological-pointer-compare -Wno-switch -Wno-pointer-type-mismatch -Wno-incompatible-pointer-types-discards-qualifiers -Wno-unused-function -Wno-unused-variable -Wno-comment -Wno-pointer-sign -Wno-incompatible-pointer-types-discards-qualifiers -L. -ltommath -lmpdec -lM Mcolors.o Msession.o M.o -o M
+cc -std=c2x -D__PRODUCTION__ -O2 -Wall -Wno-dangling-else -Wno-char-subscripts -Wno-unused-result -Wincompatible-pointer-types -Wno-unused-const-variable -Wno-tautological-pointer-compare -Wno-switch -Wno-pointer-type-mismatch -Wno-incompatible-pointer-types-discards-qualifiers -Wno-unused-function -Wno-unused-variable -Wno-comment -Wno-pointer-sign -Wno-incompatible-pointer-types-discards-qualifiers -L. -ltommath -lmpdec -lcurl -lM Mcolors.o Msession.o M.o -o M
 
 # check whether it is there!!!
 if [ -f M ]; then
