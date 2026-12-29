@@ -17463,7 +17463,11 @@ bool shellInitialized(char const * const settingCharacters,char const * const lo
 				||!registerFunction(_Menvironment,owner,"parseJSON",(Function*)MfromJSON,1,(char*[]){"json(text)"},NULL)
 				||!registerFunction(_Menvironment,owner,"writeJSON",(Function*)MwriteJSON,2,(char*[]){"path(text)","value"},NULL)
 				||!registerFunction(_Menvironment,owner,"readJSON",(Function*)MreadJSON,1,(char*[]){"path(text)"},NULL)
-				||!registerFunction(_Menvironment,owner,"httpget",(Function*)Mhttpget,1,(char*[]){"URL"},NULL)){
+				||!registerFunction(_Menvironment,owner,"httpget",(Function*)Mhttpget,1,(char*[]){"URL"},NULL)
+				||!registerFunction(_Menvironment,owner,"httpgetasync",(Function*)Mhttpgetasync,1,(char*[]){"URLs(list)"},NULL)
+				||!registerFunction(_Menvironment,owner,"httpwait",(Function*)Mhttpwait,1,(char*[]){"request ids(list)"},NULL)
+				||!registerFunction(_Menvironment,owner,"httpwaitany",(Function*)Mhttpwaitany,1,(char*[]){"request ids(list)"},NULL)
+		){
 			q2outputError("Failed to register the JSON, parseJSON, readJSON, writeJSON and httpget function");
 			return NULL;
 		}

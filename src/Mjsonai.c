@@ -741,6 +741,18 @@ static const char* http_status_description(long code) {
     }
 }
 
+static Mvalue* _getQuotedTextValue(const char* rawText,const char quoteChar) {DECLARE_OWNER(__LINE__);
+    Mvalue* val = NULL;
+    if (!rawText) rawText = "";
+    Mstring *s = owned_string(__string(), owner);
+    if (s) {
+        if ((!quoteChar||string_append_char(s, quoteChar)) && (!rawText||string_append(s,rawText)))
+        	  val = _getTextValue(string(s));
+    	  FREE_STRING(s,owner);
+    }
+    return val;
+}
+/*
 static Mvalue* _getQuotedTextValue(const char* rawText,const char quoteChar){DECLARE_OWNER(__LINE__);
     if (!rawText) rawText = "";
     Mstring *s = owned_string(__string(), owner);
@@ -753,7 +765,7 @@ static Mvalue* _getQuotedTextValue(const char* rawText,const char quoteChar){DEC
     FREE_STRING((p?p:s),owner);
     return val;
 }
-
+*/
 /**
  * @brief requests \p URL and returns the response data (if any)
  * @details the map returned contains keys 'ok', 'status', 'error' and 'body'
@@ -844,3 +856,317 @@ Mvalue* Mhttpget(Mvalue* arg1){DECLARE_OWNER(__LINE__);
     free(chunk.data);
     return _getValueOfMap(disowned_map(_map,owner));
 }
+
+// MDH@29DEC2026: now the fun begins with asynchronous capabilities
+#include <pthread.h>
+/*
+#include <stdbool.h>
+#include <stdlib.h>
+#include <string.h>
+#include <curl/curl.h>
+*/
+typedef struct AsyncHttpRequest {
+    long long id;
+    char *url;
+    bool done;
+    bool consumed;
+    CURLcode res;
+    long http_code;
+    HttpBuffer chunk;
+    struct AsyncHttpRequest *next;
+} AsyncHttpRequest;
+
+static pthread_mutex_t http_mutex = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t  http_cond  = PTHREAD_COND_INITIALIZER;
+static AsyncHttpRequest *http_requests = NULL;
+static long long next_http_id = 1;
+
+static void* http_worker_thread(void *arg) {
+    AsyncHttpRequest *req = (AsyncHttpRequest *)arg;
+
+    CURL *curl = curl_easy_init();
+    if (!curl) {
+        pthread_mutex_lock(&http_mutex);
+        req->res = CURLE_FAILED_INIT;
+        req->done = true;
+        pthread_cond_broadcast(&http_cond);
+        pthread_mutex_unlock(&http_mutex);
+        return NULL;
+    }
+
+    req->chunk.data = malloc(1);
+    req->chunk.size = 0;
+    if (!req->chunk.data) {
+        curl_easy_cleanup(curl);
+        pthread_mutex_lock(&http_mutex);
+        req->res = CURLE_OUT_OF_MEMORY;
+        req->done = true;
+        pthread_cond_broadcast(&http_cond);
+        pthread_mutex_unlock(&http_mutex);
+        return NULL;
+    }
+    req->chunk.data[0] = '\0';
+
+    curl_easy_setopt(curl, CURLOPT_URL, req->url);
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, http_write_callback);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, (void *)&req->chunk);
+    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);
+    curl_easy_setopt(curl, CURLOPT_USERAGENT, "M-Interpreter/1.0");
+
+    CURLcode res = curl_easy_perform(curl);
+    long http_code = 0;
+    if (res == CURLE_OK) {
+        curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http_code);
+    }
+    curl_easy_cleanup(curl);
+
+    pthread_mutex_lock(&http_mutex);
+    req->res = res;
+    req->http_code = http_code;
+    req->done = true;
+    pthread_cond_broadcast(&http_cond); // Wek de hoofdthread als die aan het wachten is
+    pthread_mutex_unlock(&http_mutex);
+
+    return NULL;
+}
+static Mvalue* build_and_free_request_result(AsyncHttpRequest *req) {
+    DECLARE_OWNER(__LINE__);
+    if (!req) return NULL;
+
+    Mmap* _map = owned_map(__map("MhttpAsync"), owner);
+    if (!_map) {
+        free(req->url);
+        free(req->chunk.data);
+        free(req);
+        return NULL;
+    }
+
+    bool success = (req->res == CURLE_OK && req->http_code >= 200 && req->http_code < 300);
+    const char* errText = "";
+    if (req->res != CURLE_OK) {
+        errText = curl_easy_strerror(req->res);
+    } else if (!success) {
+        errText = http_status_description(req->http_code);
+    }
+
+    appendedToMap(_map, owner, "ok",     _getIntegerValue(success ? M_TRUE : M_FALSE));
+    appendedToMap(_map, owner, "status", _getIntegerValue(req->http_code));
+    appendedToMap(_map, owner, "error",  _getQuotedTextValue(errText, '"'));
+    appendedToMap(_map, owner, "body",   _getQuotedTextValue(req->chunk.data ? req->chunk.data : "", '"'));
+
+    free(req->url);
+    free(req->chunk.data);
+    free(req);
+
+    return _getValueOfMap(disowned_map(_map, owner));
+}
+
+// Zoekt een request op ID (aanroepen met http_mutex vergrendeld!)
+static AsyncHttpRequest* find_request_locked(long long id) {
+    AsyncHttpRequest *curr = http_requests;
+    while (curr) {
+        if (curr->id == id) return curr;
+        curr = curr->next;
+    }
+    return NULL;
+}
+
+// Verwijdert een request uit de lijst (aanroepen met http_mutex vergrendeld!)
+static void detach_request_locked(AsyncHttpRequest *target) {
+    AsyncHttpRequest **curr = &http_requests;
+    while (*curr) {
+        if (*curr == target) {
+            *curr = target->next;
+            return;
+        }
+        curr = &((*curr)->next);
+    }
+}
+
+Mvalue* Mhttpgetasync(Mvalue* arg1) {
+    if (NULL == arg1 || arg1->type != VT_TEXT) {
+        q2outputError("httpGetAsync expects a text URL as first argument");
+        return NULL;
+    }
+
+    AsyncHttpRequest *req = calloc(1, sizeof(AsyncHttpRequest));
+    if (!req) return NULL;
+
+    req->url = strdup(arg1->value._text->_c); // TODO or _strdup()?
+    if (!req->url) {
+        free(req);
+        return NULL;
+    }
+
+    pthread_mutex_lock(&http_mutex);
+    req->id = next_http_id++;
+    req->next = http_requests;
+    http_requests = req;
+    long long id = req->id;
+    pthread_mutex_unlock(&http_mutex);
+
+    pthread_t tid;
+    if (pthread_create(&tid, NULL, http_worker_thread, req) != 0) {
+        pthread_mutex_lock(&http_mutex);
+        detach_request_locked(req);
+        pthread_mutex_unlock(&http_mutex);
+        free(req->url);
+        free(req);
+        q2outputError("Failed to create HTTP worker thread");
+        return NULL;
+    }
+    pthread_detach(tid); // Thread ruimt zichzelf op na voltooiing
+
+    return _getIntegerValue(id);
+}
+// Hulpfunctie om één specifieke handle af te wachten en op te halen
+static Mvalue* wait_single_id(long long id) {
+    pthread_mutex_lock(&http_mutex);
+    AsyncHttpRequest *req = find_request_locked(id);
+    if (!req) {
+        pthread_mutex_unlock(&http_mutex);
+        q2outputError("Unknown or already consumed HTTP handle");
+        return NULL;
+    }
+    while (!req->done) {
+        pthread_cond_wait(&http_cond, &http_mutex);
+    }
+    detach_request_locked(req);
+    pthread_mutex_unlock(&http_mutex);
+
+    return build_and_free_request_result(req);
+}
+Mvalue* Mhttpwait(Mvalue* arg1) {
+    DECLARE_OWNER(__LINE__);
+    if (!arg1) {
+        q2outputError("httpWait expects an integer handle or a list of handles");
+        return NULL;
+    }
+
+    // Geval 1: Enkele handle (VT_INTEGER)
+    if (arg1->type == VT_INTEGER) {
+        return wait_single_id(getValueInteger(arg1));
+    }
+
+    // Geval 2: Lijst van handles (VT_LIST)
+    if (arg1->type == VT_LIST) {
+        Mlist* inList = arg1->value._list;
+        if (!inList) return NULL;
+
+        // Valideer eerst dat alle elementen in de lijst VT_INTEGER zijn
+        Mlistelement* el = inList->_first;
+        while (el) {
+            if (!el->_value || el->_value->type != VT_INTEGER) {
+                q2outputError("httpWait list must contain only integer handles");
+                return NULL;
+            }
+            el = el->_next;
+        }
+
+        Mlist* outList = owned_list(__list("Mhttpwait"), owner);
+        if (!outList) {
+            q2outputError("Failed to create result list in httpWait");
+            return NULL;
+        }
+        outList->valuetype = VT_MAP;
+
+        // Haal elk verzoek op (volgorde van invoerlijst blijft behouden)
+        el = inList->_first;
+        while (el) {
+            long long id = getValueInteger(el->_value);
+            Mvalue* resMapVal = wait_single_id(id);
+            // Ook als een handle ongeldig was (NULL), voegen we het resultaat toe zodat de indices blijven kloppen
+            appendedToList(outList, owner, resMapVal, M_LL_INVALID);
+            el = el->_next;
+        }
+
+        // Gebruik jouw lijst-wrapper functie (bijv. _getValueOfList, analoog aan _getValueOfMap)
+        return _getValueOfList(DISOWNED_LIST(outList, owner));
+    }
+
+    q2outputError("httpWait expects an integer handle or a list of handles");
+    return NULL;
+}
+Mvalue* Mhttpwaitany(Mvalue* arg1) {
+    DECLARE_OWNER(__LINE__);
+    if (!arg1 || arg1->type != VT_LIST || !arg1->value._list) {
+        q2outputError("httpWaitAny expects a non-empty list of integer handles");
+        return NULL;
+    }
+
+    Mlist* inList = arg1->value._list;
+    if (inList->numberOfElements == 0 || !inList->_first) {
+        q2outputError("httpWaitAny requires at least one handle in the list");
+        return NULL;
+    }
+
+    // Valideer types vooraf
+    Mlistelement* el = inList->_first;
+    while (el) {
+        if (!el->_value || el->_value->type != VT_INTEGER) {
+            q2outputError("httpWaitAny list must contain only integer handles");
+            return NULL;
+        }
+        el = el->_next;
+    }
+
+    AsyncHttpRequest *readyReq = NULL;
+    long long readyId = 0;
+
+    pthread_mutex_lock(&http_mutex);
+    while (!readyReq) {
+        bool anyValidPending = false;
+        el = inList->_first;
+        while (el) {
+            long long id = getValueInteger(el->_value);
+            AsyncHttpRequest *req = find_request_locked(id);
+            if (req) {
+                anyValidPending = true;
+                if (req->done) {
+                    readyReq = req;
+                    readyId = id;
+                    break;
+                }
+            }
+            el = el->_next;
+        }
+
+        if (readyReq) {
+            detach_request_locked(readyReq);
+            break;
+        }
+
+        if (!anyValidPending) {
+            pthread_mutex_unlock(&http_mutex);
+            q2outputError("None of the handles in httpWaitAny are active");
+            return NULL;
+        }
+
+        // Slaap tot één van de worker-threads pthread_cond_broadcast(&http_cond) aanroept
+        pthread_cond_wait(&http_cond, &http_mutex);
+    }
+    pthread_mutex_unlock(&http_mutex);
+
+    // Bouw op de hoofdthread het resultaat op
+    Mvalue* responseMapVal = build_and_free_request_result(readyReq);
+    if (!responseMapVal) return NULL;
+
+    Mmap* wrapperMap = owned_map(__map("Mhttpwaitany"), owner);
+    if (!wrapperMap) return NULL;
+
+    appendedToMap(wrapperMap, owner, "handle",   _getIntegerValue(readyId));
+    appendedToMap(wrapperMap, owner, "response", responseMapVal);
+
+    return _getValueOfMap(disowned_map(wrapperMap, owner));
+}
+
+/* example M code:
+	r1 = httpGetAsync("https://jsonplaceholder.typicode.com/todos/1")
+	r2 = httpGetAsync("https://jsonplaceholder.typicode.com/todos/2")
+
+	// one by one or get all at once
+	res1 = httpWait(r1)
+	all = httpWait([r1, r2])      // wait until both are done
+	first = httpWaitAny([r1, r2]) // wait until the fastest is done
+ */

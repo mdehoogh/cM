@@ -9,3 +9,18 @@ Mvalue* MwriteJSON(Mvalue* filePathValue, Mvalue* val);
 
 // MDH@29DEC2026: for convenience also contains the HTTP GET using curl
 Mvalue* Mhttpget(Mvalue* arg1);
+// asynchronous request functions
+Mvalue* Mhttpgetasync(Mvalue* arg1);
+Mvalue* Mhttpwait(Mvalue* arg1);
+Mvalue* Mhttpwaitany(Mvalue* arg1);
+
+/* example code:
+	// 1. parallel requests, and get all results
+	handles = [httpGetAsync(url1), httpGetAsync(url2), httpGetAsync(url3)]
+	results = httpWait(handles)
+
+	// 2. race, wait for the fastest response
+	fastest = httpWaitAny(handles)
+	print("Handle " + fastest.handle + " finished first: " + fastest.response.status)
+
+*/
