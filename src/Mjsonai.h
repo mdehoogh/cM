@@ -8,12 +8,17 @@ Mvalue* MreadJSON(Mvalue* filePathValue);
 Mvalue* MwriteJSON(Mvalue* filePathValue, Mvalue* val);
 
 // MDH@29DEC2026: for convenience also contains the HTTP GET using curl
-Mvalue* Mhttpget(Mvalue* arg1);
+Mvalue* Mhttpget(Mvalue* urlValue,Mvalue* headersValue);
 // asynchronous request functions
-Mvalue* Mhttpgetasync(Mvalue* arg1);
-Mvalue* Mhttpwait(Mvalue* arg1);
-Mvalue* Mhttpwaitany(Mvalue* arg1);
-
+Mvalue* Mhttpgetasync(Mvalue* urlValue,Mvalue* headersValue);
+Mvalue* Mhttpwait(Mvalue* arg1,Mvalue* arg2);
+Mvalue* Mhttpwaitany(Mvalue* arg1,Mvalue* arg2);
+// MDH@30DEC2026: generig http requests and posts
+Mvalue* Mhttppostasync(Mvalue* url, Mvalue* body, Mvalue* headers);
+Mvalue* Mhttppost(Mvalue* url, Mvalue* body, Mvalue* headers);
+Mvalue* Mhttprequestasync(Mvalue* method, Mvalue* url, Mvalue* body, Mvalue* headers);
+Mvalue* Mhttprequest(Mvalue* method, Mvalue* url, Mvalue* body, Mvalue* headers);
+Mvalue* Mhttpcancel(Mvalue* arg1);
 /* example code:
 	// 1. parallel requests, and get all results
 	handles = [httpGetAsync(url1), httpGetAsync(url2), httpGetAsync(url3)]

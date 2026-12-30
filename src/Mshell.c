@@ -17467,6 +17467,11 @@ bool shellInitialized(char const * const settingCharacters,char const * const lo
 				||!registerFunction(_Menvironment,owner,"httpgetasync",(Function*)Mhttpgetasync,1,(char*[]){"URLs(list)"},NULL)
 				||!registerFunction(_Menvironment,owner,"httpwait",(Function*)Mhttpwait,1,(char*[]){"request ids(list)"},NULL)
 				||!registerFunction(_Menvironment,owner,"httpwaitany",(Function*)Mhttpwaitany,1,(char*[]){"request ids(list)"},NULL)
+				||!registerFunction(_Menvironment,owner,"httppostasync",(Function*)Mhttppostasync,3,(char*[]){"URL(text)","body(map)","headers(map)"},NULL)
+				||!registerFunction(_Menvironment,owner,"httppost",(Function*)Mhttppost,3,(char*[]){"URL(text)","body(map)","headers(map)"},NULL)
+				||!registerFunction(_Menvironment,owner,"httprequestasync",(Function*)Mhttprequestasync,4,(char*[]){"method(text)","URL(text)","body(map)","headers(map)"},NULL)
+				||!registerFunction(_Menvironment,owner,"httprequest",(Function*)Mhttprequest,4,(char*[]){"method(text)","URL(text)","body(map)","headers(map)"},NULL)
+				||!registerFunction(_Menvironment,owner,"httpcancel",(Function*)Mhttpcancel,1,(char*[]){"request ids(list)"},NULL)
 		){
 			q2outputError("Failed to register the JSON, parseJSON, readJSON, writeJSON and httpget function");
 			return NULL;
